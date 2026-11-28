@@ -143,6 +143,20 @@ describe('vehicles left in the world (#69)', () => {
     expect(g.actorMap[5 * 16 + 6] & 0xfe).toBe(0x10);
   });
 
+  /**
+   * #58: tuono21's captured pirate ship carried no skiff to land in. 1988 gives a prize two (SJOG_203e), kept on the
+   * actor's b7 - which a creature's fight uses for its target - so the count could be lost before the party boarded;
+   * kept in the vehicles' store now, the party has its two aboard.
+   */
+  it('a pirate ship beaten and boarded carries two skiffs, a whole hull', async () => {
+    const g = at(0x28, 225, 225); // in a skiff
+    Object.assign(actor(g, 7), { tile: 0x2d, anim: 0x2d, x: 225, y: 225, z: 0, b5: 30, b7: 0xff });
+    g.s.battleWon = 1;
+    takePrize(g, 7);
+    await boardCommand(g);
+    expect([g.s.partyTile & 0xfc, party(g).b5, party(g).b7]).toEqual([0x24, 99, 3]); // its two, and the party's own skiff
+  });
+
   it('a prize taken with three frigates in sight lets the oldest go', () => {
     const g = at(0x28, 225, 225);
     const first = leaveVehicle(g, { kind: 'frigate', tile: 0x24, x: 223, y: 225, z: 0, hull: 50, skiffs: 1 });

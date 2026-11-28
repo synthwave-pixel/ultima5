@@ -237,3 +237,36 @@ describe('the Konami code', () => {
     expect(await answer('modern', 'original')).not.toContain(Colour.virtueDown); // the PC look as it was
   });
 });
+
+/** #58: Full restore mends the ship's hull too - tuono21's frigate stayed damaged after it, the party made whole. */
+describe('Full restore and the ship', () => {
+  const restore = (g: ReturnType<typeof game>['g']) => CHEATS.find((c) => c.label === 'Full restore')!.apply(g);
+
+  it('mends the hull of the frigate the party sails', async () => {
+    const { g } = game();
+    const { party } = await import('../src/game/actors.ts');
+    Object.assign(g.s, { mapId: 0, level: 0, partyTile: 0x25 });
+    party(g).b5 = 20;
+    await restore(g);
+    expect(party(g).b5).toBe(99);
+  });
+
+  it('mends it in a fight aboard, in the table put aside for the fight, which comes back after', async () => {
+    const { g } = game();
+    Object.assign(g.s, { mapId: 0xff, savedMapId: 0, level: 0, partyTile: 0x25 });
+    g.combatTable = new Uint8Array(256);
+    g.combatTable.set([0x25, 0x25, 10, 10, 0, 20, 0, 1]); // the party's slot: a frigate, hull 20, a skiff
+    await restore(g);
+    expect(g.combatTable[5]).toBe(99);
+    expect(g.combatTable[7]).toBe(1);
+  });
+
+  it('leaves the hull of a ship the party is not aboard as it is', async () => {
+    const { g } = game();
+    const { party } = await import('../src/game/actors.ts');
+    Object.assign(g.s, { mapId: 0, level: 0, partyTile: 0x1c }); // on foot
+    party(g).b5 = 20;
+    await restore(g);
+    expect(party(g).b5).toBe(20);
+  });
+});

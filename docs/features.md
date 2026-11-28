@@ -1147,9 +1147,10 @@ other hurt in the game kills as it always did.
   while the keyboard is read as letters (Classic) or Snap attacks or Snap
   targets is off, and the shoulders' while the touch pad, which has none,
   was last pressed; the saved game keeps which have been given.
-- **Cheats**, in the pause menu under Help: a full restore, gold, food,
-  gems and keys and torches, five Glass Swords, and reagents - what
-  grinding would give, for anyone who would rather not - Renew virtue,
+- **Cheats**, in the pause menu under Help: a full restore (the ship's hull
+  too), gold, food, gems and keys and torches, five Glass Swords, and
+  reagents - what grinding would give, for anyone who would rather not -
+  Renew virtue,
   which raises the hidden karma to 75 if it is lower (where the party's
   death would put it, and enough for every word the townsfolk keep for
   the virtuous), saying so in the game's own words and never as a number,
