@@ -285,7 +285,10 @@ function approach(g: Game, npc: number, slot: number): void {
   const me = s.npcs[npc];
   const kind = s.schedules[npc].type(slot);
   let d = manhattan(pa.x, pa.y, me.x, me.y);
-  if (d === 1 && kind > 3) {
+  // A freed prisoner following the party (kind 5, nothing to say: the port's, #78) mills about beside it, where 1988
+  // stood fast there for good - in a doorway of Blackthorn's palace, the party's way shut.
+  const follower = kind === 5 && me.fa === 0;
+  if (d === 1 && kind > 3 && !follower) {
     if (kind === 4 || kind === 5) {
       if (me.fa !== 0) {
         s.d65be = 0x74;
@@ -467,8 +470,9 @@ export function putNpc(g: Game, npc: number, x: number, y: number, z: number): v
 /**
  * Whether NPC `npc` would step aside for the party (the port's, issue #40): one of the place's people (a person's
  * tile - not a creature, a horse, a daemon or a Shadowlord), at their place on the party's level, and friendly and
- * wandering this hour: kind 1 (near their place) or 2 (anywhere). Posted (0), keeping away (3), coming to the party (4
- * to 7, the hostile among them) or walking somewhere, nobody moves for it.
+ * wandering this hour: kind 1 (near their place) or 2 (anywhere) - or a freed prisoner following the party, with nothing
+ * to say (kind 5, no talk: #78). Posted (0), keeping away (3), coming to the party to talk or fight (4 to 7) or walking
+ * somewhere, nobody moves for it.
  */
 function movesAside(g: Game, npc: number): boolean {
   const s = g.s;
@@ -476,7 +480,7 @@ function movesAside(g: Game, npc: number): boolean {
   const tile = s.npcTypes[npc];
   if (tile < 0x40 || tile >= 0x80 || me.f0 !== 1 || me.z !== s.level || me.actor === 0) return false;
   const kind = s.schedules[npc].type(scheduleSlot(g, npc, s.hour));
-  return kind === 1 || kind === 2;
+  return kind === 1 || kind === 2 || (kind === 5 && me.fa === 0);
 }
 
 /** The NPCs who would step aside (movesAside) standing beside the party: on one of the four squares a step reaches. */

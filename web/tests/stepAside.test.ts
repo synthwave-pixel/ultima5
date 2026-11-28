@@ -88,12 +88,39 @@ describe('who stands beside the party, to step aside', () => {
     expect(besideParty(g)).toEqual([]);
   });
 
-  it('is nobody posted (0), keeping away (3), coming to the party (4, 5) or hostile (6, 7)', async () => {
-    const { g, s, at } = await scene();
+  it('is nobody posted (0), keeping away (3), coming to the party to talk (4, 5) or hostile (6, 7)', async () => {
+    const { g, s, who, at } = await scene();
+    s.npcs[who].fa = 1; // something to say
     for (const kind of [0, 3, 4, 5, 6, 7]) {
       at(s.x + 1, s.y, kind);
       expect(besideParty(g), `kind ${kind}`).toEqual([]);
     }
+  });
+
+  /**
+   * #78: a prisoner the party freed follows it (kind 5, as 1988 has it) with nothing more to say - and stood in the
+   * doorways of Blackthorn's palace, never moving for Pass. A follower with no talk steps aside as a wanderer does.
+   */
+  it('is a freed prisoner following the party, with nothing to say', async () => {
+    const { g, s, who, at } = await scene();
+    at(s.x + 1, s.y, 5);
+    s.npcs[who].fa = 0;
+    expect(besideParty(g)).toEqual([who]);
+    expect([...passAside(g, true)]).toEqual([]);
+    expect([...passAside(g, true)]).toEqual([who]);
+    expect(apart(...(where(g, who) as [number, number]), s.x, s.y)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('a freed prisoner beside the party does not stand fast there, turn after turn', async () => {
+    const { g, s, who, at } = await scene();
+    at(s.x + 1, s.y, 5);
+    s.npcs[who].fa = 0;
+    const seen = new Set<string>();
+    for (let turn = 0; turn < 40; turn++) {
+      moveNpcs(g, s.hour);
+      seen.add(String(where(g, who)));
+    }
+    expect(seen.size).toBeGreaterThan(1);
   });
 
   it('is no creature, horse, daemon or Shadowlord, though it wander', async () => {
