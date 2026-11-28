@@ -127,6 +127,18 @@ describe('an old save', () => {
     expect(itemsHere(g2)).toEqual([]);
   });
 
+  it("moves a vehicle out of a slot a towne's people pointed at, the party since back on the surface", () => {
+    const g = surface();
+    // The townsfolk's records of the last towne visited, never cleared on leaving: slot 2 is one's.
+    Object.assign(g.s.npcs[3], { actor: 2, f0: 1 });
+    g.s.npcTypes[3] = 0x50;
+    Object.assign(actor(g, 2), { tile: 0x25, anim: 0x25, x: 105, y: 100, z: 0, b5: 70, b7: 1 });
+    const g2 = oldSaveOf(g);
+    Object.assign(g2.s, { mapId: 0, level: 0 });
+    expect(vehiclesHere(g2).map((v) => [v.kind, v.x, v.skiffs])).toEqual([['frigate', 105, 1]]);
+    expect(actor(g2, 2).tile).toBe(0);
+  });
+
   it('a save with the field is left as it is', () => {
     const g = surface();
     Object.assign(actor(g, 3), { tile: 0x84, anim: 0x84, x: 105, y: 100, z: 0 });
