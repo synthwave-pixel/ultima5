@@ -33,12 +33,13 @@ describe("the journal's places", () => {
     for (const c of [...all.values()].flat()) expect(c.text).not.toMatch(/\?$/);
   });
 
-  it("takes the realm's money, \"gold crowns\", for no crown: Yew's ten clues, not Jerone's fine", () => {
+  it("takes the realm's money, \"gold crowns\", for no crown: Yew's twelve clues, not Jerone's fine", () => {
     const { g } = newGame();
     expect(isClue(g, 'It is going to cost me 500 gold crowns!')).toBe(false);
     expect(isClue(g, "Blackthorn himself has taken Lord British's crown!")).toBe(true);
     const yew = placeClues(g).get(4) ?? [];
-    expect(yew).toHaveLength(10);
+    expect(yew).toHaveLength(12); // with Chamfort's password and Jaana's work for the Resistance, told in a question's place (#67)
+    expect(yew.filter((c) => c.who === 'Chamfort' || c.who === 'Jaana').some((c) => /DAWN/.test(c.text))).toBe(true);
     expect(yew.some((c) => /gold crowns/i.test(c.text))).toBe(false);
   });
 

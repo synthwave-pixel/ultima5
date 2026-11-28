@@ -13,7 +13,7 @@
 
 import { drawVitals, updateFrame } from './frame.ts';
 import { Game } from './game.ts';
-import { heardOfThings, noteConversation, noteSleeper } from './journal.ts';
+import { heardOfThings, noteConversation } from './journal.ts';
 import { getChar, getCharYN, getString, selectDirection } from './input.ts';
 import { saysWord } from './cmds.ts';
 import { actor, actorTileAt } from './actors.ts';
@@ -1425,21 +1425,16 @@ export async function talkCommand(g: Game): Promise<number> {
   switch (tileAt(g, x, y)) {
     case T.Bed: {
       g.say(0x91e8); // "\n"Zzzzzz..."\n"
-      // When this one is up, from their own day: the hours their place is not this bed.
+      // When this one wakes, from their own day: the first hour from now their place is not this bed - said in the log,
+      // so the party can Wait for them there and then (the port's; once a note in the journal, cluttering it).
       const sch = s.schedules[npc];
-      const up: number[] = [];
-      for (let h = 0; h < 24; h++) {
+      for (let d = 1; d < 24; d++) {
+        const h = (s.hour + d) % 24;
         const k = scheduleSlot(g, npc, h);
-        if (sch.x(k) !== x || sch.y(k) !== y || sch.z(k) !== s.level) up.push(h);
+        if (sch.x(k) === x && sch.y(k) === y && sch.z(k) === s.level) continue;
+        g.print(`The sleeper awakens at ${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}.\n`);
+        break;
       }
-      const n = s.npcs[npc];
-      let who = 'Someone abed';
-      if (n.fa !== 0 && n.fa < 0x80 && hasMet(g, npc)) {
-        loadScript(g, n.fa);
-        g.talk.at = 0;
-        who = scriptWord({ g, t: g.talk }) || who;
-      }
-      noteSleeper(g, who, up);
       return 0;
     }
     case T.Mirror:
