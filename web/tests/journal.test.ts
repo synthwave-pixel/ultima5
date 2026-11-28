@@ -89,10 +89,10 @@ describe('the journal', () => {
     const top = journalTop(g);
     expect(top.map((l) => l.label)).toEqual([
       'Shrines           1/8',
-      'Ordained          2/8',
+      'Ordained          3/8',
       'Dungeons unsealed 1/8',
       'Places           0/32',
-      'Shards held         1',
+      'Shards            2/3', // Falsehood's held, Hatred's used on its Shadowlord (#65)
       'Shadowlords slain 1/3',
       'Passwords         0/2',
       'Equipment        3/16',
@@ -112,7 +112,8 @@ describe('the journal', () => {
       'Valour       answered',
       'Justice          done',
     ]);
-    expect(lines(1)).toEqual(['Compassion   ordained', 'Valour       answered']); // the quests begun and not done
+    // Every quest ordained, the done ones too (#64).
+    expect(lines(1)).toEqual(['Compassion   ordained', 'Valour       answered', 'Justice          done']);
     expect(lines(2)[2]).toBe('Destard      unsealed');
     expect(lines(5)).toEqual(['Falsehood            ', 'Hatred          slain', 'Cowardice            ']);
     expect(top[10].open?.title).toBe('Clues heard');

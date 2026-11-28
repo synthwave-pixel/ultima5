@@ -15,7 +15,7 @@ import { Save } from './save.ts';
 import { T } from './tiles.ts';
 import { DUNGEON_HINTS, EQUIPMENT, PASSWORDS, SHADOWLORD_HINTS, SHARD_HINT, SHRINE_HINTS } from './journalHints.ts';
 import { scriptAnswers } from './words.ts';
-import { clueHeard, isClue, lordNames, placeClues } from './placeClues.ts';
+import { clueHeard, isClue, lordNames, placeClues, secretsIn } from './placeClues.ts';
 
 const MAX_NOTES = 200;
 
@@ -611,7 +611,8 @@ export function journalTop(g: Game): JournalLine[] {
     hint: SHRINE_HINTS[v],
     view: `shrine:${v}`,
   });
-  const begun = [0, 1, 2, 3, 4, 5, 6, 7].filter((v) => questState(g, v) === 'ordained' || questState(g, v) === 'answered');
+  // Every quest ordained, the done ones too, each with how it stands (#64): the count no longer falls as quests finish.
+  const begun = [0, 1, 2, 3, 4, 5, 6, 7].filter((v) => questState(g, v) !== '');
   const done = [0, 1, 2, 3, 4, 5, 6, 7].filter((v) => questState(g, v) === 'done');
   // A dungeon a mystery till its mouth is seen, its Word or its name is heard, it is been in or unsealed (the ultima3
   // port's): most are named with their Word.
@@ -642,7 +643,18 @@ export function journalTop(g: Game): JournalLine[] {
       hint: SHADOWLORD_HINTS[i],
     };
   });
-  const shards = [0, 1, 2].filter((i) => s.shards[i] !== 0).length;
+  // The shards by the principle each is of (#65): held, used on its Shadowlord (spent: items.ts), or still lost.
+  const shardLines = [0, 1, 2].map((i): JournalLine => {
+    const used = s.shadowlords[i] === 0xff;
+    const held = s.shards[i] !== 0;
+    if (!used && !held) return { label: row('Mystery...', ''), about: 'Not yet found.', hint: SHARD_HINT };
+    return {
+      label: row(aspects[i], used ? 'used' : 'held'),
+      about: `The Shard of ${aspects[i]}. ${used ? 'Used on its Shadowlord.' : 'Held.'}`,
+      hint: SHARD_HINT,
+    };
+  });
+  const shards = shardLines.filter((l) => l.about !== 'Not yet found.').length;
   // The passwords, each on its line once heard (as a mantra or a Word is on its card), and never before: until then
   // a mystery, whose password it is not said either (its hint, asked for, tells).
   const known = passwords(g);
@@ -677,8 +689,9 @@ export function journalTop(g: Game): JournalLine[] {
       open: { title: 'Places', lines: groups },
     },
     {
-      label: row('Shards held', `${shards}`),
+      label: row('Shards', `${shards}/3`),
       hint: SHARD_HINT,
+      open: { title: 'Shards', lines: shardLines },
     },
     {
       label: row('Shadowlords slain', `${shadowlords.filter((_, i) => s.shadowlords[i] === 0xff).length}/3`),
@@ -733,7 +746,14 @@ function topicsOf(g: Game, notes: Note[]): string[][] {
   const own = notes.map((n) => {
     if (asleep(n)) return [SLEEPERS];
     const u = n.text.toUpperCase();
-    return TOPICS.filter((t) => [...t.words, ...(t.name === 'Shadowlords' ? lords : [])].some((w) => u.includes(w))).map((t) => t.name);
+    // A secret told outright (placeClues.ts secretsIn), under its own topic though it names none (#67).
+    const told = secretsIn(g, n.text);
+    return TOPICS.filter(
+      (t) =>
+        [...t.words, ...(t.name === 'Shadowlords' ? lords : [])].some((w) => u.includes(w)) ||
+        (t.name === 'Mantras' && told.mantras.length > 0) ||
+        (t.name === 'Words of Power' && told.words.length > 0),
+    ).map((t) => t.name);
   });
   const same = (a: Note, b: Note | undefined): boolean => !!b && a.who === b.who && a.where === b.where && a.date === b.date;
   return own.map((topics, i) => {
@@ -766,6 +786,10 @@ function clueDone(g: Game, text: string): boolean {
     const name = named(g.data.locations[0x20 + d]?.name ?? '');
     if (word(words[d].toUpperCase(), true) || (dungeonTalk && name && word(name, true))) targets.push(s.d58d0[d] !== 0);
   }
+  // A secret told backwards (Goeth's), as its own.
+  const told = secretsIn(g, text);
+  for (const v of told.mantras) targets.push(questState(g, v) === 'done');
+  for (const d of told.words) targets.push(s.d58d0[d] !== 0);
   const lords = g.data.table(0x444a, 3);
   const principles = ['Falsehood', 'Hatred', 'Cowardice'];
   for (let i = 0; i < 3; i++) {

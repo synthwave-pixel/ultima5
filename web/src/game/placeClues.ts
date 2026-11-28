@@ -60,8 +60,11 @@ export interface PlaceClue {
   end: number;
 }
 
-/** A script's strings: where each starts and ends, and whether the player hears it said. */
-function scriptStrings(script: Uint8Array): { start: number; end: number; spoken: boolean }[] {
+/**
+ * A script's strings: where each starts and ends, whether the player hears it said, and whether it is a question's own
+ * text - which asks, but may instead tell, a question gone to only to say it (Gruman's "Then 'tis thine!").
+ */
+function scriptStrings(script: Uint8Array): { start: number; end: number; spoken: boolean; asks: boolean }[] {
   const out: { start: number; end: number; question: boolean }[] = [];
   let start = 0;
   let question = false;
@@ -88,12 +91,14 @@ function scriptStrings(script: Uint8Array): { start: number; end: number; spoken
   const firstQ = first < 0 ? out.length : first;
   const spoken = out.map((_, i) => (i >= 2 && i <= 4) || (i > 4 && i < firstQ && (i - 5) % 2 === 1));
   let q = -1;
+  const asks = out.map(() => false);
   for (let i = firstQ; i < out.length; i++) {
     if (out[i].question) q = i;
     const k = i - q;
     spoken[i] = k >= 3 && k % 2 === 1;
+    asks[i] = k === 0;
   }
-  return out.map((s, i) => ({ start: s.start, end: s.end, spoken: spoken[i] }));
+  return out.map((s, i) => ({ start: s.start, end: s.end, spoken: spoken[i], asks: asks[i] }));
 }
 
 /** A string of a script as the player reads it: dictionary words and letters, the codes' places a space. */
@@ -126,10 +131,31 @@ function scriptOf(tlk: Uint8Array, talk: number): Uint8Array | null {
   return null;
 }
 
-/** Whether words said are a clue (CLUES, or a Shadowlord's name) - not the realm's money, "gold crowns", for a crown. */
+/**
+ * The secrets a thing said tells outright (#67): the mantras (by virtue, 0-7) and the Words of Power (by dungeon, 0-7)
+ * it names - as the game writes them, in capitals ("SUMM is the chant that thou dost seek!"), or backwards, as Goeth
+ * of Jhelom says everything ("remember AIPONI htod I"). A word in capitals only: Goeth's "Ah," is no mantra.
+ */
+export function secretsIn(g: Game, text: string): { mantras: number[]; words: number[] } {
+  const said = new Set<string>();
+  for (const w of text.match(/[A-Za-z]+/g) ?? []) if (w === w.toUpperCase()) said.add(w).add([...w].reverse().join(''));
+  const of = (table: string[]): number[] => table.flatMap((t, i) => (said.has(t.trim().toUpperCase()) ? [i] : []));
+  return { mantras: of(g.data.table(0x1f5e, 8)), words: of(g.data.table(0x4502, 8)) };
+}
+
+/** Whether a thing said tells a secret outright (secretsIn). */
+const tellsSecret = (g: Game, text: string): boolean => {
+  const { mantras, words } = secretsIn(g, text);
+  return mantras.length + words.length > 0;
+};
+
+/**
+ * Whether words said are a clue (CLUES, a Shadowlord's name, or a secret told outright: secretsIn) - not the realm's
+ * money, "gold crowns", for a crown.
+ */
 export function isClue(g: Game, text: string): boolean {
   const u = text.toUpperCase().replace(/\bGOLD CROWNS?\b/g, '');
-  return [...CLUES, ...lordNames(g)].some((c) => u.includes(c));
+  return [...CLUES, ...lordNames(g)].some((c) => u.includes(c)) || tellsSecret(g, text);
 }
 
 /** Every settlement's clues, by its map id (1-32). Read once and kept. */
@@ -158,9 +184,12 @@ export function placeClues(g: Game): Map<number, PlaceClue[]> {
       const named = stringText(script.subarray(strings[0]?.start ?? 0, strings[0]?.end ?? 0), compressed);
       const who = /^[A-Za-z][A-Za-z' ]*[A-Za-z]/.exec(named)?.[0] ?? named;
       for (const s of strings) {
-        if (!s.spoken) continue;
+        if (!s.spoken && !s.asks) continue;
         const text = stringText(script.subarray(s.start, s.end), compressed);
-        if (text && isClue(g, text)) clues.push({ id: `${file}:${talk}@${s.start}`, who, text, start: s.start, end: s.end });
+        // A question's own text a clue only where it tells, not asks: "Dost thou seek the Mantra?" is none, but a question
+        // gone to only to say something is (#67): Gruman's mantra, Chamfort's password, Lady Tessa's Amulet.
+        if (text && isClue(g, text) && (s.spoken || !/\?["']?\s*$/.test(text)))
+          clues.push({ id: `${file}:${talk}@${s.start}`, who, text, start: s.start, end: s.end });
       }
     }
   }
@@ -189,6 +218,10 @@ const letters = (text: string): string => text.toUpperCase().replace(/[^A-Z]/g, 
  */
 export function clueHeard(g: Game, clue: PlaceClue, notes: Note[]): boolean {
   if (g.fog.named.has(`clue:${clue.id}`)) return true;
+  // A secret told, in a game from before they were counted: heard, if the secret is known (words.ts).
+  const { mantras, words } = secretsIn(g, clue.text);
+  const known = [...mantras.map((v) => g.data.table(0x1f5e, 8)[v]), ...words.map((d) => g.data.table(0x4502, 8)[d])];
+  if (known.some((w) => g.words.knows(w.trim()))) return true;
   const run = letters(clue.text);
   if (run.length < 12) return false;
   const probe = run.slice(0, 24);
