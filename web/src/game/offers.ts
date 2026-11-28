@@ -281,7 +281,8 @@ export function contextual(g: Game): Item[] {
 /**
  * A frigate's lines (#58): its sails - Furl while they are up, Hoist while they are down (Yell, as 1988 has it) - and
  * the ways off it now. With land beside it, X-it plainly. At sea, by a skiff, counted as torches and keys are and greyed
- * at none, and by a magic carpet, counted, where the party holds one (Take carpet, though there are skiffs). Under sail
+ * at none, and by a magic carpet where the party holds one - not counted: it is back in the pack once boarded again,
+ * and the line there only while there is one (Take carpet, though there are skiffs). Under sail
  * every way off is greyed: X-it says only "Under sail!".
  */
 function shipLines(g: Game): Item[] {
@@ -291,7 +292,7 @@ function shipLines(g: Game): Item[] {
   if (landNearby(g)) return [...out, { label: 'X-it', key: c('X'), enabled: !up }];
   const skiffs = party(g).b7;
   out.push({ label: `Launch skiff (x${skiffs})`, key: c('X'), enabled: !up && skiffs !== 0 });
-  if (s.carpets !== 0) out.push({ label: `Take carpet (x${s.carpets})`, key: XIT_CARPET, enabled: !up });
+  if (s.carpets !== 0) out.push({ label: 'Take carpet', key: XIT_CARPET, enabled: !up });
   return out;
 }
 

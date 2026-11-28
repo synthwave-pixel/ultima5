@@ -64,7 +64,7 @@ describe("a frigate's lines in the command menu", () => {
     expect(shipLines(aboard({ tile: 0x21, carpets: 1 }))).toEqual([
       ['Furl sails', true],
       ['Launch skiff (x2)', false],
-      ['Take carpet (x1)', false],
+      ['Take carpet', false],
     ]);
   });
 
@@ -83,7 +83,7 @@ describe("a frigate's lines in the command menu", () => {
     expect(shipLines(aboard({ skiffs: 0, carpets: 2 }))).toEqual([
       ['Hoist sails', true],
       ['Launch skiff (x0)', false],
-      ['Take carpet (x2)', true],
+      ['Take carpet', true],
     ]);
   });
 
@@ -104,7 +104,6 @@ describe("a frigate's lines in the command menu", () => {
     for (const it of contextual(g)) expect(fitCommand(plainName(g, it.label), playWidth(g, true)), it.label).toBe(plainName(g, it.label));
     g.options.input = 'letters';
     expect(fitCommand('Launch skiff (x2)', playWidth(g, true))).toBe('Launch skiff x2');
-    expect(fitCommand('Take carpet (x1)', playWidth(g, true))).toBe('Take carpet (x1)');
     const land = aboard({ open: false });
     land.options.input = 'controller';
     expect(plainName(land, 'X-it')).toBe('Disembark');
@@ -257,11 +256,11 @@ describe("a frigate's command menu, with a controller", () => {
     p.next = () => {
       const m = g.menuShown!;
       offered = [...m.labels];
-      const want = m.labels.indexOf('Take carpet (x1)');
+      const want = m.labels.indexOf('Take carpet');
       return m.at === want ? Pad.A : K.Down;
     };
     const key = await commandMenu(g);
-    expect(offered.slice(0, 3)).toEqual(['Hoist sails', 'Launch skiff (x2)', 'Take carpet (x1)']);
+    expect(offered.slice(0, 3)).toEqual(['Hoist sails', 'Launch skiff (x2)', 'Take carpet']);
     expect(offered.filter((l) => /^(Yell|Disembark|Launch skiff|Hoist sails)/.test(l))).toEqual(['Hoist sails', 'Launch skiff (x2)']);
     expect(key).toBe('X'.charCodeAt(0));
     await xitCommand(g);
