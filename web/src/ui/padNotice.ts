@@ -3,7 +3,8 @@
  *
  * A word on the page when the controller played is lost, and when one is back (gamepad.ts, #40): a small banner at
  * the top, over the game but not in its way - nothing to close, no key taken, the game going on (the keyboard still
- * works). Lost, it stays until a pad is played again; back, it says so a moment and goes. Said to a screen reader too.
+ * works). Lost, it says so for a while and goes - a pad that sleeps after idling, or one unplugged to carry on at the
+ * keyboard, is no error to keep over the game; back, it says so a moment and goes. Said to a screen reader too.
  */
 
 const STYLE = `
@@ -14,8 +15,9 @@ const STYLE = `
 .u5-pad-notice[hidden] { display: none; }
 `;
 
-/** How long "Controller connected" stays. */
+/** How long "Controller connected" stays, and "Controller lost". */
 const BACK_MS = 2500;
+const LOST_MS = 12000;
 
 /** The banner's element, made when first needed; its timer. */
 let banner: HTMLDivElement | null = null;
@@ -47,9 +49,11 @@ export function padNotice(lost: boolean): void {
   timer = null;
   el.textContent = lost ? PAD_LOST : PAD_BACK;
   el.hidden = false;
-  if (!lost)
-    timer = setTimeout(() => {
+  timer = setTimeout(
+    () => {
       el.hidden = true;
       timer = null;
-    }, BACK_MS);
+    },
+    lost ? LOST_MS : BACK_MS,
+  );
 }
