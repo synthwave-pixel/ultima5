@@ -109,6 +109,10 @@ function questState(g: Game, v: number): '' | 'ordained' | 'answered' | 'done' {
   return active ? (done ? 'answered' : 'ordained') : done ? 'done' : '';
 }
 
+/** Where an ordained quest goes next: the Codex (a shrine's hint while its quest is ordained). */
+const CODEX_HINT =
+  'The Codex answers an ordained quest. It lies on the Isle of the Avatar, in the far southeast: a ship is needed, and its stone guardians let pass only one on a quest. Then return to the shrine to finish it.';
+
 /** What A says of a shrine or dungeon nothing is known of. */
 export const MYSTERY = 'A mystery...';
 
@@ -592,14 +596,22 @@ function companions(g: Game): JournalLine[] {
 export function journalTop(g: Game): JournalLine[] {
   const s = g.s;
   const virtues = g.data.table(0x1f4e, 8).map((v) => named(v.trim()));
-  const shrine = (v: number): JournalLine => ({
-    label: row(virtues[v], questState(g, v)),
-    about: shrineStatus(g, v),
-    hint: SHRINE_HINTS[v],
-    view: `shrine:${v}`,
-  });
-  // Every quest ordained, the done ones too, each with how it stands (#64): the count no longer falls as quests finish.
-  const begun = [0, 1, 2, 3, 4, 5, 6, 7].filter((v) => questState(g, v) !== '');
+  // Each shrine's hint what its quest wants next (#64): the Codex once ordained, the shrine again once answered, else
+  // where it is.
+  const shrine = (v: number): JournalLine => {
+    const state = questState(g, v);
+    return {
+      label: row(virtues[v], state),
+      about: shrineStatus(g, v),
+      hint:
+        state === 'ordained'
+          ? CODEX_HINT
+          : state === 'answered'
+            ? `The Codex has answered: return to this shrine. ${SHRINE_HINTS[v]}`
+            : SHRINE_HINTS[v],
+      view: `shrine:${v}`,
+    };
+  };
   const done = [0, 1, 2, 3, 4, 5, 6, 7].filter((v) => questState(g, v) === 'done');
   // A dungeon a mystery till its mouth is seen, its Word or its name is heard, it is been in or unsealed (the ultima3
   // port's): most are named with their Word.
@@ -651,7 +663,6 @@ export function journalTop(g: Game): JournalLine[] {
     about: p.known ? `The password: ${p.word}.` : 'Not yet heard.',
     hint: p.hint,
   }));
-  const none = (what: string): JournalLine[] => [{ label: what, hint: '', enabled: false }];
   const kit = equipmentCount(g);
   return [
     {
@@ -659,11 +670,6 @@ export function journalTop(g: Game): JournalLine[] {
       about: 'The Avatar is drawn to the shrines...',
       hint: 'Kneel at a shrine, name its virtue and chant its mantra three times: a quest is ordained. The Codex answers it; return to the shrine to finish it.',
       open: { title: 'Shrines', lines: [0, 1, 2, 3, 4, 5, 6, 7].map(shrine) },
-    },
-    {
-      label: row('Ordained', `${begun.length}/8`),
-      hint: 'The Codex answers an ordained quest. It lies on the Isle of the Avatar, in the far southeast: a ship is needed, and its stone guardians let pass only one on a quest. Then return to the shrine to finish it.',
-      open: { title: 'Ordained', lines: begun.length ? begun.map(shrine) : none('None yet') },
     },
     {
       label: row('Dungeons unsealed', `${dungeons.filter((_, d) => s.d58d0[d] !== 0).length}/8`),

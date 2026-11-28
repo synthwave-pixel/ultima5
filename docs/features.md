@@ -1004,8 +1004,9 @@ other hurt in the game kills as it always did.
 
 - **The journal**, which says "Journal updated" when it takes something
   down: how the quest stands, a line for each part with its count - shrine
-  quests done, and every quest ordained (each ordained, answered or done),
-  dungeons unsealed, the Places done (below), the shards found (each by its
+  quests done (each shrine's line saying how its quest stands - ordained,
+  answered or done - and its hint what it wants next: the Codex, or the
+  shrine again), dungeons unsealed, the Places done (below), the shards found (each by its
   principle: held, used on its Shadowlord, or still lost), Shadowlords slain, the Passwords (the Resistance's and Blackthorn's, each on its
   line once heard; until then "Mystery...", whose it is unsaid), the Equipment (Lord British's Crown,
   Amulet and Sceptre among it, each set against what is held of it: a count, the moonstones and the moongates

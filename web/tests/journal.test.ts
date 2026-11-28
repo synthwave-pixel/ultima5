@@ -88,8 +88,7 @@ describe('the journal', () => {
     s.shadowlords[1] = 0xff;
     const top = journalTop(g);
     expect(top.map((l) => l.label)).toEqual([
-      'Shrines           1/8',
-      'Ordained          3/8',
+      'Shrines           1/8', // the quests ordained shown on its lines: no line of their own
       'Dungeons unsealed 1/8',
       'Places           0/32',
       'Shards            2/3', // Falsehood's held, Hatred's used on its Shadowlord (#65)
@@ -101,7 +100,7 @@ describe('the journal', () => {
       `Clues heard ${String(g.notes.length).padStart(9)}`,
     ]);
     expect(top.every((l) => l.label.length <= 21)).toBe(true);
-    expect(top.slice(0, 8).every((l) => l.hint.length > 0)).toBe(true); // every part but the clues, which the Tips cover
+    expect(top.slice(0, 7).every((l) => l.hint.length > 0)).toBe(true); // every part but the clues, which the Tips cover
     const lines = (i: number): string[] => {
       const open = top[i].open;
       return open ? open.lines.map((l) => l.label) : [];
@@ -112,11 +111,9 @@ describe('the journal', () => {
       'Valour       answered',
       'Justice          done',
     ]);
-    // Every quest ordained, the done ones too (#64).
-    expect(lines(1)).toEqual(['Compassion   ordained', 'Valour       answered', 'Justice          done']);
-    expect(lines(2)[2]).toBe('Destard      unsealed');
-    expect(lines(5)).toEqual(['Falsehood            ', 'Hatred          slain', 'Cowardice            ']);
-    expect(top[10].open?.title).toBe('Clues heard');
+    expect(lines(1)[2]).toBe('Destard      unsealed');
+    expect(lines(4)).toEqual(['Falsehood            ', 'Hatred          slain', 'Cowardice            ']);
+    expect(top[9].open?.title).toBe('Clues heard');
   });
 
   it('names a Shadowlord once its name is heard - on its line until it is slain, and on its card', () => {
@@ -212,7 +209,6 @@ describe("the journal's shrines and dungeons, on A", () => {
     expect(about('Shrines', 1)).toBe('Found. Mantra: MU.');
     g.s.questActive |= 2;
     expect(about('Shrines', 1)).toBe('Found. Mantra: MU. Quest ordained: seek the Codex.');
-    expect(about('Ordained', 0)).toBe('Found. Mantra: MU. Quest ordained: seek the Codex.');
     g.s.questDone |= 2;
     expect(about('Shrines', 1)).toMatch(/The Codex has answered: return to the shrine\.$/);
     g.s.questActive &= ~2;
@@ -325,7 +321,7 @@ describe("the journal's cards", () => {
     const shot = (): string => p.rows.map((r) => r.join('')).join('\n');
     // Into the shrines (A), a look at the first, down to the second, a look, then back out to the journal's lines, a
     // look, and down to the clues heard (no hint, nothing to say), a look.
-    const keys = [Pad.A, 'shot', K.Down, 'shot', Pad.B, 'shot', ...Array<number>(10).fill(K.Down), 'shot', Pad.B];
+    const keys = [Pad.A, 'shot', K.Down, 'shot', Pad.B, 'shot', ...Array<number>(9).fill(K.Down), 'shot', Pad.B];
     fly(g, p, [
       () => {
         const k = keys.shift();
@@ -397,8 +393,8 @@ describe("the journal's long hints", () => {
     let read = false;
     const titles: string[] = [];
     fly(g, p, [
-      // The Crown, among the last of the Equipment, the journal's eighth line.
-      press(...Array<number>(7).fill(K.Down), Pad.A, ...Array<number>(13).fill(K.Down), Pad.Y),
+      // The Crown, among the last of the Equipment, the journal's seventh line.
+      press(...Array<number>(6).fill(K.Down), Pad.A, ...Array<number>(13).fill(K.Down), Pad.Y),
       () => {
         if (read) return undefined;
         read = true;

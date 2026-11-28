@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/game/game.ts';
 import { K } from '../src/game/io.ts';
 import { journalTop } from '../src/game/journal.ts';
+import { SHRINE_HINTS } from '../src/game/journalHints.ts';
 import { isClue, placeClues } from '../src/game/placeClues.ts';
 import { stashWorldActors } from '../src/game/outdoors.ts';
 import { journeyOnward } from '../src/game/run.ts';
@@ -161,16 +162,37 @@ describe('what the party asks', () => {
   });
 });
 
-/** The shrines' quests ordained (#64): each begun stays counted when it is done, its state on its line. */
-describe('the quests ordained', () => {
-  it('counts every quest ordained, done ones too, and lists each with how it stands', () => {
+/**
+ * The shrines' quests (#64): one line, Shrines, its quests done of eight, each shrine's line saying how its quest
+ * stands - no Ordained line of its own, the same shrines again - and each one's hint what to do next.
+ */
+describe("the shrines' quests", () => {
+  it('are on the Shrines line alone, each shrine with how its quest stands', () => {
     const { g } = newGame();
     journeyOnward(g);
     Object.assign(g.s, { questActive: 0b0000_0011, questDone: 0b0000_0110 }); // 0 ordained, 1 answered, 2 done
-    const ordained = part(g, 'Ordained');
-    expect(ordained.label).toBe('Ordained          3/8');
-    expect(ordained.open!.lines.map((l) => l.label)).toEqual(['Honesty      ordained', 'Compassion   answered', 'Valour           done']);
-    expect(part(g, 'Shrines').label).toBe('Shrines           1/8');
+    expect(journalTop(g).some((l) => thing(l.label) === 'Ordained')).toBe(false);
+    const shrines = part(g, 'Shrines');
+    expect(shrines.label).toBe('Shrines           1/8');
+    expect(shrines.open!.lines.slice(0, 4).map((l) => l.label)).toEqual([
+      'Honesty      ordained',
+      'Compassion   answered',
+      'Valour           done',
+      'Justice              ',
+    ]);
+  });
+
+  it('hint what each quest wants next: the Codex once ordained, the shrine again once answered', () => {
+    const { g } = newGame();
+    journeyOnward(g);
+    Object.assign(g.s, { questActive: 0b0000_0011, questDone: 0b0000_0110 });
+    const hints = part(g, 'Shrines').open!.lines.map((l) => l.hint);
+    expect(hints[0]).toMatch(/Codex/);
+    expect(hints[0]).toMatch(/Isle of the Avatar/);
+    expect(hints[1]).toMatch(/^The Codex has answered: return to this shrine\./);
+    expect(hints[1]).toContain(SHRINE_HINTS[1]);
+    expect(hints[2]).toBe(SHRINE_HINTS[2]); // done: where it is, as before it was begun
+    expect(hints[3]).toBe(SHRINE_HINTS[3]);
   });
 });
 
