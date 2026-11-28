@@ -75,28 +75,43 @@ describe("a place's clues", () => {
     const { placeClues } = await import('../src/game/placeClues.ts');
     const { g } = newGame();
     journeyOnward(g);
-    const id = 30; // the Lycaeum
+    // A keep whose townsman says two clues (as Saduj, Johne and Mariah each did).
+    const ids = [25, 26, 27, 28, 29, 30, 31, 32];
+    const [id, who] = ids
+      .flatMap((i) =>
+        [
+          ...new Set(
+            placeClues(g)
+              .get(i)!
+              .map((c) => c.who),
+          ),
+        ].map((w) => [i, w] as const),
+      )
+      .find(
+        ([i, w]) =>
+          placeClues(g)
+            .get(i)!
+            .filter((c) => c.who === w).length === 2,
+      )!;
     g.fog.place(id, 0);
-    const lycaeum = (): string =>
+    const count = (): string =>
       top(g, 'Places')
         .open!.lines.find((l) => l.label.startsWith('Keeps'))!
-        .open!.lines.find((l) => /Lycaeum/.test(l.label))!
-        .label.trim()
+        .open!.lines[id - 25].label.trim()
         .split(/\s+/)
         .pop()!;
-    const mariah = placeClues(g)
+    const theirs = placeClues(g)
       .get(id)!
-      .filter((c) => c.who === 'Mariah');
-    expect(mariah.length).toBe(2);
+      .filter((c) => c.who === who);
     const all = placeClues(g).get(id)!.length;
-    expect(lycaeum()).toBe(`0/${all}`);
-    // One of Mariah's heard, then she joins: that one stays counted, the other can never be heard.
-    g.fog.named.add(`clue:${mariah[0].id}`);
+    expect(count()).toBe(`0/${all}`);
+    // One of theirs heard, then they are gone: that one stays counted, the other can never be heard.
+    g.fog.named.add(`clue:${theirs[0].id}`);
     const npc = g.data.files.get('KEEP.NPC');
-    const talk = Number(mariah[0].id.split(':')[1].split('@')[0]);
+    const talk = Number(theirs[0].id.split(':')[1].split('@')[0]);
     const i = [...Array(32).keys()].find((n) => npc[((id - 1) & 7) * 0x240 + 0x220 + n] === talk)!;
     g.s.npcKilled[(id - 1) * 4 + (i >> 3)] |= 1 << (i & 7);
-    expect(lycaeum()).toBe(`1/${all - 1}`);
+    expect(count()).toBe(`1/${all - 1}`);
   });
 });
 

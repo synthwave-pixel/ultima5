@@ -64,7 +64,7 @@ export interface PlaceClue {
  * A script's strings: where each starts and ends, whether the player hears it said, and whether it is a question's own
  * text - which asks, but may instead tell, a question gone to only to say it (Gruman's "Then 'tis thine!").
  */
-function scriptStrings(script: Uint8Array): { start: number; end: number; spoken: boolean; asks: boolean }[] {
+function scriptStrings(script: Uint8Array): { start: number; end: number; spoken: boolean; asks: boolean; other: boolean }[] {
   const out: { start: number; end: number; question: boolean }[] = [];
   let start = 0;
   let question = false;
@@ -98,7 +98,9 @@ function scriptStrings(script: Uint8Array): { start: number; end: number; spoken
     spoken[i] = k >= 3 && k % 2 === 1;
     asks[i] = k === 0;
   }
-  return out.map((s, i) => ({ start: s.start, end: s.end, spoken: spoken[i], asks: asks[i] }));
+  // The reply to any other answer: said, when the answer is none of the question's own.
+  const other = asks.map((_, i) => i > 0 && asks[i - 1]);
+  return out.map((s, i) => ({ start: s.start, end: s.end, spoken: spoken[i], asks: asks[i], other: other[i] }));
 }
 
 /** A string of a script as the player reads it: dictionary words and letters, the codes' places a space. */
@@ -150,12 +152,18 @@ const tellsSecret = (g: Game, text: string): boolean => {
 };
 
 /**
+ * Whether upper-case words said name `word` (upper case) whole, or its plural: "Doom" and "shards", not "doomed"
+ * (Mariah's "Then we are doomed.").
+ */
+export const namesWord = (u: string, word: string): boolean => new RegExp(`(^|[^A-Z])${word.replace(/[^A-Z' ]/g, '')}S?([^A-Z]|$)`).test(u);
+
+/**
  * Whether words said are a clue (CLUES, a Shadowlord's name, or a secret told outright: secretsIn) - not the realm's
  * money, "gold crowns", for a crown.
  */
 export function isClue(g: Game, text: string): boolean {
   const u = text.toUpperCase().replace(/\bGOLD CROWNS?\b/g, '');
-  return [...CLUES, ...lordNames(g)].some((c) => u.includes(c)) || tellsSecret(g, text);
+  return [...CLUES, ...lordNames(g)].some((c) => namesWord(u, c)) || tellsSecret(g, text);
 }
 
 /** Every settlement's clues, by its map id (1-32). Read once and kept. */
@@ -184,12 +192,14 @@ export function placeClues(g: Game): Map<number, PlaceClue[]> {
       const named = stringText(script.subarray(strings[0]?.start ?? 0, strings[0]?.end ?? 0), compressed);
       const who = /^[A-Za-z][A-Za-z' ]*[A-Za-z]/.exec(named)?.[0] ?? named;
       for (const s of strings) {
-        if (!s.spoken && !s.asks) continue;
+        if (!s.spoken && !s.asks && !s.other) continue;
         const text = stringText(script.subarray(s.start, s.end), compressed);
         // A question's own text a clue only where it tells, not asks: "Dost thou seek the Mantra?" is none, but a question
         // gone to only to say something is (#67): Gruman's mantra, Chamfort's password, Lady Tessa's Amulet.
-        if (text && isClue(g, text) && (s.spoken || !/\?["']?\s*$/.test(text)))
-          clues.push({ id: `${file}:${talk}@${s.start}`, who, text, start: s.start, end: s.end });
+        // The reply to any other answer likewise where it tells (Ava's of the Shard of Falsehood), not where it only
+        // denies ("I know not that Mantra!").
+        const tells = s.spoken || (s.asks ? !/\?["']?\s*$/.test(text) : !/\bknow not\b/i.test(text));
+        if (text && isClue(g, text) && tells) clues.push({ id: `${file}:${talk}@${s.start}`, who, text, start: s.start, end: s.end });
       }
     }
   }

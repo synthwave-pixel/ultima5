@@ -15,7 +15,7 @@ import { Save } from './save.ts';
 import { T } from './tiles.ts';
 import { DUNGEON_HINTS, EQUIPMENT, PASSWORDS, SHADOWLORD_HINTS, SHARD_HINT, SHRINE_HINTS } from './journalHints.ts';
 import { scriptAnswers } from './words.ts';
-import { clueHeard, isClue, lordNames, placeClues, secretsIn, speakerGone } from './placeClues.ts';
+import { clueHeard, isClue, lordNames, namesWord, placeClues, secretsIn, speakerGone } from './placeClues.ts';
 
 const MAX_NOTES = 200;
 
@@ -735,7 +735,7 @@ function topicsOf(g: Game, notes: Note[]): string[][] {
     const told = secretsIn(g, n.text);
     return TOPICS.filter(
       (t) =>
-        [...t.words, ...(t.name === 'Shadowlords' ? lords : [])].some((w) => u.includes(w)) ||
+        [...t.words, ...(t.name === 'Shadowlords' ? lords : [])].some((w) => namesWord(u, w)) ||
         (t.name === 'Mantras' && told.mantras.length > 0) ||
         (t.name === 'Words of Power' && told.words.length > 0),
     ).map((t) => t.name);

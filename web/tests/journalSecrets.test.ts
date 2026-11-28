@@ -84,6 +84,18 @@ describe('a secret told', () => {
     expect(said(3, 'Goeth').some((t) => /AIPONI/.test(t))).toBe(true);
   });
 
+  it("counts a question's reply to any other answer where it tells - Ava's - never a denial nor a word inside another", () => {
+    const { g } = newGame();
+    const said = (id: number, who: string): string[] => (placeClues(g).get(id) ?? []).filter((c) => c.who === who).map((c) => c.text);
+    expect(said(23, 'Ava').some((t) => /Shard of Falsehood/.test(t))).toBe(true);
+    expect(said(2, 'Greyson').some((t) => /know not/.test(t))).toBe(false);
+    expect(said(30, 'Mariah').some((t) => /doomed/i.test(t))).toBe(false);
+    expect(said(26, 'Dupre').some((t) => /doomed/i.test(t))).toBe(false);
+    expect(isClue(g, 'Then we are doomed!')).toBe(false);
+    expect(isClue(g, 'The dungeon Doom lies below.')).toBe(true);
+    expect(isClue(g, 'Two shards are found.')).toBe(true);
+  });
+
   it('counts what a question gone to only to say it tells, and never a question that asks', () => {
     const { g } = newGame();
     const said = (id: number, who: string): string[] => (placeClues(g).get(id) ?? []).filter((c) => c.who === who).map((c) => c.text);
