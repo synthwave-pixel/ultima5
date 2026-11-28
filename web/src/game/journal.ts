@@ -15,7 +15,7 @@ import { Save } from './save.ts';
 import { T } from './tiles.ts';
 import { DUNGEON_HINTS, EQUIPMENT, PASSWORDS, SHADOWLORD_HINTS, SHARD_HINT, SHRINE_HINTS } from './journalHints.ts';
 import { scriptAnswers } from './words.ts';
-import { clueHeard, isClue, lordNames, placeClues, secretsIn } from './placeClues.ts';
+import { clueHeard, isClue, lordNames, placeClues, secretsIn, speakerGone } from './placeClues.ts';
 
 const MAX_NOTES = 200;
 
@@ -32,6 +32,12 @@ export function placeTitle(g: Game, mapId: number): string {
 const placeName = (g: Game): string => placeTitle(g, g.s.mapId);
 
 /**
+ * The prompts and what the party typed after them, to the end of the line or the reply's opening quote - every word of
+ * it, not only the first: the party's own words are no clue, and name no mystery ("the shadowlords", "crown").
+ */
+const OWN_WORDS = /\s*(?:Your interest\?|You respond-)\s*:[^\n"]*/;
+
+/**
  * Keep what a conversation said that bears on the quest: each answer - all that was said to one question, over the
  * paragraphs it runs to - kept whole where any of it is a clue, so the way to a thing is kept with the thing (the
  * twins' vision of the Shard of Falsehood: the turns of the road between "below Deceit" and "a small isle"). Who
@@ -40,7 +46,7 @@ const placeName = (g: Game): string => placeTitle(g, g.s.mapId);
 export function noteConversation(g: Game, transcript: string, name = ''): void {
   const where = placeName(g);
   // The answers: what was said between one prompt and the next (the prompt and its echo themselves go).
-  const answers = transcript.split(/\s*(?:Your interest\?|You respond-)\s*:\s*[\w']*/).map((a) =>
+  const answers = transcript.split(new RegExp(OWN_WORDS, 'g')).map((a) =>
     a
       .split(/\n\s*\n/)
       .map((p) => p.replace(/\s+/g, ' ').trim())
@@ -63,32 +69,6 @@ export function noteConversation(g: Game, transcript: string, name = ''): void {
   }
   // The player is told when something real has been taken down, so they know to go and look.
   if (noted) modern.journalUpdated(g);
-  if (g.notes.length > MAX_NOTES) g.notes.splice(0, g.notes.length - MAX_NOTES);
-}
-
-/**
- * Someone found asleep: when they are up, worked out from their own day
- * in the player's files, so a visit can be timed. Most of Britannia keeps
- * ordinary hours, but a few are about only by night, or for an hour or
- * two before dusk, and a sleeper gives no sign of which. `up` is the
- * hours of the day (0 to 23) they are out of bed.
- */
-export function noteSleeper(g: Game, who: string, up: number[]): void {
-  if (up.length === 0 || up.length === 24) return;
-  // The hours as spans: from the first hour out of bed after one in it, to the next in it.
-  const awake = (h: number): boolean => up.includes((h + 24) % 24);
-  const spans: string[] = [];
-  for (let h = 0; h < 24; h++) {
-    if (!awake(h) || awake(h - 1)) continue;
-    let end = h;
-    while (awake(end)) end++;
-    spans.push(`${h}:00 to ${end % 24}:00`);
-  }
-  const where = placeName(g);
-  const text = `Asleep. Up and about from ${spans.join(', and from ')}.`;
-  if (g.notes.some((n) => n.where === where && n.who === who && n.text === text)) return;
-  g.notes.push({ who, where, text, date: today(g) });
-  modern.journalUpdated(g);
   if (g.notes.length > MAX_NOTES) g.notes.splice(0, g.notes.length - MAX_NOTES);
 }
 
@@ -138,7 +118,9 @@ export const MYSTERY = 'A mystery...';
  */
 function shrineStatus(g: Game, v: number): string {
   const state = questState(g, v);
-  const found = state !== '' || g.fog.seen(false, g.data.bytes(0x1f6e, 8)[v], g.data.bytes(0x1f76, 8)[v]);
+  const [x, y] = [g.data.bytes(0x1f6e, 8)[v], g.data.bytes(0x1f76, 8)[v]];
+  // Spirituality's shrine has no square on the map - (0, 0) in the game's table, reached by moongate: found by kneeling.
+  const found = state !== '' || ((x | y) !== 0 && g.fog.seen(false, x, y));
   const mantra = g.data.table(0x1f5e, 8)[v].trim();
   const out: string[] = [];
   if (found) out.push('Found.');
@@ -297,7 +279,8 @@ const wordOf = (name: string): RegExp => new RegExp(`\\b${name.replace(/[^A-Za-z
  * Keep what a conversation told of the journal's mysteries (the port's): the gated things named in it (GATED), and the
  * companions - named in it, or the one talked to (`who`, the name their script gives).
  */
-export function heardOfThings(g: Game, text: string, who: string): void {
+export function heardOfThings(g: Game, transcript: string, who: string): void {
+  const text = transcript.replace(new RegExp(OWN_WORDS, 'g'), '\n\n');
   for (const [gate, words] of Object.entries(GATED)) if (words.test(text)) g.fog.named.add(`item:${gate}`);
   const spoke = who.split(' ')[0].toUpperCase();
   for (const { name } of companionMembers(g)) {
@@ -452,12 +435,16 @@ function placeSeen(g: Game, id: number): boolean {
   return !!l && g.fog.seen(underground(g, id), l.x, l.y);
 }
 
-/** A place's clues: how many heard, of all (placeClues.ts). */
+/**
+ * A place's clues: how many heard, of all (placeClues.ts) - all those still to be had: one never heard from someone gone
+ * from it, joined the party or slain, is not, so the place can still be done with.
+ */
 function placeCount(g: Game, id: number): { heard: number; all: number } {
-  const clues = placeClues(g).get(id) ?? [];
   const here = placeTitle(g, id);
   const notes = g.notes.filter((n) => n.where === here);
-  return { heard: clues.filter((c) => clueHeard(g, c, notes)).length, all: clues.length };
+  const heard = (placeClues(g).get(id) ?? []).map((c) => ({ c, heard: clueHeard(g, c, notes) }));
+  const all = heard.filter((h) => h.heard || !speakerGone(g, id, h.c));
+  return { heard: all.filter((h) => h.heard).length, all: all.length };
 }
 
 /** Whether a place is done with: been in, and all its clues heard. */
@@ -618,7 +605,8 @@ export function journalTop(g: Game): JournalLine[] {
   // port's): most are named with their Word.
   const dungeons = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => {
     const id = 0x21 + d;
-    const known = dungeonStatus(g, d) !== MYSTERY || g.fog.named.has(`place:${id}`) || beenIn(g, id) || placeSeen(g, id);
+    // Its mouth seen where it is (dungeonStatus: Doom's in the Underworld, not Britannia's square above it).
+    const known = dungeonStatus(g, d) !== MYSTERY || g.fog.named.has(`place:${id}`) || beenIn(g, id);
     if (!known) return { label: row('Mystery...', ''), about: MYSTERY, hint: DUNGEON_HINTS[d] };
     return {
       label: row(named(g.data.locations[0x20 + d]?.name ?? ''), s.d58d0[d] !== 0 ? 'unsealed' : ''),
@@ -721,7 +709,7 @@ export function journalTop(g: Game): JournalLine[] {
 
 /**
  * The clues' topics, in the journal's order, by the words that put a clue under one (CLUES, each in at least one). A
- * clue goes under every topic it names; the townsfolk's sleeping hours (noteSleeper) have a topic of their own.
+ * clue goes under every topic it names.
  */
 const TOPICS: { name: string; words: string[] }[] = [
   { name: 'Mantras', words: ['MANTRA', 'SHRINE'] },
@@ -731,20 +719,17 @@ const TOPICS: { name: string; words: string[] }[] = [
   { name: 'Lord British', words: ['LORD BRITISH', 'CROWN', 'SCEPTRE', 'AMULET', 'SANDALWOOD'] },
   { name: 'The Codex', words: ['CODEX'] },
   { name: 'Resistance', words: ['RESISTANCE', 'PASSWORD'] },
-  { name: 'Underworld, Doom', words: ['UNDERWORLD', 'DOOM'] },
+  { name: 'Underworld/Doom', words: ['UNDERWORLD', 'DOOM'] }, // 15 letters: room beside a count such as 10/12
   { name: 'Other', words: ['MOONSTONE', 'GLASS SWORD', 'GRAPPLE', 'HARPSICHORD', 'PHRASE'] },
 ];
-const SLEEPERS = 'When folk are up';
-const asleep = (n: Note): boolean => n.text.startsWith('Asleep. Up and about');
 
 /**
- * The topics of each clue (by TOPICS, or the sleepers'). A paragraph of an answer that names none - kept whole with
+ * The topics of each clue (by TOPICS). A paragraph of an answer that names none - kept whole with
  * the paragraph that did (noteConversation) - takes the topics of its neighbour from the same answer.
  */
 function topicsOf(g: Game, notes: Note[]): string[][] {
   const lords = lordNames(g);
   const own = notes.map((n) => {
-    if (asleep(n)) return [SLEEPERS];
     const u = n.text.toUpperCase();
     // A secret told outright (placeClues.ts secretsIn), under its own topic though it names none (#67).
     const told = secretsIn(g, n.text);
@@ -759,7 +744,7 @@ function topicsOf(g: Game, notes: Note[]): string[][] {
   return own.map((topics, i) => {
     if (topics.length) return topics;
     for (let k = 1; k < notes.length; k++) {
-      for (const j of [i - k, i + k]) if (same(notes[i], notes[j]) && own[j]?.length && !asleep(notes[j])) return own[j];
+      for (const j of [i - k, i + k]) if (same(notes[i], notes[j]) && own[j]?.length) return own[j];
       if (!same(notes[i], notes[i - k]) && !same(notes[i], notes[i + k])) break;
     }
     return ['Other'];
@@ -814,9 +799,9 @@ function clueLines(g: Game): JournalLine[] {
   if (notes.length === 0) return [{ label: 'Nothing yet.', hint: '', enabled: false, about: 'Talk to everyone.' }];
   const topics = topicsOf(g, notes);
   const out: JournalLine[] = [];
-  for (const name of [...TOPICS.map((t) => t.name), SLEEPERS]) {
+  for (const name of TOPICS.map((t) => t.name)) {
     const mine = notes
-      .map((n, i) => ({ n, i, done: !asleep(n) && clueDone(g, n.text) }))
+      .map((n, i) => ({ n, i, done: clueDone(g, n.text) }))
       .filter(({ i }) => topics[i].includes(name))
       .reverse();
     if (!mine.length) continue;

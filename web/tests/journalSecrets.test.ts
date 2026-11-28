@@ -137,6 +137,18 @@ describe('a secret told', () => {
   });
 });
 
+/** The party's own words, typed in a real conversation: no clue, and no mystery named. */
+describe('what the party asks', () => {
+  it('is never kept as a clue nor names the Crown, however many words are typed', async () => {
+    const { g, p, npc } = await beside('TRINSIC', 'GRUMAN');
+    const notes = g.notes.length;
+    await talk(g, p, npc, g.s.members[0].name, 'THE SHADOWLORDS', 'THE CROWN');
+    expect(p.log.replace(/ /g, '')).toContain('THESHADOWLORDS'); // asked (the log spaces what is typed)
+    expect(g.notes.slice(notes).filter((n) => /SHADOWLORD|CROWN/i.test(n.text))).toEqual([]);
+    expect(g.fog.named.has('item:crown')).toBe(false);
+  });
+});
+
 /** The shrines' quests ordained (#64): each begun stays counted when it is done, its state on its line. */
 describe('the quests ordained', () => {
   it('counts every quest ordained, done ones too, and lists each with how it stands', () => {

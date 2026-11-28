@@ -110,7 +110,8 @@ export function restore(g: Game, stored: SaveData | StoredSave, fresh = false): 
   g.s.b.set(fromBase64(d.save));
   g.ool.brit.set(fromBase64(d.brit));
   g.ool.under.set(fromBase64(d.under));
-  g.notes = Array.isArray(d.notes) ? d.notes : [];
+  // Sleeping hours, once noted in the journal, now said in the log (talk.ts): left out of an older save's.
+  g.notes = Array.isArray(d.notes) ? d.notes.filter((n) => !/^Asleep\. Up and about/.test(n?.text ?? '')) : [];
   // The regalia worn: their own slot, or - a save from before it - the spell's slot they shared, moved out of it.
   const s = g.s;
   if (typeof d.regalia === 'number') g.regalia = d.regalia;

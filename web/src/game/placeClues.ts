@@ -209,6 +209,19 @@ export function heardLines(g: Game, labels: string, spokeAt: Iterable<number>): 
   for (const at of spokeAt) for (const c of mine) if (at >= c.start && at <= c.end) g.fog.named.add(`clue:${c.id}`);
 }
 
+/**
+ * Whether everyone of place `id` who says a clue is gone from it - joined the party or slain (talk.ts join, town.ts
+ * setNpcKilled: the place's bit for them) - so it can never be heard there now.
+ */
+export function speakerGone(g: Game, id: number, clue: PlaceClue): boolean {
+  const npc = g.data.files.get(NPC_FILES[(id - 1) >> 3]);
+  if (!npc?.length) return false;
+  const talk = Number(/^\d+:(\d+)@/.exec(clue.id)?.[1]);
+  const base = ((id - 1) & 7) * 0x240;
+  const says = [...Array(32).keys()].filter((i) => npc[base + 0x220 + i] === talk);
+  return says.length > 0 && says.every((i) => (g.s.npcKilled[(id - 1) * 4 + (i >> 3)] & (1 << (i & 7))) !== 0);
+}
+
 /** Letters only, upper case: words compared whatever the spacing and the codes between them. */
 const letters = (text: string): string => text.toUpperCase().replace(/[^A-Z]/g, '');
 
@@ -222,7 +235,9 @@ export function clueHeard(g: Game, clue: PlaceClue, notes: Note[]): boolean {
   const { mantras, words } = secretsIn(g, clue.text);
   const known = [...mantras.map((v) => g.data.table(0x1f5e, 8)[v]), ...words.map((d) => g.data.table(0x4502, 8)[d])];
   if (known.some((w) => g.words.knows(w.trim()))) return true;
-  const run = letters(clue.text);
+  // Its words from its longest paragraph: the journal keeps each paragraph a note of its own, so words run over the
+  // break between two are in none.
+  const run = letters(clue.text.split(/"\s*"/).reduce((a, b) => (letters(b).length > letters(a).length ? b : a)));
   if (run.length < 12) return false;
   const probe = run.slice(0, 24);
   return notes.some((n) => letters(n.text).includes(probe));

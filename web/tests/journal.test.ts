@@ -259,13 +259,12 @@ describe("the journal's clues, by topic", () => {
     note('Greyson', 'Use it well, friend.'); // the same answer's next paragraph: Greyson's topic
     note('Chamfort', 'The password of the Resistance is DAWN.', '4-2-139');
     note('Lord Shalineth', `The Shadowlord of Falsehood is named ${lord}.`, '4-3-139');
-    note('Eb', 'Asleep. Up and about from 7:00 to 20:00.', '4-3-139');
     const topics = (): { label: string; read?: { text: string; dim: boolean }[] }[] => journalTop(g).at(-1)!.open!.lines;
     const label = (name: string): string | undefined =>
       topics()
         .find((t) => t.label.startsWith(name))
         ?.label.replace(/\s+/g, ' ');
-    expect(topics().map((t) => t.label.replace(/\s+/g, ' '))).toEqual(['Mantras 2', 'Shadowlords 1', 'Resistance 1', 'When folk are up 1']);
+    expect(topics().map((t) => t.label.replace(/\s+/g, ' '))).toEqual(['Mantras 2', 'Shadowlords 1', 'Resistance 1']);
     // Compassion's quest done: its clues greyed and counted apart; the password never.
     g.s.questDone |= 2;
     expect(label('Mantras')).toBe('Mantras 1/2');

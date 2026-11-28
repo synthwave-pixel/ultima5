@@ -1004,8 +1004,9 @@ other hurt in the game kills as it always did.
 
 - **The journal**, which says "Journal updated" when it takes something
   down: how the quest stands, a line for each part with its count - shrine
-  quests done and ordained, dungeons unsealed, the Places done (below),
-  shards held, Shadowlords slain, the Passwords (the Resistance's and Blackthorn's, each on its
+  quests done, and every quest ordained (each ordained, answered or done),
+  dungeons unsealed, the Places done (below), the shards found (each by its
+  principle: held, used on its Shadowlord, or still lost), Shadowlords slain, the Passwords (the Resistance's and Blackthorn's, each on its
   line once heard; until then "Mystery...", whose it is unsaid), the Equipment (Lord British's Crown,
   Amulet and Sceptre among it, each set against what is held of it: a count, the moonstones and the moongates
   stepped through of eight, or held), and the Companions who may join - each opening onto a line for each.
@@ -1040,7 +1041,11 @@ other hurt in the game kills as it always did.
   the map or someone names it, then what the map calls it ("Towne?", "Keep?") until it is named, then, once the party
   has been in, its clues heard of all ("Britain 3/7"), A on it the clues heard there. A place's clues are read from the
   player's own TLK files: every line its townsfolk can say that names a quest thing, as the clues below are kept,
-  counting only what is told, never a question; one is heard when it is spoken. A dungeon too is "Mystery..." until
+  counting only what is told, never a question that asks - a secret told outright too, a mantra or a Word of Power
+  said plainly ("SUMM is the chant that thou dost seek!") or backwards, as Goeth of Jhelom says it, and what the game
+  says where a question would be, when it tells (Chamfort's password, Lady Tessa's Amulet); one is heard when it is
+  spoken. A line never heard from someone gone from the place - joined the party, or slain - is no longer counted,
+  so the place can still be done with. A dungeon too is "Mystery..." until
   its mouth is seen, its name or its Word heard, or the party has been in.
   The quest's own things - the Crown, Amulet and Sceptre, the magic carpet,
   skull keys, Black Badge and the moongates - are each "Mystery...?" until someone speaks
@@ -1071,8 +1076,10 @@ other hurt in the game kills as it always did.
   too, said without the word Shadowlord) - at most 200, the oldest
   giving way - and read by topic: Mantras, Words of Power, Shadowlords,
   Shards, Lord British, the Codex, the Resistance, the Underworld and
-  Doom, Other, and when sleepers are up, each with its count and a page of
-  its own, the newest first. A clue about things the quest is done with -
+  Doom, and Other, each with its count and a page of its own, the newest
+  first. What the party itself typed is never a clue. Someone found asleep
+  is not noted: the log says when they wake ("The sleeper awakens at 5
+  PM."), so the party can Wait for them there and then. A clue about things the quest is done with -
   its virtue's quest complete, its dungeon unsealed, its Shadowlord slain,
   its shard or regalia held - is greyed and put after the rest, and
   counted apart ("Mantras 1/3": one still to act on, of three).
