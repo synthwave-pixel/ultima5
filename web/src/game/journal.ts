@@ -15,6 +15,7 @@ import { Save } from './save.ts';
 import { T } from './tiles.ts';
 import { DUNGEON_HINTS, EQUIPMENT, PASSWORDS, SHADOWLORD_HINTS, SHARD_HINT, SHRINE_HINTS } from './journalHints.ts';
 import { scriptAnswers } from './words.ts';
+import { knowsPlace } from './placeNames.ts';
 import { clueHeard, isClue, lordNames, namesWord, placeClues, secretsIn, speakerGone } from './placeClues.ts';
 
 const MAX_NOTES = 200;
@@ -617,8 +618,9 @@ export function journalTop(g: Game): JournalLine[] {
   // port's): most are named with their Word.
   const dungeons = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => {
     const id = 0x21 + d;
-    // Its mouth seen where it is (dungeonStatus: Doom's in the Underworld, not Britannia's square above it).
-    const known = dungeonStatus(g, d) !== MYSTERY || g.fog.named.has(`place:${id}`) || beenIn(g, id);
+    // As the map names it (placeNames.ts knowsPlace, #59): its mouth seen where it is - Doom's in the Underworld - its
+    // Word or name heard, the party been in, or it unsealed.
+    const known = knowsPlace(g, `place:${id}`);
     if (!known) return { label: row('Mystery...', ''), about: MYSTERY, hint: DUNGEON_HINTS[d] };
     return {
       label: row(named(g.data.locations[0x20 + d]?.name ?? ''), s.d58d0[d] !== 0 ? 'unsealed' : ''),

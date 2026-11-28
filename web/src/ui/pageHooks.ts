@@ -7,6 +7,7 @@
  * shown. And the controllers: a gamepad, and the touch pad on a touch.
  */
 
+import { padNotice } from './padNotice.ts';
 import { storageKey } from '../brand.ts';
 import { INPUT_PACES } from './holds.ts';
 import type { GameCore } from '../game/gameCore.ts';
@@ -16,7 +17,7 @@ import { effectsOf, saveOptions, soundtrackOf, type Options } from '../game/sett
 import { clearInstalled } from '../install/store.ts';
 import { reportArgs, steamLaunch, steamNative } from '../install/sources.ts';
 import { cloudSaves } from '../game/keyStore.ts';
-import { GamepadInput } from './gamepad.ts';
+import { GamepadInput, interruptedBy } from './gamepad.ts';
 import { InTwos } from './inTwos.ts';
 import { fieldView, nameBoxStyle, type NameBoxStyle } from './nameBox.ts';
 import type { CapacitorLike } from './platform.ts';
@@ -394,12 +395,17 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
     },
     () => g.options.batterySaver,
     screen.holds,
-    // Two neighbouring ways held go in turn where the game says (GameCore.pairsWays: Ultima V's world map, issue #40).
+    // Two neighbouring ways held go in turn where the game says (GameCore.pairsWays: Ultima V's world map and towns, issue #40).
     () => g.pairsWays,
     // B held passes again where the game says (GameCore.passRepeats: Ultima V's command prompt, outside a fight).
     () => g.passRepeats,
+    undefined, // the window's focus, as ever (windowFocus.ts)
+    // The pad played lost, and one back: said on the page, the game going on (padNotice.ts, #40).
+    padNotice,
   );
   wakeInput = () => gamepad.wake();
+  // A key or a tap: what the pad holds spent, so a pad frozen with a way held stops at the player's next key (#40).
+  interruptedBy(window, gamepad);
   // Two ways held go two at a time - turn, then sail - where the game says (GameCore.sailsInTwos: a ship, issue #40).
   // W, A, S and D read as the ways they are in Controller input (input.ts asPad), before the rule.
   screen.inTwos = new InTwos(

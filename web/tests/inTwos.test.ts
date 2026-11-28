@@ -132,7 +132,7 @@ describe('aboard a ship (Game.aboardShip)', () => {
  * fight, a ship at the world map's prompt.
  */
 describe("Ultima V's answers to the page", () => {
-  it('pairs on the world map, passes again at a prompt outside a fight, sails in twos on a ship there', async () => {
+  it('pairs on the world map and on foot in a town, passes again at a prompt outside a fight, sails in twos on a ship', async () => {
     const { newGame } = await import('./helpers.ts');
     const { g } = newGame();
     g.s.mapId = 0;
@@ -144,7 +144,7 @@ describe("Ultima V's answers to the page", () => {
     };
     expect(at('outdoors', 'outdoors', true)).toEqual([true, true, true]);
     expect(at('outdoors', '', false)).toEqual([true, false, true]); // the prompt's command carried out: a step, a menu
-    expect(at('town', 'town', true)).toEqual([false, true, false]);
+    expect(at('town', 'town', true)).toEqual([true, true, false]); // a town's streets on foot too (#40)
     expect(at('dungeon', 'dungeon', true)).toEqual([false, true, false]);
     expect(at('combat', 'combat', true)).toEqual([false, false, false]);
     g.s.partyTile = 0x10; // on foot

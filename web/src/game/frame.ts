@@ -394,7 +394,7 @@ function partyTitle(g: Game): string {
 /** The regalia by the slot's code (Game.regalia), as the party box's top border names them. */
 const REGALIA: Record<number, string> = { 0x0e: 'Amulet', 0x1c: 'Crown', 0x1d: 'Black Badge' };
 
-/** A lasting spell by its letter (Save icon), as the band under the party names it in the Standard look. */
+/** A lasting spell by its letter (Save icon), as the band under the party names it in the Standard look (else the regalia). */
 const EFFECTS: Record<number, string> = {
   0x50: 'Protection',
   0x51: 'Quickness',
@@ -459,9 +459,12 @@ function drawBand(g: Game): void {
   d.pen = Colour.brightWhite;
   d.line(191, 64, 312, 64);
   d.line(191, 71, 319, 71);
-  const name = EFFECTS[s.icon];
+  // The lasting spell, else the regalia worn, as 1988's one slot showed them (#78): the party box's top border names
+  // the regalia too, but gives way there to every list's title.
+  const spell = EFFECTS[s.icon];
+  const name = spell ?? REGALIA[g.regalia];
   if (!name) return;
-  const label = s.protection !== 0 && s.protection !== 0xff ? `${name} ${s.protection}` : name;
+  const label = spell && s.protection !== 0 && s.protection !== 0xff ? `${name} ${s.protection}` : name;
   const t = g.text;
   const was = t.current;
   t.select(Win.screen);

@@ -9,7 +9,7 @@
  * TURN_RIGHT), which only a dungeon heeds. Every connected pad is watched, and the one played last is read (pads.ts
  * Played): another pad listed - a remote, a Steam Deck's own controls, or a pad the browser keeps listed though it
  * reports no more, frozen with a way held - holds nothing while it sits unchanged. Two neighbouring ways held on the
- * d-pad where `diagonals` says (the game's GameCore.pairsWays: Ultima V's world map), the two go in turn at the game's
+ * d-pad where `diagonals` says (the game's GameCore.pairsWays: Ultima V's world map and towns), the two go in turn at the game's
  * pace, as two arrow keys held do (issue #40). B held passes again and again where `passes` says (GameCore.passRepeats:
  * Ultima V's command prompt waiting, outside a fight), as Space held does; no other
  * button repeats, nor B anywhere else, where it backs out or says No. A stick's axis counts only once that pad's has been seen at rest, near
@@ -22,12 +22,14 @@
 import { K, Pad, TURN_LEFT, TURN_RIGHT } from '../game/io.ts';
 import { notePadSeen } from '../game/keyStore.ts';
 import { HOLD_FIRST_MS, INPUT_PACES, type Holds } from './holds.ts';
-import { connectedPads, Played } from './pads.ts';
+import { axesOf, buttonsOf, connectedPads, Played } from './pads.ts';
 import { windowFocused } from './windowFocus.ts';
 const DEADZONE = 0.5;
 /** A turn held on the right stick repeats slower than a step: a quarter turn is a lot to overshoot. */
 const TURN_FIRST_MS = 450;
 const TURN_MS = 350;
+/** How soon after a change on the pad a key counts as the same press (interrupt): a quarter of a second. */
+const SAME_PRESS_MS = 250;
 
 /** Standard-mapping button index to what it sends. */
 const BUTTONS: [number, number][] = [
@@ -74,6 +76,12 @@ export class GamepadInput {
   private reading = false;
   /** Whether the window was out of focus at the last read: nothing sent (poll). */
   private away = false;
+  /** When what the pad played has down last changed (interrupt), and what it was. */
+  private changed = -Infinity;
+  private downWas = '';
+  /** Whether a pad is being played (Played has one), and whether one was lost since: its return is said. */
+  private playing = false;
+  private lost = false;
 
   constructor(
     private readonly send: (code: number, held?: boolean) => void,
@@ -81,12 +89,14 @@ export class GamepadInput {
     private readonly lazy: () => boolean = () => false,
     /** The keyboard's holds: their pace, whether the game waits for a key, and the holds broken. */
     private readonly holds: Pick<Holds, 'pace' | 'breaks' | 'waiting'> = { pace: INPUT_PACES.medium, breaks: 0, waiting: () => true },
-    /** Whether two neighbouring ways held on the d-pad go in turn (the game's pairsWays: Ultima V's world map). */
+    /** Whether two neighbouring ways held on the d-pad go in turn (the game's pairsWays: Ultima V's world map and towns). */
     private readonly diagonals: () => boolean = () => false,
     /** Whether B held passes again now (the game's passRepeats: Ultima V's command prompt, outside a fight). */
     private readonly passes: () => boolean = () => false,
     /** Whether the window has the focus: only then is the pad's state sent (windowFocus.ts). */
     private readonly focused: () => boolean = windowFocused,
+    /** Told when the pad played is lost (true) - gone from the browser's list - and when one is played again (false). */
+    private readonly onLost: (lost: boolean) => void = () => {},
   ) {
     // A pad plugged in, or first pressed (where the browser tells of one only then): read from the next refresh, and
     // kept as seen, so a Steam Deck's note on Steam's controller layout is not said again (boot.ts steamNote).
@@ -114,6 +124,37 @@ export class GamepadInput {
   }
 
   /**
+   * Something else done on the page - a key on the keyboard, a tap or a click (pageHooks.ts): what the pad holds is
+   * spent, repeating no more until it is let go and pressed again (#40). A pad can freeze with a way held while the
+   * browser goes on listing it as it was - which cannot be told from a way truly held, the browser saying nothing new
+   * of either - and the way went on and on (the Ultima III port: 50 times and more after it was let go); now the
+   * player's next key stops it. Nothing is sent, and what is pressed after counts as ever.
+   */
+  interrupt(at: number = performance.now()): void {
+    // A key in the same moment as a change on the pad is the same press, not something else done: Steam's controller
+    // layouts can send a key along with the pad's own button, and that held way would never repeat.
+    if (at - this.changed < SAME_PRESS_MS) return;
+    this.spent = this.turnSpent = this.bSpent = true;
+  }
+
+  /**
+   * The pad played gone from the browser's list (#40: tuono21's went silent mid-game, listed nowhere, till it was
+   * power-cycled): what it held let go - it will send no release - so nothing goes on as held, and the press that
+   * brings it back counts though it is the one held as it went (Chrome lists a pad again only once a button is
+   * pressed); and the player told.
+   */
+  private lose(): void {
+    this.playing = false;
+    this.lost = true;
+    this.held.clear();
+    this.direction = 0;
+    this.pair = null;
+    this.turn = 0;
+    this.spent = this.turnSpent = this.bSpent = false;
+    this.onLost(true);
+  }
+
+  /**
    * The pads read at `now`. Out of focus, nothing is sent - another window's the press - though what is held is kept
    * as held, and spent: a button or a way held as the focus comes back counts once let go and pressed again.
    */
@@ -130,9 +171,24 @@ export class GamepadInput {
 
   private read(now: number): void {
     const all = connectedPads();
-    if (all.length === 0) return;
     // The pad played last; none yet, nothing down.
-    const pads = this.played.pick(all);
+    const pads = all.length ? this.played.pick(all) : [];
+    if (pads.length === 0 && this.playing) this.lose();
+    else if (pads.length > 0 && !this.playing) {
+      this.playing = true;
+      if (this.lost) this.onLost(false);
+      this.lost = false;
+    }
+    if (all.length === 0) return;
+    const down = pads
+      .map(
+        (pad) =>
+          `${buttonsOf(pad).map(Number).join('')}:${axesOf(pad)
+            .map((v) => Math.sign(Math.round(v)))
+            .join(',')}`,
+      )
+      .join('|');
+    if (down !== this.downWas) [this.downWas, this.changed] = [down, now];
     if (this.holds.breaks !== this.breaks) {
       this.breaks = this.holds.breaks;
       this.spent = this.turnSpent = this.bSpent = true;
@@ -241,4 +297,22 @@ export class GamepadInput {
     this.turnNext = this.turnNext === upright ? across : upright;
     this.last = now;
   }
+}
+
+/**
+ * What the pad holds spent (GamepadInput.interrupt) at anything else the player does on `target` (the page's window):
+ * a key pressed on the keyboard - its first press, not the system's repeats of it - or a tap or a click (#40). Returns
+ * what takes the listening away.
+ */
+export function interruptedBy(target: EventTarget, input: { interrupt(): void }): () => void {
+  const key = (e: Event): void => {
+    if (!(e as KeyboardEvent).repeat) input.interrupt();
+  };
+  const tap = (): void => input.interrupt();
+  target.addEventListener('keydown', key, { capture: true });
+  target.addEventListener('pointerdown', tap, { capture: true });
+  return () => {
+    target.removeEventListener('keydown', key, { capture: true });
+    target.removeEventListener('pointerdown', tap, { capture: true });
+  };
 }

@@ -220,6 +220,9 @@ async function lookAtTile(g: Game, tile: number, x: number, y: number): Promise<
       0x80: 0x736e,
     };
     if (name[x & 0xff]) g.say(name[x & 0xff]); // Deceit ... Doom
+    // Its name learnt, for the map and the journal (#59): a sealed mouth cannot be entered to learn it by.
+    const d = g.data.locations.findIndex((l, i) => i >= 0x20 && i < 0x28 && l.x === (x & 0xff) && l.y === (y & 0xff));
+    if (d >= 0) g.fog.named.add(`place:${d + 1}`);
   } else if (g.text.win.x !== 0) {
     g.printChar('\n');
   }

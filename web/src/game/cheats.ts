@@ -120,6 +120,14 @@ export const CHEATS: Cheat[] = [
           g.charmedBy.delete(i);
         });
       }
+      // And the ship the party sails, its hull whole (#58): in a fight, in the world's table put aside for it, which
+      // comes back after (the party's slot, 0: its tile, and its b5 the hull).
+      if (g.s.mapId > 0x7f) {
+        if ((g.combatTable[0] & 0xf8) === 0x20) g.combatTable[5] = 99;
+      } else if (g.s.mapId === 0 && (g.s.partyTile & 0xf8) === 0x20) {
+        const { party } = await import('./actors.ts');
+        party(g).b5 = 99;
+      }
       g.vitalsDirty = 1;
       return 'Everyone is whole again.';
     },
