@@ -113,6 +113,9 @@ export const NATIVE_ITEMS: readonly (readonly [number, number])[] = [
 /** The Sharp X68000's walls' height, in its text screen's rows (twice the PC's pixels across, near twice down). */
 export const X68K_WALL_ROWS = 316;
 
+/** Either of the Sharp X68000's looks: Shukumei, in gentler colours, or Senshi, in its own (one sheet, cut alike). */
+export const isX68k = (t: Tiles): boolean => t === 'x68k' || t === 'x68k-original';
+
 /**
  * Piece `i` of `file`'s size in set `kind`'s sheet, [w, h]: the Apple's, the C64's and the X68000's own pieces at their
  * own size, as their machine drew them (drawn into the PC piece's place on the colour page's finer grid,
@@ -121,7 +124,7 @@ export const X68K_WALL_ROWS = 316;
  */
 export function nativeSize(kind: Tiles, file: PieceFile, i: number): [number, number] {
   const p = pieceAt(file, i)!;
-  if (kind === 'x68k' && ownPiece(kind, file, i)) return [p.w * 2, file.startsWith('DNG') ? X68K_WALL_ROWS : p.h * 2];
+  if (isX68k(kind) && ownPiece(kind, file, i)) return [p.w * 2, file.startsWith('DNG') ? X68K_WALL_ROWS : p.h * 2];
   const perByte = kind === 'c64' ? 8 : kind === 'apple2' || kind === 'apple2e' || kind === 'apple2c' ? 7 : 0;
   const own = perByte && ownPiece(kind, file, i);
   const table = file === 'ITEMS' ? NATIVE_ITEMS : file.startsWith('DNG') ? NATIVE_WALLS : null;
@@ -368,6 +371,16 @@ export const SKIN_SPECS: Partial<
     },
     tone: X68K_TONE,
   },
+  // The same in the X68000's own eight colours, full on, as its disks have them (Sharp Senshi, #33): its lines and sign
+  // too; its frame as Shukumei's, the X68000's own blue and white.
+  'x68k-original': {
+    sheet: 'x68k-u5-dungeon.png',
+    colours: {
+      ink: inkOf(X68K_PALETTE),
+      sign: { plate: 0x000000, edge: 0x0000ff, ink: 0xffffff },
+      frame: { blue: 0x0000ff, white: 0xffffff },
+    },
+  },
   'pc-cga': {
     sheet: 'pc-cga-u5-dungeon.png',
     colours: {
@@ -404,6 +417,7 @@ export function ownPiece(kind: Tiles, file: PieceFile, i: number): boolean {
     case 'apple2c':
       return wall ? i !== 8 && i !== 24 : file === 'ITEMS' && i !== 19;
     case 'x68k':
+    case 'x68k-original':
       return wall ? i !== 8 && i !== 24 : true;
     default:
       return false;

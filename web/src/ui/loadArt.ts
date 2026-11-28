@@ -7,7 +7,7 @@
  */
 
 import { appleArt, appleMono, GREEN_SCREEN, WHITE_SCREEN } from './appleArt.ts';
-import { C64_SHEET, CGA_SHEET, sheetArt, X68K_SHEET } from './sheetArt.ts';
+import { C64_SHEET, CGA_SHEET, sheetArt, X68K_ORIGINAL_SHEET, X68K_SHEET } from './sheetArt.ts';
 import { type Skin, SKIN_SPECS, skinFromSheet, tintSheet } from './skins.ts';
 import type { Tiles } from '../game/settings.ts';
 import { StandardArt, type Manifest } from './standardArt.ts';
@@ -62,11 +62,12 @@ async function loadSheet(file: string): Promise<{ sheet: Uint32Array; width: num
 
 /**
  * The sets drawn from sheets (sheetArt.ts): the PC's own CGA tiles, the Apple //e's and //c's (the Apple's tiles on a green and a white
- * monitor, apple2-u5-mono.png, their fire found from the colour sheet), the C64's and the Sharp X68k's - lettered as
+ * monitor, apple2-u5-mono.png, their fire found from the colour sheet), the C64's and the Sharp X68000's (Shukumei's
+ * gentler colours, Senshi's its own: one sheet) - lettered as
  * `lettering` is. Null where the sheet cannot be had: the set chosen is then drawn as the one before it was.
  */
 export async function loadSheetArt(
-  kind: 'pc-cga' | 'apple2e' | 'apple2c' | 'c64' | 'x68k',
+  kind: 'pc-cga' | 'apple2e' | 'apple2c' | 'c64' | 'x68k' | 'x68k-original',
   tiles: Uint8Array,
   lettering: StandardArt | null,
 ): Promise<StandardArt | null> {
@@ -74,8 +75,9 @@ export async function loadSheetArt(
     'pc-cga': ['cga-u5-tiles.png', CGA_SHEET],
     c64: ['c64-u5-tiles.png', C64_SHEET],
     x68k: ['x68k-u5-tiles.png', X68K_SHEET],
+    'x68k-original': ['x68k-u5-tiles.png', X68K_ORIGINAL_SHEET],
   } as const;
-  if (kind === 'pc-cga' || kind === 'c64' || kind === 'x68k') {
+  if (kind === 'pc-cga' || kind === 'c64' || kind === 'x68k' || kind === 'x68k-original') {
     const [file, spec] = sheets[kind];
     const got = await loadSheet(file);
     return got && sheetArt(spec, tiles, got.sheet, got.width, lettering);

@@ -60,8 +60,8 @@ describe('the interface and the tiles', () => {
     expect(wrap(lines('standard', 'modern-pc').iface().note!).length).toBeLessThanOrEqual(3);
   });
 
-  it('offer eight sets under Enhanced, in turn and round again, each saying what it is', async () => {
-    expect(TILES).toEqual(['modern-pc', 'pc-ega', 'pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'c64']);
+  it('offer nine sets under Enhanced, in turn and round again, each saying what it is', async () => {
+    expect(TILES).toEqual(['modern-pc', 'pc-ega', 'pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'x68k-original', 'c64']);
     const { g, set } = lines('standard', 'modern-pc');
     const seen: string[] = [];
     for (let i = 0; i < TILES.length; i++) {
@@ -78,14 +78,15 @@ describe('the interface and the tiles', () => {
       'Look: Apple Color',
       'Look: Apple //e',
       'Look: Apple //c',
-      'Look: Sharp X68k',
+      'Look: Sharp Shukumei',
+      'Look: Sharp Senshi',
       'Look: C64',
     ]);
     expect(g.options.tiles).toBe('modern-pc');
   });
 
   it('offer every set but Remastered under Retro, the one choice of tiles', async () => {
-    expect(PC_TILES).toEqual(['pc-ega', 'pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'c64']);
+    expect(PC_TILES).toEqual(['pc-ega', 'pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'x68k-original', 'c64']);
     const { g, set } = lines('original', 'c64');
     await set().act?.();
     expect(g.options.tiles).toBe('pc-ega'); // round again, past Remastered

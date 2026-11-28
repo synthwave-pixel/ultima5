@@ -19,7 +19,7 @@ import {
 import { FakePlatform } from './helpers.ts';
 
 /**
- * The Looks a game offers (settings.ts useLooks): Ultima V's eight unless its entry says otherwise - the Ultima IV
+ * The Looks a game offers (settings.ts useLooks): Ultima V's nine unless its entry says otherwise - the Ultima IV
  * port's PC EGA alone until its art comes - and a saved look the game does not offer loaded as its first; Upgrade VGA
  * a game's own, never Ultima V's; and the Look line's note in a game's own words where it gives them (lookNote).
  */

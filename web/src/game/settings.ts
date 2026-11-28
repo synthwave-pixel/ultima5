@@ -251,22 +251,23 @@ export type TileSet = 'standard' | 'original';
  * drew them, each whole on black, in the Modern look's screen (egaTiles.ts). PC CGA: the 1988 PC game's tiles for a
  * CGA card, from its TILES.4, shipped as a sheet (sheetArt.ts CGA_SHEET). And Ultima V's own tiles from the other
  * computers it was made for, tile by tile on black: Apple Color, the Apple II's in its six colours (appleArt.ts);
- * Apple //e and Apple //c, the same on a green and a white monitor; Sharp X68k, the Japanese X68000 release's; C64,
+ * Apple //e and Apple //c, the same on a green and a white monitor; Sharp Shukumei, the Japanese X68000 release's in
+ * gentler colours, and Sharp Senshi, the same in the machine's own eight (#33: the halves of its title); C64,
  * the Commodore 64's (sheetArt.ts). Remastered (once Modern PC; 'modern-pc') is the Enhanced interface's alone: Retro
  * (tileSet 'original') offers the rest (PcTiles). Upgrade VGA ('pc-vga'): a fan-made VGA upgrade's tiles, for a game
- * that has one and offers it (useLooks) - not one of Ultima V's eight (TILES), which never offers it.
+ * that has one and offers it (useLooks) - not one of Ultima V's nine (TILES), which never offers it.
  */
-export type Tiles = 'modern-pc' | 'pc-ega' | 'pc-cga' | 'pc-vga' | 'apple2' | 'apple2e' | 'apple2c' | 'x68k' | 'c64';
-/** Ultima V's eight looks, the ones it offers. */
-export const TILES: readonly Tiles[] = ['modern-pc', 'pc-ega', 'pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'c64'];
-/** Every look a game may offer (useLooks): Ultima V's eight and Upgrade VGA. A saved look is kept if it is one of these. */
+export type Tiles = 'modern-pc' | 'pc-ega' | 'pc-cga' | 'pc-vga' | 'apple2' | 'apple2e' | 'apple2c' | 'x68k' | 'x68k-original' | 'c64';
+/** Ultima V's nine looks, the ones it offers. */
+export const TILES: readonly Tiles[] = ['modern-pc', 'pc-ega', 'pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'x68k-original', 'c64'];
+/** Every look a game may offer (useLooks): Ultima V's nine and Upgrade VGA. A saved look is kept if it is one of these. */
 export const ALL_TILES: readonly Tiles[] = [...TILES, 'pc-vga'];
 /** The Retro interface's tiles: every set but Remastered, which is drawn for the Enhanced screen alone. */
 export type PcTiles = Exclude<Tiles, 'modern-pc'>;
-/** Ultima V's Retro tiles: its eight but Remastered. */
-export const PC_TILES: readonly PcTiles[] = ['pc-ega', 'pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'c64'];
+/** Ultima V's Retro tiles: its nine but Remastered. */
+export const PC_TILES: readonly PcTiles[] = ['pc-ega', 'pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'x68k-original', 'c64'];
 
-/** The looks the game offers, as its entry sets them (useLooks): Ultima V's eight unless it says otherwise. */
+/** The looks the game offers, as its entry sets them (useLooks): Ultima V's nine unless it says otherwise. */
 let offered: readonly Tiles[] = TILES;
 /** What the game says of its looks on Appearance's Look line, where it says other than Ultima V (useLooks). */
 let notes: Partial<Record<Tiles, string>> = {};
@@ -274,7 +275,7 @@ let notes: Partial<Record<Tiles, string>> = {};
 /**
  * The Looks this game offers in Appearance (its entry's, as useSaves and useGameSpec are): a port whose art is not
  * yet made offers fewer - the Ultima IV port PC EGA alone until its Remastered is baked; and what its Look line says
- * of each, where the game's own words differ from Ultima V's (`ownNotes`, lookNote). Null, Ultima V's eight and words.
+ * of each, where the game's own words differ from Ultima V's (`ownNotes`, lookNote). Null, Ultima V's nine and words.
  */
 export function useLooks(looks: readonly Tiles[] | null, ownNotes: Partial<Record<Tiles, string>> = {}): void {
   offered = looks ?? TILES;
@@ -299,7 +300,8 @@ export const TILES_NAMES: Record<Tiles, string> = {
   apple2: 'Apple Color',
   apple2e: 'Apple //e',
   apple2c: 'Apple //c',
-  x68k: 'Sharp X68k',
+  x68k: 'Sharp Shukumei',
+  'x68k-original': 'Sharp Senshi',
   c64: 'C64',
 };
 
