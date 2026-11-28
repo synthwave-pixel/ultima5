@@ -484,11 +484,24 @@ const WIND_ARROWS = [0, 0x19, 0x18, 0x1b, 0x1a];
 
 /**
  * The map's bottom border (Standard): the date; at sea in a frigate the wind too ("Wind:" and the way it blows, or
- * Calm); in a dungeon the way the party faces. A fight's is left as it is.
+ * Calm); in a dungeon the way the party faces. In a fight, as for the place it was entered from (#63): drawn again
+ * with the party's lines as anywhere else, where it was once left as the fight found it - whatever drew over it in the
+ * fight staying till the end.
  */
 export function drawBottomLine(g: Game): void {
   const s = g.s;
-  if (g.options.tileSet !== 'standard' || s.mapId > 0x7f) return;
+  if (g.options.tileSet !== 'standard') return;
+  if (s.mapId > 0x7f) {
+    if (s.savedMapId > 0x7f) return;
+    const fight = s.mapId;
+    s.mapId = s.savedMapId;
+    try {
+      drawBottomLine(g);
+    } finally {
+      s.mapId = fight;
+    }
+    return;
+  }
   const d = g.draw;
   d.pen = Colour.blue;
   d.fill(8, 185, 183, 191);
