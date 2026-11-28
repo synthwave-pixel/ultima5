@@ -22,7 +22,7 @@
 import { K, Pad, TURN_LEFT, TURN_RIGHT } from '../game/io.ts';
 import { notePadSeen } from '../game/keyStore.ts';
 import { HOLD_FIRST_MS, INPUT_PACES, type Holds } from './holds.ts';
-import { axesOf, buttonsOf, connectedPads, Played } from './pads.ts';
+import { buttonsOf, connectedPads, Played } from './pads.ts';
 import { windowFocused } from './windowFocus.ts';
 const DEADZONE = 0.5;
 /** A turn held on the right stick repeats slower than a step: a quarter turn is a lot to overshoot. */
@@ -180,13 +180,18 @@ export class GamepadInput {
       this.lost = false;
     }
     if (all.length === 0) return;
+    // What the pad has down as the game reads it (interrupt): its buttons, and its axes only as they count - seen at
+    // rest, and past the dead zone - so that a trigger that never rests or a stick that drifts about its middle,
+    // wobbling every frame, does not stand for a change every frame and keep a key from ever counting.
     const down = pads
-      .map(
-        (pad) =>
-          `${buttonsOf(pad).map(Number).join('')}:${axesOf(pad)
-            .map((v) => Math.sign(Math.round(v)))
-            .join(',')}`,
-      )
+      .map((pad) => {
+        const place = all.indexOf(pad);
+        const axes = pad.axes.map((_, i) => {
+          const v = this.played.rest.axis(pad, place, i);
+          return Math.abs(v) > DEADZONE ? Math.sign(v) : 0;
+        });
+        return `${buttonsOf(pad).map(Number).join('')}:${axes.join(',')}`;
+      })
       .join('|');
     if (down !== this.downWas) [this.downWas, this.changed] = [down, now];
     if (this.holds.breaks !== this.breaks) {
