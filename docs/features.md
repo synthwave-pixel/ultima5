@@ -387,7 +387,12 @@ describes how the Enhanced interface and the Remastered look are drawn.
   it held, and a banner at the top says so ("Controller lost: reconnect
   it, or switch it off and on"), the game going on; once one is played
   again it says it is connected, and the press that brought it back
-  counts.
+  counts. A pad that freezes with a way held while the browser still
+  lists it cannot be told from a way truly held, so any key on the
+  keyboard, or a tap or click, stops what the pad holds from repeating
+  until it is let go and pressed again (a key in the same moment as a
+  press on the pad, as Steam's controller layouts can send, is taken
+  for that press).
 - **A harpsichord has a keyboard.** Play (beside one, on any side) or
   walking into it opens nine keys in a box over the map: left and right
   move along them, A plays the key, B gets up, and the number keys 1-9
