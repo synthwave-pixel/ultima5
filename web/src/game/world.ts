@@ -552,19 +552,20 @@ export function groundAmong(t: number, at: (dx: number, dy: number) => number | 
 
 /**
  * The ground most of the squares round view square (x, y) show (those beside it counting twice those at its corners).
- * In a towne, a square beyond the view is read from its map: left out, a fence at the edge in the grass had too few
- * squares round it to go by, and stood on the cobbles a towne falls back to (issue #44).
+ * In a towne, a square beyond the view, or dark or out of sight there (0xff), is read from its map - beyond the map's
+ * edge, the grass the view shows there: what a fence stands on is the same lit or not. Left out, a fence at the edge
+ * or the light's edge had too few squares round it to go by, and stood on the garden's soil or the cobbles a towne
+ * falls back to - all round every garden at night, and on New Magincia's west edge by day (issue #44).
  */
 export function groundAround(g: Game, x: number, y: number): number {
   const s = g.s;
+  const onMap = (dx: number, dy: number): number | undefined => (g.inTown ? tileAt(g, s.x - 5 + x + dx, s.y - 5 + y + dy) : undefined);
   return groundAmong(
     -1,
     (dx, dy) => {
-      if (x + dx < 0 || x + dx > 10 || y + dy < 0 || y + dy > 10) {
-        const [mx, my] = [s.x - 5 + x + dx, s.y - 5 + y + dy];
-        return g.inTown && mx >= 0 && my >= 0 && mx < 32 && my < 32 ? tileAt(g, mx, my) : undefined;
-      }
+      if (x + dx < 0 || x + dx > 10 || y + dy < 0 || y + dy > 10) return onMap(dx, dy);
       const v = viewAt(g, x + dx, y + dy);
+      if (v === 0xff) return onMap(dx, dy);
       return v !== 0 ? v : g.groundMap[(y + dy) * 16 + x + dx];
     },
     g.inTown ? 0x44 : T.Grass,

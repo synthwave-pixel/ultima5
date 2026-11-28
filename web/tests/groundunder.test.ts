@@ -136,3 +136,66 @@ describe('the ground under a thing at the edge of the view', () => {
     expect(wrong).toEqual([]);
   });
 });
+
+/**
+ * Issue #44, at night and at a towne's edge: a fence's ground chosen from squares round it that are dark (0xff in the
+ * view) or beyond the towne's map was the garden's soil or the cobbles, not the grass it stands in - all round every
+ * garden as darkness fell, and New Magincia's fence on the map's west edge by day. What a fence stands on is the map's
+ * ground round it, lit or not; beyond a towne's map is its grass.
+ */
+describe('the ground under a thing in the dark, or at the edge of a towne', () => {
+  const fences = async (mapId: number, dark: boolean): Promise<{ checked: number; wrong: string[] }> => {
+    const { g } = newGame();
+    journeyOnward(g);
+    const s = g.s;
+    s.mapId = mapId;
+    s.level = 0;
+    const { enterTown } = await import('../src/game/town.ts');
+    await enterTown(g, true);
+    const { groundAmong, tileAt } = await import('../src/game/world.ts');
+    const wrong: string[] = [];
+    let checked = 0;
+    for (let fy = 0; fy < 32; fy++)
+      for (let fx = 0; fx < 32; fx++) {
+        const t = tileAt(g, fx, fy);
+        if (t !== 0xca && t !== 0xcb) continue;
+        // The ground round it on the map, beyond the map the grass the view shows there.
+        const onMap = groundAmong(t, (dx, dy) => tileAt(g, fx + dx, fy + dy), 0x44);
+        for (const [vx, vy] of [
+          [0, 5],
+          [10, 5],
+          [5, 0],
+          [5, 10],
+          [5, 5],
+        ]) {
+          s.x = fx + 5 - vx;
+          s.y = fy + 5 - vy;
+          if (s.x < 0 || s.y < 0 || s.x > 31 || s.y > 31) continue; // the party off the towne's map
+          for (let y = 0; y < 11; y++)
+            for (let x = 0; x < 11; x++) {
+              // In the dark, the fence alone lit: every square round it unseen.
+              const lit = !dark || (x === vx && y === vy);
+              setView(g, x, y, lit ? tileAt(g, s.x - 5 + x, s.y - 5 + y) : 0xff);
+            }
+          checked++;
+          const shown = groundAround(g, vx, vy);
+          if (shown !== onMap) wrong.push(`(${fx},${fy}) at view (${vx},${vy}): ${shown.toString(16)}, not ${onMap.toString(16)}`);
+        }
+      }
+    return { checked, wrong };
+  };
+
+  it("is the map's, though the squares round it are dark: New Magincia's gardens and Iolo's", async () => {
+    for (const id of [8, 13]) {
+      const { checked, wrong } = await fences(id, true);
+      expect(checked).toBeGreaterThan(0);
+      expect(wrong.slice(0, 5), `map ${id}`).toEqual([]);
+    }
+  });
+
+  it("is the grass beyond a towne's edge, by day: New Magincia's fence on its west edge", async () => {
+    const { checked, wrong } = await fences(8, false);
+    expect(checked).toBeGreaterThan(0);
+    expect(wrong.slice(0, 5)).toEqual([]);
+  });
+});
