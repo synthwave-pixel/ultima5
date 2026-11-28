@@ -23,6 +23,7 @@ import { fromBase64, toBase64, type SaveCodec, type StoredSave } from './saveCod
 import { localSave } from './storage.ts';
 import { decodeObjects, encodeObjects, type ObjectsData } from './objectStores.ts';
 import { freshObjects } from './objectMigration.ts';
+import { secretsHeardBefore } from './placeClues.ts';
 export const SAVE_VERSION = 1;
 export interface SaveData {
   game: typeof GAME_ID;
@@ -134,7 +135,11 @@ export function restore(g: Game, stored: SaveData | StoredSave, fresh = false): 
   g.path = PathState.decode(d.path);
   // The stores as saved; a save from before them has its tables' vehicles and things moved in (objectMigration.ts).
   if (typeof d.objects === 'object' && d.objects !== null) decodeObjects(g, d.objects);
-  else freshObjects(g);
+  else {
+    // A save from before the stores - and before secrets were clues (#67): the secrets the party knows counted told.
+    freshObjects(g);
+    secretsHeardBefore(g);
+  }
   g.appearance = validAppearance(d.appearance);
   const made = typeof d.companions === 'object' && d.companions !== null ? Object.entries(d.companions) : [];
   g.companionLooks = new Map(made.map(([name, look]) => [name, validAppearance(look)]));

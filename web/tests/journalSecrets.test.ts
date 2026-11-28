@@ -213,3 +213,40 @@ describe('the shards', () => {
     ]);
   });
 });
+
+/**
+ * A secret the party knows, and the clue that tells it: heard only when it is told - typing it (to Gruman, at a
+ * shrine, at a dungeon's mouth) teaches the word but tells no clue - but in a game saved before secrets were clues,
+ * where it was told and not kept, counted heard when the game is first loaded.
+ */
+describe('a secret known, and its clue', () => {
+  const gruman = (g: Game) =>
+    placeClues(g)
+      .get(6)!
+      .find((c) => /SUMM is the chant/.test(c.text))!;
+
+  it('is not heard for the word typed, in a game of now', async () => {
+    const { clueHeard } = await import('../src/game/placeClues.ts');
+    const { g } = newGame();
+    journeyOnward(g);
+    g.words.learn(g, 'SUMM INFAMA');
+    expect(clueHeard(g, gruman(g), [])).toBe(false);
+  });
+
+  it('is heard in a game saved before secrets were clues, once loaded, the word known', async () => {
+    const { clueHeard } = await import('../src/game/placeClues.ts');
+    const { parseSave, restore, serialize } = await import('../src/game/ultima5Saves.ts');
+    const { g } = newGame();
+    journeyOnward(g);
+    g.words.learn(g, 'SUMM');
+    const d = serialize(g);
+    delete d.objects; // a save from before
+    const { g: g2 } = newGame();
+    restore(g2, parseSave(JSON.stringify(d)));
+    expect(clueHeard(g2, gruman(g2), [])).toBe(true);
+    // A save of now, the word typed and the clue never told: not heard.
+    const { g: g3 } = newGame();
+    restore(g3, parseSave(JSON.stringify(serialize(g))));
+    expect(clueHeard(g3, gruman(g3), [])).toBe(false);
+  });
+});
