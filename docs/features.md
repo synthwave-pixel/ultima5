@@ -1102,7 +1102,8 @@ other hurt in the game kills as it always did.
   Doom, and Other, each with its count and a page of its own, the newest
   first. What the party itself typed is never a clue. Someone found asleep
   is not noted: the log says when they wake ("The sleeper awakens at 5
-  PM."), so the party can Wait for them there and then. A clue about things the quest is done with -
+  PM."), so the party can Wait for them there and then - or, their hour
+  come and they not yet out of bed, "The sleeper stirs.". A clue about things the quest is done with -
   its virtue's quest complete, its dungeon unsealed, its Shadowlord slain,
   its shard or regalia held - is greyed and put after the rest, and
   counted apart ("Mantras 1/3": one still to act on, of three).
