@@ -801,7 +801,7 @@ describe('a ship, by controller', () => {
     const [x, y] = [s.x, s.y];
     fly(g, p, [
       command('Board'),
-      command('Yell'), // aboard, Yell hoists the sails: no word is asked for
+      command('Hoist sails'), // aboard, Yell's line names what it does to the sails (#58): no word is asked for
       // East until she has made way (the first press only brings her head round).
       (game) => (game.s.x !== x || game.s.y !== y ? undefined : K.Right),
       command(/^Fire/),

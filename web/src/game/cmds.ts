@@ -76,7 +76,7 @@ function landAt(g: Game, row: number, col: number): boolean {
 }
 
 /** CMDS_073e: land beside the party. */
-const landNearby = (g: Game): boolean => landAt(g, 4, 5) || landAt(g, 6, 5) || landAt(g, 5, 6) || landAt(g, 5, 4);
+export const landNearby = (g: Game): boolean => landAt(g, 4, 5) || landAt(g, 6, 5) || landAt(g, 5, 6) || landAt(g, 5, 4);
 
 /** CMDS_07f6: Board what the party stands on. */
 export async function boardCommand(g: Game): Promise<number> {
@@ -159,6 +159,9 @@ export function talkingHorseBeside(g: Game): boolean {
 /** CMDS_0eb4: X-it: step off or out of whatever carries the party. */
 export async function xitCommand(g: Game): Promise<number> {
   const s = g.s;
+  // The command menu's Take carpet (offers.ts): off a ship by a carpet though it has skiffs (#58); this X-it only.
+  const byCarpet = g.xitPreset === 'carpet';
+  g.xitPreset = null;
   g.say(0xa280); // "X-it "
   const under = tileAt(g, s.x, s.y);
   let left: number;
@@ -203,7 +206,7 @@ export async function xitCommand(g: Game): Promise<number> {
         left = s.partyTile;
         s.partyTile = 0x1c;
         skiffs = party(g).b7;
-      } else if (party(g).b7 !== 0) {
+      } else if (party(g).b7 !== 0 && !(byCarpet && s.carpets !== 0)) {
         left = s.partyTile;
         s.partyTile += 4;
         skiffs = party(g).b7 - 1;

@@ -294,6 +294,8 @@ export class Game extends GameCore {
   castPreset: { caster: number; spell: number; on?: number | undefined } | null = null;
   /** The command menu's Drink (the port's): Look at the fountain here, or the one ahead, and drink without asking. */
   drinkPreset: 'here' | 'ahead' | null = null;
+  /** The command menu's Take carpet: the next X-it off a ship by a carpet, though it has skiffs (cmds.ts xitCommand, #58). */
+  xitPreset: 'carpet' | null = null;
   /** A Search bumped into (dungeon.ts move): the way it looks is Ahead, not asked. */
   searchAhead = false;
   /**

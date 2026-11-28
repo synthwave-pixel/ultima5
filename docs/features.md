@@ -447,6 +447,12 @@ describes how the Enhanced interface and the Remastered look are drawn.
   karma to take, the menu names Steal: crops and a bite from a plate
   (Get), and Steal from chest for a chest in a town, castle, keep or
   dwelling (Open) - the same commands, the word alone telling the player.
+  Aboard a frigate it leads with the sails - Hoist sails, or Furl sails
+  while they are up (Yell) - then the ways off: Disembark with land
+  beside the ship; at sea Launch skiff, counted ("(x2)") and greyed at
+  none, and Take carpet where the party holds one, though there are
+  skiffs. Under sail every way off is greyed, as X-it would only say
+  "Under sail!".
   It is framed low in the view, as a conversation's choices are, so the
   party stays in sight above it, and scrolls eight lines at a time; in a
   fight it moves to the top when the one whose turn it is stands low on

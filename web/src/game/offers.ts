@@ -6,8 +6,8 @@
  * workings, so that a game on this engine with other commands brings its own offers.
  */
 
-import { talkingHorseBeside } from './cmds.ts';
-import { actor, actorTileAt } from './actors.ts';
+import { landNearby, talkingHorseBeside } from './cmds.ts';
+import { actor, actorTileAt, party } from './actors.ts';
 import { foesAbout } from './bumpAct.ts';
 import { drawVitals } from './frame.ts';
 import { CF, Game } from './game.ts';
@@ -66,6 +66,11 @@ const STEAL_CHEST = 0x10b;
 const WAIT = 0x10c;
 /** The Enhanced dungeon's Change View: its first-person view large, the map beside it, or the other way round. */
 const DUNGEON_VIEW = 0x10d;
+/**
+ * Take carpet, off a frigate at sea by a magic carpet though it has skiffs (cmds.ts xitCommand, #58): past the
+ * shortcuts' eight (SHORTCUT), 0x102 to 0x10f all taken (io.ts SOLO, SOLO_OFF among them).
+ */
+const XIT_CARPET = 0x118;
 
 /** The four squares around the party. */
 function around(g: Game): [number, number][] {
@@ -179,7 +184,8 @@ export function contextual(g: Game): Item[] {
     const under = actorTileAt(g, s.x, s.y, s.level);
     // Board also beside Smith, who will not be ridden: "Nay!" (cmds.ts talkingHorseBeside).
     if (canBoard(g, under) || (where === 'town' && talkingHorseBeside(g))) out.push({ label: 'Board', key: c('B') });
-    if (s.partyTile !== A.Avatar) out.push({ label: 'X-it', key: c('X') });
+    if (where === 'outdoors' && (s.partyTile & 0xf8) === 0x20) out.push(...shipLines(g));
+    else if (s.partyTile !== A.Avatar) out.push({ label: 'X-it', key: c('X') });
   }
   if (where === 'outdoors') {
     if (foeNear()) out.push(attackItem(g));
@@ -269,6 +275,23 @@ export function contextual(g: Game): Item[] {
     const take = { label: 'Loot and Leave', key: LOOT, enabled: loot === 'show' };
     out.unshift(...(loot === 'show' ? [take, leave] : loot === 'grey' ? [leave, take] : [leave]));
   }
+  return out;
+}
+
+/**
+ * A frigate's lines (#58): its sails - Furl while they are up, Hoist while they are down (Yell, as 1988 has it) - and
+ * the ways off it now. With land beside it, X-it plainly. At sea, by a skiff, counted as torches and keys are and greyed
+ * at none, and by a magic carpet, counted, where the party holds one (Take carpet, though there are skiffs). Under sail
+ * every way off is greyed: X-it says only "Under sail!".
+ */
+function shipLines(g: Game): Item[] {
+  const s = g.s;
+  const up = (s.partyTile & 0xfc) === 0x20;
+  const out: Item[] = [{ label: up ? 'Furl sails' : 'Hoist sails', key: c('Y') }];
+  if (landNearby(g)) return [...out, { label: 'X-it', key: c('X'), enabled: !up }];
+  const skiffs = party(g).b7;
+  out.push({ label: `Launch skiff (x${skiffs})`, key: c('X'), enabled: !up && skiffs !== 0 });
+  if (s.carpets !== 0) out.push({ label: `Take carpet (x${s.carpets})`, key: XIT_CARPET, enabled: !up });
   return out;
 }
 
@@ -520,6 +543,9 @@ export async function commandMenu(g: Game): Promise<number> {
       await waitInTown(g);
       return 0;
     }
+    case XIT_CARPET:
+      g.xitPreset = 'carpet';
+      return c('X');
     case STEAL:
       return c('G');
     case STEAL_CHEST:
