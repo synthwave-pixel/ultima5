@@ -47,14 +47,15 @@ async function start(): Promise<void> {
   const animator = new TileAnimator(tiles);
   const cycles = new TileCycles();
   // The sets (settings.ts Tiles): Modern PC, its actors and furniture from the game's own tiles (originals.ts); PC
-  // EGA; and the sheets (appleArt.ts, sheetArt.ts) - PC CGA, Apple Color, Apple //e, Apple //c, Sharp X68k, C64.
+  // EGA; and the sheets (appleArt.ts, sheetArt.ts) - PC CGA, Apple Color, Apple //e, Apple //c, Sharp Shukumei and Senshi, C64.
   const modern = await loadStandardArt();
   modern?.useOriginals(tiles);
-  const [apple2, apple2e, apple2c, x68k, c64] = await Promise.all([
+  const [apple2, apple2e, apple2c, x68k, x68kOriginal, c64] = await Promise.all([
     loadAppleArt(tiles, modern),
     loadSheetArt('apple2e', tiles, modern),
     loadSheetArt('apple2c', tiles, modern),
     loadSheetArt('x68k', tiles, modern),
+    loadSheetArt('x68k-original', tiles, modern),
     loadSheetArt('c64', tiles, modern),
   ]);
   const sets: Record<string, StandardArt | null> = {
@@ -65,6 +66,7 @@ async function start(): Promise<void> {
     apple2e,
     apple2c,
     x68k,
+    'x68k-original': x68kOriginal,
     c64,
   };
   const set = $<HTMLSelectElement>('tiles');

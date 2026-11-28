@@ -1203,7 +1203,8 @@ const TILES_NOTES: Record<Tiles, string> = {
   apple2: "Apple Color: the Apple II's own tiles, in colour.",
   apple2e: "Apple //e: the Apple II's, on a green monitor.",
   apple2c: "Apple //c: the Apple II's, on a white monitor.",
-  x68k: "Sharp X68k: the Japanese X68000 release's.",
+  x68k: 'Sharp Shukumei: the 1990 X68000 release, colours toned down.',
+  'x68k-original': 'Sharp Senshi: the 1990 X68000 release, in its own colours.',
   c64: "C64: the Commodore 64's own tiles.",
 };
 

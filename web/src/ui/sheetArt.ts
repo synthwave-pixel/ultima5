@@ -334,6 +334,9 @@ export const X68K_SHEET: SheetSpec = {
   ),
 };
 
+/** The same in the X68000's own eight colours, full on, as its disks have them (Sharp Senshi, #33): no tone. */
+export const X68K_ORIGINAL_SHEET: SheetSpec = (({ tone: _, ...own }) => own)(X68K_SHEET);
+
 /** The CGA's cyan and magenta (palette 1, low intensity), as the PC CGA tiles use them. */
 const CGA_CYAN = 0x00aaaa;
 const CGA_MAGENTA = 0xaa00aa;

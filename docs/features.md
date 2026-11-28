@@ -133,7 +133,7 @@ describes how the Enhanced interface and the Remastered look are drawn.
   where it is - it goes on from there after - but for the Sound and Music
   level lines, where it plays while the bar is on them, each Sound heard
   as it is chosen; the menus' own clicks are heard as they are made.
-- **Eight looks** (Appearance's Look), one choice for either interface,
+- **Nine looks** (Appearance's Look), one choice for either interface,
   as the ultima3 port has its sets. A look is a machine's Ultima V as it
   was played: its tiles, its dungeon's first-person pictures and its
   screen's frame together.
@@ -169,7 +169,10 @@ describes how the Enhanced interface and the Remastered look are drawn.
     Apple's colours.
   - *Apple //e* and *Apple //c*: the same on a monochrome monitor, each
     lit dot sharp and alone, green (the //e's) or white (the //c's).
-  - *Sharp X68k*: the Japanese Sharp X68000 release's tiles (1990), at
+  - *Sharp Shukumei* and *Sharp Senshi*: the Japanese Sharp X68000
+    release's tiles (1990), named for the halves of its title, *Ultima V:
+    Shukumei no Senshi* ("Warriors of Destiny") - Shukumei in gentler
+    colours, Senshi in the X68000's own eight, as its disks have them. At
     twice the PC's detail, its people and creatures standing on the land
     as the X68000 drew them (`npm run x68k`, from the Ultima Codex's
     images of them), and its own dungeon, redrawn for it: rock caves, a
@@ -781,7 +784,7 @@ set Input to Classic and type it.
   Hythloth is its own red rock, no light laid on it. A door, a chest or a
   skeleton keeps its own colours; the wall round a skeleton or a fall of
   rock is the plain wall's, so that only it changes when it goes. Every
-  other look draws its machine's own corridor (see Eight looks), in its
+  other look draws its machine's own corridor (see Nine looks), in its
   colours and at its own size. A creature in a corridor is 1988's own
   picture of it, drawn anew for each distance and twitching and flapping
   as 1988's did, in the Remastered colours; on the maps it is its figure. In the dark, with no light carried, what

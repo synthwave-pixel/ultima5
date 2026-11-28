@@ -250,16 +250,17 @@ reverse-engineered source of the DOS game,
 fixes. Everything new is optional. [What is new, in full](docs/features.md)
 has the whole list; the highlights:
 
-- **Two interfaces and eight looks.** The *Enhanced* interface (the
+- **Two interfaces and nine looks.** The *Enhanced* interface (the
   default) redraws the screen at four times the EGA's size, with the
   port's conveniences; *Retro* is the 1988 screen and its
-  square-by-square play. Either takes any of eight looks, each its own
+  square-by-square play. Either takes any of nine looks, each its own
   tiles, dungeon pictures and screen frame: *Remastered* (1988's own art,
   taken from your files, cleaned up and toned; Enhanced only), *PC EGA*
   (1988's exactly), *PC CGA* (1988's four colours for a CGA card), and
   Ultima V as the other computers it was made for drew it - *Apple Color*,
   *Apple //e* and *Apple //c* (the Apple II's, in colour and on a green or
-  white monitor), *Sharp X68k* and *C64*. The
+  white monitor), *Sharp Shukumei* and *Sharp Senshi* (the Sharp X68000's,
+  in gentler colours or its own) and *C64*. The
   Ultima V Upgrade's music plays where the Upgrade played it, and one
   Sound setting chooses it with its effects: Classical, Electronic or
   Ambient, each with effects in the same instruments and its magic made
@@ -398,7 +399,7 @@ the player's own copy.
   by `npm run c64-dungeon` (`web/tools/art/c64Dungeon.ts`). Its wandering
   creatures are hardware sprites not yet decoded, so those and its two
   narrow doorways are the PC's, recoloured. They remain their owners'.
-- **The Sharp X68000 tiles and dungeon pictures** of the Sharp X68k look
+- **The Sharp X68000 tiles and dungeon pictures** of the two Sharp looks
   (`web/public/graphics/x68k-u5-tiles.png`, `x68k-u5-dungeon.png`):
   Ultima V's own, drawn by Infinity Co., Ltd. for Pony Canyon's Japanese
   Sharp X68000 release (1990). The tiles are from the

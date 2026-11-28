@@ -41,7 +41,7 @@ const LOOK_SHEETS = [
     title: 'Eight looks, one game: newest first',
     looks: [
       ['look-remastered', 'Remastered (2026), Enhanced', true],
-      ['look-x68k', 'Sharp X68k (1990), Enhanced', true],
+      ['look-x68k', 'Sharp Shukumei (1990), Enhanced', true],
       ['look-c64', 'C64 (1989), Enhanced', true],
       ['look-ega', 'PC EGA (1988), Enhanced', true],
       ['look-cga', 'PC CGA (1988), Enhanced', true],

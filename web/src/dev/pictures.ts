@@ -64,7 +64,7 @@ async function start(): Promise<void> {
   for (const el of [file, show, size]) el.value = params.get(el.id) ?? el.value;
   const main = $('pictures');
   /** The sets with a skin of their own (skins.ts), each made once, when first shown. */
-  const SKINNED: Tiles[] = ['pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'c64'];
+  const SKINNED: Tiles[] = ['pc-cga', 'apple2', 'apple2e', 'apple2c', 'x68k', 'x68k-original', 'c64'];
   const skins = new Map<Tiles, Skin | null>();
   for (const t of SKINNED) skins.set(t, await loadSkin(t));
 
