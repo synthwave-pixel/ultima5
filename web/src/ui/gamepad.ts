@@ -186,7 +186,8 @@ export class GamepadInput {
     const down = pads
       .map((pad) => {
         const place = all.indexOf(pad);
-        const axes = pad.axes.map((_, i) => {
+        // By index: an older browser's axes have a length and indexes, none of an Array's methods (pads.ts).
+        const axes = Array.from({ length: pad.axes.length }, (_, i) => {
           const v = this.played.rest.axis(pad, place, i);
           return Math.abs(v) > DEADZONE ? Math.sign(v) : 0;
         });
