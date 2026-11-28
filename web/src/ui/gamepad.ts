@@ -74,6 +74,9 @@ export class GamepadInput {
   private reading = false;
   /** Whether the window was out of focus at the last read: nothing sent (poll). */
   private away = false;
+  /** Whether a pad is being played (Played has one), and whether one was lost since: its return is said. */
+  private playing = false;
+  private lost = false;
 
   constructor(
     private readonly send: (code: number, held?: boolean) => void,
@@ -87,6 +90,8 @@ export class GamepadInput {
     private readonly passes: () => boolean = () => false,
     /** Whether the window has the focus: only then is the pad's state sent (windowFocus.ts). */
     private readonly focused: () => boolean = windowFocused,
+    /** Told when the pad played is lost (true) - gone from the browser's list - and when one is played again (false). */
+    private readonly onLost: (lost: boolean) => void = () => {},
   ) {
     // A pad plugged in, or first pressed (where the browser tells of one only then): read from the next refresh, and
     // kept as seen, so a Steam Deck's note on Steam's controller layout is not said again (boot.ts steamNote).
@@ -114,6 +119,23 @@ export class GamepadInput {
   }
 
   /**
+   * The pad played gone from the browser's list (#40: tuono21's went silent mid-game, listed nowhere, till it was
+   * power-cycled): what it held let go - it will send no release - so nothing goes on as held, and the press that
+   * brings it back counts though it is the one held as it went (Chrome lists a pad again only once a button is
+   * pressed); and the player told.
+   */
+  private lose(): void {
+    this.playing = false;
+    this.lost = true;
+    this.held.clear();
+    this.direction = 0;
+    this.pair = null;
+    this.turn = 0;
+    this.spent = this.turnSpent = this.bSpent = false;
+    this.onLost(true);
+  }
+
+  /**
    * The pads read at `now`. Out of focus, nothing is sent - another window's the press - though what is held is kept
    * as held, and spent: a button or a way held as the focus comes back counts once let go and pressed again.
    */
@@ -130,9 +152,15 @@ export class GamepadInput {
 
   private read(now: number): void {
     const all = connectedPads();
-    if (all.length === 0) return;
     // The pad played last; none yet, nothing down.
-    const pads = this.played.pick(all);
+    const pads = all.length ? this.played.pick(all) : [];
+    if (pads.length === 0 && this.playing) this.lose();
+    else if (pads.length > 0 && !this.playing) {
+      this.playing = true;
+      if (this.lost) this.onLost(false);
+      this.lost = false;
+    }
+    if (all.length === 0) return;
     if (this.holds.breaks !== this.breaks) {
       this.breaks = this.holds.breaks;
       this.spent = this.turnSpent = this.bSpent = true;

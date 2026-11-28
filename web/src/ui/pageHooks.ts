@@ -7,6 +7,7 @@
  * shown. And the controllers: a gamepad, and the touch pad on a touch.
  */
 
+import { padNotice } from './padNotice.ts';
 import { storageKey } from '../brand.ts';
 import { INPUT_PACES } from './holds.ts';
 import type { GameCore } from '../game/gameCore.ts';
@@ -398,6 +399,9 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
     () => g.pairsWays,
     // B held passes again where the game says (GameCore.passRepeats: Ultima V's command prompt, outside a fight).
     () => g.passRepeats,
+    undefined, // the window's focus, as ever (windowFocus.ts)
+    // The pad played lost, and one back: said on the page, the game going on (padNotice.ts, #40).
+    padNotice,
   );
   wakeInput = () => gamepad.wake();
   // Two ways held go two at a time - turn, then sail - where the game says (GameCore.sailsInTwos: a ship, issue #40).

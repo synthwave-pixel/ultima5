@@ -382,7 +382,12 @@ describes how the Enhanced interface and the Remastered look are drawn.
   do on a keyboard: a near diagonal, with no rocking the d-pad. On a
   ship, whose turn spends the move, they go two at a time - turn, then
   sail - on the d-pad and the keyboard alike, the arrows or (in
-  Controller input) W, A, S and D.
+  Controller input) W, A, S and D. A controller lost - gone from the
+  browser's list, as a pad that drops off Bluetooth does - lets go what
+  it held, and a banner at the top says so ("Controller lost: reconnect
+  it, or switch it off and on"), the game going on; once one is played
+  again it says it is connected, and the press that brought it back
+  counts.
 - **A harpsichord has a keyboard.** Play (beside one, on any side) or
   walking into it opens nine keys in a box over the map: left and right
   move along them, A plays the key, B gets up, and the number keys 1-9
