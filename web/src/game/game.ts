@@ -368,9 +368,12 @@ export class Game extends GameCore {
   override get aboardShip(): boolean {
     return this.s.mapId === 0 && (this.s.partyTile & 0xf8) === 0x20;
   }
-  /** The d-pad's two ways in turn on the world map alone - Britannia's and the Underworld's (issue #40). */
+  /**
+   * The d-pad's two ways in turn on the world map - Britannia's and the Underworld's - and on foot in a town (issue #40);
+   * not in a dungeon, where up is forward and across is a turn, nor in a fight.
+   */
   override get pairsWays(): boolean {
-    return this.inPlay && this.lastCommandPrompt === 'outdoors';
+    return this.inPlay && (this.lastCommandPrompt === 'outdoors' || this.lastCommandPrompt === 'town');
   }
   /** B held passes again while the command prompt waits for its key, outside a fight (issue #40). */
   override get passRepeats(): boolean {

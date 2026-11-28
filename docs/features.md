@@ -377,8 +377,8 @@ describes how the Enhanced interface and the Remastered look are drawn.
   of the party has someone or something to act on.
   "Which way?" and "Aim" stand on the border while a direction or the
   crosshair is wanted.
-  On the world map, two neighbouring ways held on the d-pad (up and
-  right, say) go in turn at the Max input pace, as two arrow keys held
+  On the world map and on foot in a town, two neighbouring ways held on
+  the d-pad (up and right, say) go in turn at the Max input pace, as two arrow keys held
   do on a keyboard: a near diagonal, with no rocking the d-pad. On a
   ship, whose turn spends the move, they go two at a time - turn, then
   sail - on the d-pad and the keyboard alike, the arrows or (in

@@ -394,7 +394,7 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
     },
     () => g.options.batterySaver,
     screen.holds,
-    // Two neighbouring ways held go in turn where the game says (GameCore.pairsWays: Ultima V's world map, issue #40).
+    // Two neighbouring ways held go in turn where the game says (GameCore.pairsWays: Ultima V's world map and towns, issue #40).
     () => g.pairsWays,
     // B held passes again where the game says (GameCore.passRepeats: Ultima V's command prompt, outside a fight).
     () => g.passRepeats,
