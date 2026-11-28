@@ -732,8 +732,11 @@ set Input to Classic and type it.
   under it, food and gold, and the log below runs two lines longer. The
   date is on the map's bottom border - at sea with the wind, in a dungeon
   with the way the party faces. The lasting spell in force is named under
-  the party with its turns left ("Protection 17"), and the regalia worn on
-  the box's top border ("Crown"). The Retro interface keeps the 1988 screen.
+  the party with its turns left ("Protection 17"), and with none, the
+  regalia worn ("Black Badge"), as 1988's one slot showed either; the
+  regalia are on the box's top border too ("Crown"). The date is drawn
+  again through a fight as anywhere. The Retro interface keeps the 1988
+  screen.
 - **Names take the colour of their state**: green poisoned, lavender
   asleep, pink charmed in a fight, grey dead, blue when the camp's
   apparition would grant a level. Hit points show as current over maximum
