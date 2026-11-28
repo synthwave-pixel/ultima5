@@ -25,7 +25,7 @@ import { damageMember, damageParty, endTurn, firstActive, passTime } from './tim
 import { T } from './tiles.ts';
 import { footstep } from './town.ts';
 import { buildLightMap, centreChunks, loadChunks, shiftChunks, tileAt } from './world.ts';
-import { explosion, shakeScreen, sleepTicks } from './effects.ts';
+import { explosion, shakeScreen, sleepTicks, TICK_MS } from './effects.ts';
 import { autosave } from './storage.ts';
 import { cue } from './cues.ts';
 import { enteredPlace } from './placeNames.ts';
@@ -182,6 +182,10 @@ async function mayMove(g: Game, dx: number, dy: number): Promise<boolean> {
       }
       s.sailing = 0;
       s.newline = 1;
+      // The keys pressed and held as it struck let go, as "Blocked!" lets them go below: a press or two more sailed on
+      // into the next shore, each a blow to the hull, before the player saw what happened (#58).
+      g.p.flushKeys();
+      g.p.breakHolds?.();
     } else if ((other & 0xfc) === 0xb4) {
       // Bump to act (the port's): walking into a shard, the Crown, the Sceptre or the Amulet where it lies picks it up.
       bumpInto(g, 0x47, dx < 0 ? K.Left : dx > 0 ? K.Right : dy < 0 ? K.Up : K.Down);
@@ -344,6 +348,10 @@ export async function nextCommand(g: Game): Promise<number> {
       if (g.data.sbytes(0x29f6, 4)[s.wind - 1] !== dx) against++;
       if (g.data.sbytes(0x29fa, 4)[s.wind - 1] !== dy) against++;
       if (against % 3 <= s.sailTurns) {
+        // With the wind across the heading this is the first pass, no tick yet waited: a tick of real time before the
+        // move, as with the wind behind (#58). Without it the ship sailed on move after move with none - across the
+        // ocean in what looked like one turn, nothing drawn and no key heard till it struck land.
+        if (s.sailTurns === 0) await g.p.sleep(TICK_MS);
         s.sailTurns = 0;
         break;
       }
