@@ -57,7 +57,8 @@ function moveOut(g: Game, bytes: Uint8Array, key: PlaceKey, live: boolean, keep:
   for (let i = 1; i < ACTOR_SLOTS; i++) {
     const at = i * 8;
     const [tile, , x, y, z, b5, b6, b7] = bytes.subarray(at, at + 8);
-    if (tile === 0 || (live && tied(g, i))) continue;
+    // The place's people stand in a towne's table alone: out of doors the records are the last towne's, never cleared.
+    if (tile === 0 || (live && key.startsWith('town:') && tied(g, i))) continue;
     const kind = rules.vehicleKind(tile);
     const tier = rules.itemTier(tile);
     if (kind) {

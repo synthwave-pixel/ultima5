@@ -288,7 +288,8 @@ export function freeActor(g: Game, must = false): number {
   let far = -1;
   for (let i = 1; i < 0x18; i++) {
     const a = actor(g, i);
-    if (a.tile === 0xb5 || npcOfActor(g, i) >= 0) continue;
+    // The place's people only in a towne (or a settlement): out of doors the records are the last one's, never cleared.
+    if (a.tile === 0xb5 || (g.s.mapId >= 1 && g.s.mapId <= 0x20 && npcOfActor(g, i) >= 0)) continue;
     if (!must && inSight(g, a.x, a.y, a.z)) continue;
     const d = distance(g, a.x, a.y, a.z);
     if (d > far) {

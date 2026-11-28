@@ -220,6 +220,22 @@ export function heardLines(g: Game, labels: string, spokeAt: Iterable<number>): 
 }
 
 /**
+ * A game saved before secrets were clues (#67), loaded: each clue that tells a secret the party knows counted heard,
+ * once - it was told then, and not kept. Not after: the word is learnt from what the party types too (at a shrine,
+ * a dungeon's mouth, to anyone), which tells no clue (ultima5Saves.ts restore, a save without `objects`).
+ */
+export function secretsHeardBefore(g: Game): void {
+  const told = [...g.data.table(0x1f5e, 8), ...g.data.table(0x4502, 8)].filter((w) => g.words.knows(w.trim()));
+  if (!told.length) return;
+  for (const clues of placeClues(g).values())
+    for (const c of clues) {
+      const { mantras, words } = secretsIn(g, c.text);
+      const said = [...mantras.map((v) => g.data.table(0x1f5e, 8)[v]), ...words.map((d) => g.data.table(0x4502, 8)[d])];
+      if (said.some((w) => told.includes(w))) g.fog.named.add(`clue:${c.id}`);
+    }
+}
+
+/**
  * Whether everyone of place `id` who says a clue is gone from it - joined the party or slain (talk.ts join, town.ts
  * setNpcKilled: the place's bit for them) - so it can never be heard there now.
  */
@@ -241,10 +257,6 @@ const letters = (text: string): string => text.toUpperCase().replace(/[^A-Z]/g, 
  */
 export function clueHeard(g: Game, clue: PlaceClue, notes: Note[]): boolean {
   if (g.fog.named.has(`clue:${clue.id}`)) return true;
-  // A secret told, in a game from before they were counted: heard, if the secret is known (words.ts).
-  const { mantras, words } = secretsIn(g, clue.text);
-  const known = [...mantras.map((v) => g.data.table(0x1f5e, 8)[v]), ...words.map((d) => g.data.table(0x4502, 8)[d])];
-  if (known.some((w) => g.words.knows(w.trim()))) return true;
   // Its words from its longest paragraph: the journal keeps each paragraph a note of its own, so words run over the
   // break between two are in none.
   const run = letters(clue.text.split(/"\s*"/).reduce((a, b) => (letters(b).length > letters(a).length ? b : a)));

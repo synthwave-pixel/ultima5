@@ -142,6 +142,19 @@ describe('a pad holding a way, interrupted', () => {
     expect(hold([padOf([12])], 2000)).toEqual([]);
   });
 
+  it('stops a way held though an axis of the pad wobbles - a trigger never at rest, a stick that drifts', () => {
+    const { hold, interrupt } = rig();
+    // Axis 2 a trigger resting at -1, wobbling across -0.5 every frame; axis 0 a stick drifting about its middle.
+    let n = 0;
+    const wobbly = (down: number[]) => padOf(down, [n % 2 ? 0.3 : -0.3, 0, n++ % 2 ? -0.4 : -0.6, 0]);
+    for (let i = 0; i < 10; i++) hold([wobbly([])], 16);
+    for (let i = 0; i < 40; i++) hold([wobbly([12])], 16); // up held, the axes wobbling all the while
+    interrupt();
+    let sent = 0;
+    for (let i = 0; i < 150; i++) sent += hold([wobbly([12])], 16).length;
+    expect(sent).toBe(0);
+  });
+
   it('is taken over by another pad played, the frozen one left holding nothing', () => {
     const { hold } = rig();
     hold([padOf([12], undefined, 0, 'frozen'), padOf([], undefined, 1, 'mine')], 1000);

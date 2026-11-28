@@ -104,3 +104,15 @@ describe('the world put aside and brought back', () => {
     expect(JSON.stringify(encodeObjects(g))).toBe(stores);
   });
 });
+
+describe("a slot for a new creature, a towne's records left from the last visit", () => {
+  it("takes a slot out of doors though the last towne's people once stood in it", () => {
+    const g = night();
+    fill(g, (i) => [(86 - 6 - i) & 0xff, 110]); // all out of sight, slot 23 the farthest
+    for (let n = 1; n < 0x18; n++) {
+      Object.assign(g.s.npcs[n], { actor: n, f0: 1 }); // the last towne's records, pointing at every slot
+      g.s.npcTypes[n] = 0x50;
+    }
+    expect(freeActor(g)).toBe(23);
+  });
+});
