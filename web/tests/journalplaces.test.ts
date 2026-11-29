@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { journalTop } from '../src/game/journal.ts';
-import { heardLines, isClue, placeClues } from '../src/game/placeClues.ts';
+import { clueHeard, heardLines, isClue, placeClues } from '../src/game/placeClues.ts';
 import { newGame } from './helpers.ts';
 
 type G = ReturnType<typeof newGame>['g'];
@@ -38,7 +38,7 @@ describe("the journal's places", () => {
     expect(isClue(g, 'It is going to cost me 500 gold crowns!')).toBe(false);
     expect(isClue(g, "Blackthorn himself has taken Lord British's crown!")).toBe(true);
     const yew = placeClues(g).get(4) ?? [];
-    expect(yew).toHaveLength(12); // with Chamfort's password and Jaana's work for the Resistance, told in a question's place (#67)
+    expect(yew).toHaveLength(11); // Jaana's two near-identical lines one clue (#82) // with Chamfort's password and Jaana's work for the Resistance, told in a question's place (#67)
     expect(yew.filter((c) => c.who === 'Chamfort' || c.who === 'Jaana').some((c) => /DAWN/.test(c.text))).toBe(true);
     expect(yew.some((c) => /gold crowns/i.test(c.text))).toBe(false);
   });
@@ -96,6 +96,18 @@ describe("the journal's places", () => {
       heardLines(g, `${file}:${talk}:`, [c.start]);
     }
     expect(britain(g).hint).not.toMatch(/Still to hear/);
+  });
+
+  it("counts Jaana's two near-identical lines as one clue, heard by either (discussion #82)", () => {
+    const { g } = newGame();
+    const jaana = (placeClues(g).get(4) ?? []).filter((c) => c.who === 'Jaana');
+    expect(jaana).toHaveLength(1);
+    expect(jaana[0].same).toHaveLength(1);
+    // Her Job line heard (the one merged in): the clue is heard.
+    const [file, talk, at] = jaana[0].same![0].id.split(/[:@]/);
+    g.s.mapId = 4;
+    heardLines(g, `${file}:${talk}:`, [Number(at)]);
+    expect(clueHeard(g, jaana[0], [])).toBe(true);
   });
 
   it('fits every line in the width, named or not', () => {

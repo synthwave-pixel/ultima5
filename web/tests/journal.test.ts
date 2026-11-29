@@ -154,6 +154,17 @@ describe('the journal', () => {
     expect(lines()[1].about).toBe('Not yet heard.');
   });
 
+  it("points the Resistance's password to the farmer in Britain who sends the Avatar to Chamfort", () => {
+    const { g } = newGame();
+    const hint = (part(g, 'Passwords').open!.lines[0] as { hint: string }).hint;
+    // Chamfort asks who sent the Avatar, and gives the password only for Terrance (Britain's orchard farmer), whose
+    // "Ask the owner of the Arms of Justice!" points the way to him; the name left for the farmer himself to tell.
+    expect(hint).toMatch(/Chamfort/);
+    expect(hint).toMatch(/who sent/i);
+    expect(hint).toMatch(/orchard in Britain/);
+    expect(hint).not.toMatch(/Terrance/);
+  });
+
   it('keeps a Shadowlord named without the word Shadowlord as a clue, under the Shadowlords', () => {
     const { g } = newGame();
     journeyOnward(g);
