@@ -33,8 +33,12 @@ export function passTime(g: Game, minutes: number): void {
     s.lastHour = s.hour;
     if (s.icon !== 0x54) {
       s.minute += minutes;
-      s.d58a7 = decrease(s.d58a7, minutes);
-      s.d58a6 = decrease(s.d58a6, minutes);
+      // A torch and a light spell keep their time through a fight, in the field or a dungeon room (the port's,
+      // discussion #53): a long fight left a torch lit going in out, or nearly, coming out.
+      if (s.mapId <= 0x7f) {
+        s.d58a7 = decrease(s.d58a7, minutes);
+        s.d58a6 = decrease(s.d58a6, minutes);
+      }
     }
     if (s.minute > 59) {
       s.minute -= 60;
