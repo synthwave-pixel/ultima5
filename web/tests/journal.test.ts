@@ -492,6 +492,24 @@ describe("the journal's equipment", () => {
 });
 
 describe("the journal's equipment counts", () => {
+  it('counts the magic carpet the party rides with those in the pack (#85)', () => {
+    const { g } = newGame();
+    const s = g.s;
+    const carpets = (): string =>
+      journalTop(g)
+        .find((l) => thing(l.label) === 'Equipment')!
+        .open!.lines.find((l) => thing(l.label) === 'Magic carpet')!.label;
+    s.carpets = 0;
+    s.partyTile = 0x14; // aboard: boarding took it from the pack
+    expect(carpets()).toBe('Magic carpet        1');
+    s.carpets = 1; // a spare
+    expect(carpets()).toBe('Magic carpet        2');
+    s.partyTile = 0x15; // the carpet's other way
+    expect(carpets()).toBe('Magic carpet        2');
+    s.partyTile = 0x100; // on foot, the carpet got
+    expect(carpets()).toBe('Magic carpet        1');
+  });
+
   it('sets what is held against each line, and how many pieces of the whole are held against Equipment', () => {
     const { g } = newGame();
     const s = g.s;
