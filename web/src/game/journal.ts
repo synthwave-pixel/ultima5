@@ -207,6 +207,12 @@ const GATED: Record<string, RegExp> = {
 /** The moongates the party has stepped through (Fog.gates, the map's), of the eight. */
 const gatesThrough = (g: Game): number => Math.min(8, g.fog.gates.size);
 
+/**
+ * The magic carpets the party has: those in the pack, and the one it rides, which boarding took from the pack (cmds.ts
+ * board; #85) - so riding one, the journal still counts it.
+ */
+const carpetsHeld = (g: Game): number => g.s.carpets + ((g.s.partyTile & 0xfe) === 0x14 ? 1 : 0);
+
 /** Whether the party holds a gated thing (EQUIPMENT's `gate`). */
 function holds(g: Game, gate: string): boolean {
   const s = g.s;
@@ -214,7 +220,7 @@ function holds(g: Game, gate: string): boolean {
     crown: s.crown,
     sceptre: s.sceptre,
     amulet: s.amulet,
-    carpet: s.carpets,
+    carpet: carpetsHeld(g),
     skullkeys: s.skullKeys,
     badge: s.blackBadge,
     moongates: gatesThrough(g),
@@ -308,7 +314,7 @@ function equipmentHeld(g: Game): Record<string, { n: number; counted?: boolean; 
     Torches: { n: s.torches, counted: true },
     Keys: { n: s.keys, counted: true },
     'Skull keys': { n: s.skullKeys, counted: true },
-    'Magic carpet': { n: s.carpets, counted: true },
+    'Magic carpet': { n: carpetsHeld(g), counted: true },
     Spyglass: { n: s.spyglasses },
     'Pocket watch': { n: s.pocketWatch },
     'Black Badge': { n: s.blackBadge },

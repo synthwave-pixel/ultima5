@@ -4,7 +4,9 @@
  * Ultima V's vehicles, items and unique finds, for the stores (objectStores.ts).
  */
 
-import type { ItemTier, ObjectRules, VehicleKind } from './objectStores.ts';
+import type { Game } from './game.ts';
+import { gatherVehicles, type ItemTier, type ObjectRules, type VehicleKind } from './objectStores.ts';
+import { eased } from './settings.ts';
 
 /**
  * The hidden things (DATA.OVL 0x3e78..) that are one of a kind: no arms shop sells them and the game does not put
@@ -34,3 +36,14 @@ export const ULTIMA5_OBJECTS: ObjectRules = {
     return UNIQUE_FINDS.has(hidden);
   },
 };
+
+/**
+ * A magic carpet left lying in one place back in the pack once the party is in another - Britannia, the Underworld, a
+ * towne, a dungeon; not up a ladder, nor in a fight - under the Story and Modern rules (the port's, #85): one wandered
+ * away from is not lost. The Classic rules leave it where it lies, as 1988 does. Checked as time passes (time.ts).
+ */
+export function carpetsHome(g: Game): void {
+  if (!eased(g.options)) return;
+  const n = gatherVehicles(g, 'carpet');
+  if (n) g.s.carpets = Math.min(99, g.s.carpets + n);
+}

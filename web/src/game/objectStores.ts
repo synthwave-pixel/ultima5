@@ -181,6 +181,23 @@ export function takeVehicle(g: Game, v: Vehicle): void {
   if (i >= 0) list.splice(i, 1);
 }
 
+/**
+ * Take every vehicle of `kind` from every place but the party's, how many there were; none in the combat arena, which
+ * is no place of its own (Ultima V's magic carpet back to the pack, ultima5Objects.ts carpetsHome).
+ */
+export function gatherVehicles(g: Game, kind: VehicleKind): number {
+  const key = placeKey(g);
+  if (!key) return 0;
+  let n = 0;
+  for (const [k, st] of g.objects.places) {
+    if (k === key) continue;
+    const kept = st.vehicles.filter((v) => v.kind !== kind);
+    n += st.vehicles.length - kept.length;
+    st.vehicles = kept;
+  }
+  return n;
+}
+
 // --- Items ------------------------------------------------------------------------
 
 /** The things lying about in the party's place. */

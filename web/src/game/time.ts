@@ -13,6 +13,7 @@ import { soloHurt } from './solo.ts';
 import { Status } from './save.ts';
 import { cue, deathCue } from './cues.ts';
 import { poisonKills, starvation } from './settings.ts';
+import { carpetsHome } from './ultima5Objects.ts';
 
 const decrease = (v: number, n: number): number => (v > n ? v - n : 0);
 
@@ -24,6 +25,7 @@ export function gameDay(s: Game['s']): number {
 
 export function passTime(g: Game, minutes: number): void {
   const s = g.s;
+  carpetsHome(g);
   if (minutes !== 0) {
     // 'Q': Quickness halves time.
     if (s.icon === 0x51) {

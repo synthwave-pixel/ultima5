@@ -1248,7 +1248,9 @@ settled on the original Apple II disks - is told in
   each towne and each dungeon - keeps its own, across visits and in the
   saved game: three horses, three magic carpets, three skiffs and three
   frigates (a fourth lets the farthest of its kind go, never one in
-  sight), and 24 things lying about (bodies go first, then food, then
+  sight; with the Story and Modern rules a magic carpet left lying comes
+  back to the pack once the party is in another place - a fight or a
+  ladder is no other place - and the journal counts the one ridden), and 24 things lying about (bodies go first, then food, then
   gold, then arms and the rest, then chests, the farthest first). The
   one-of-a-kind finds - the HMS Cape plans, the Mystic Arms, the Sword of
   Chaos, the Jeweled Sword and the Ankh - are kept apart and never let go,
