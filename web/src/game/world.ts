@@ -772,15 +772,17 @@ export function drawView(g: Game): void {
         const party = style !== null && x === 5 && y === 5 && a === (s.partyTile & 0xff) && figures.length > 0;
         const under = g.groundMap[y * 16 + x];
         const floor = GROUNDS.has(under) ? undefined : g.cycles.shown[groundUnder(g, x, y, under)];
+        let figure: (() => void) | undefined;
+        if (party && style === 'grid' && d.party) figure = () => d.party?.(0x100 + a, x, y, figures, ground, floor, place);
+        else if (party && (style === 'line' || style === 'one'))
+          figure = () => drawn(figures[0].dress, () => d.tile(figures[0].tile, x, y, ground, place, figures[0].tint, floor));
+        else if (a !== 0x16) figure = () => drawn(companions.get(y * 16 + x), () => d.tile(0x100 + a, x, y, ground, place, 0, floor));
         if (movers) {
           const bare = { tile: ground, ground: floor, place };
-          if (x === 5 && y === 5 && s.mapId < 0x80) cells[y * 11 + x] = { party: true, bare };
-          else if (a !== 0x16 && movers.has(y * 16 + x)) cells[y * 11 + x] = { mover: movers.get(y * 16 + x), bare };
+          if (x === 5 && y === 5 && s.mapId < 0x80) cells[y * 11 + x] = { party: true, bare, figure };
+          else if (a !== 0x16 && movers.has(y * 16 + x)) cells[y * 11 + x] = { mover: movers.get(y * 16 + x), bare, figure };
         }
-        if (party && style === 'grid' && d.party) d.party(0x100 + a, x, y, figures, ground, floor, place);
-        else if (party && (style === 'line' || style === 'one'))
-          drawn(figures[0].dress, () => d.tile(figures[0].tile, x, y, ground, place, figures[0].tint, floor));
-        else if (a !== 0x16) drawn(companions.get(y * 16 + x), () => d.tile(0x100 + a, x, y, ground, place, 0, floor));
+        figure?.();
       } else if (v === T.Moongate && g.s.moongateHeight !== 0 && g.s.moongateHeight < 0x10) {
         d.moongate(g.s.moongateHeight, g.s.mapId === 0xff ? 'brick' : 'grass', x, y);
       } else {
@@ -788,9 +790,12 @@ export function drawView(g: Game): void {
         const ground = GROUNDS.has(v) ? undefined : g.cycles.shown[groundUnder(g, x, y, v)];
         const follower = followers.get(y * 16 + x);
         // A follower stands on the square's own thing (a stool, a barrel) on its floor, as the leader does.
+        const figure = follower
+          ? () => drawn(follower.dress, () => d.tile(follower.tile, x, y, g.cycles.shown[v], place, follower.tint, ground))
+          : undefined;
         if (follower && movers)
-          cells[y * 11 + x] = { follower: followerIds.get(y * 16 + x), bare: { tile: g.cycles.shown[v], ground, place } };
-        if (follower) drawn(follower.dress, () => d.tile(follower.tile, x, y, g.cycles.shown[v], place, follower.tint, ground));
+          cells[y * 11 + x] = { follower: followerIds.get(y * 16 + x), bare: { tile: g.cycles.shown[v], ground, place }, figure };
+        if (figure) figure();
         else d.tile(g.cycles.shown[v], x, y, ground, place);
       }
     }

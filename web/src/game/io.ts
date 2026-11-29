@@ -125,6 +125,8 @@ export interface ViewCell {
   follower?: string | undefined;
   party?: boolean;
   bare?: { tile: number; ground: number | undefined; place: Place | undefined } | { draw: () => void };
+  /** The walker drawn again as the view drew them, for Smooth motion to find their figure's pixels (viewGlide.ts). */
+  figure?: (() => void) | undefined;
 }
 
 /** The view just drawn, for Smooth motion: its squares (11 by 11, by y * 11 + x) and where it stands. */

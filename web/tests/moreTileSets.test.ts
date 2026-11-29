@@ -86,6 +86,7 @@ describe('the Apple //e, Apple //c, Sharp X68k and C64 sets', () => {
     ).toBe(true);
   });
 
+  // The X68k's torches stand still, as the X68000's did (#83): only its Flame and sparkles flicker.
   it('flicker real fire in every torch, the Flame and the sparkles, in each set', () => {
     const apple = graphic('apple2-u5-tiles.png');
     const mono = graphic('apple2-u5-mono.png');
@@ -96,6 +97,7 @@ describe('the Apple //e, Apple //c, Sharp X68k and C64 sets', () => {
     ];
     for (const [name, spec, png] of sets)
       for (const t of FLICKERS) {
+        if (spec === X68K_SHEET && t >= 0xb0 && t <= 0xbf) continue;
         const fire = spec.fire(t, pixels(spec, words(png), png.width, t));
         expect(
           fire?.some((f) => f === 1),
