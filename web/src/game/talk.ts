@@ -1426,13 +1426,15 @@ export async function talkCommand(g: Game): Promise<number> {
     case T.Bed: {
       g.say(0x91e8); // "\n"Zzzzzz..."\n"
       // When this one wakes, from their own day: the first hour from now their place is not this bed - said in the log,
-      // so the party can Wait for them there and then (the port's; once a note in the journal, cluttering it).
+      // so the party can Wait for them there and then (the port's; once a note in the journal, cluttering it). This
+      // hour already, they are only still abed - townsfolk leave their beds a few turns into their hour, some later:
+      // stirring, not up at the hour after.
       const sch = s.schedules[npc];
-      for (let d = 1; d < 24; d++) {
+      for (let d = 0; d < 24; d++) {
         const h = (s.hour + d) % 24;
         const k = scheduleSlot(g, npc, h);
         if (sch.x(k) === x && sch.y(k) === y && sch.z(k) === s.level) continue;
-        g.print(`The sleeper awakens at ${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}.\n`);
+        g.print(d === 0 ? 'The sleeper stirs.\n' : `The sleeper awakens at ${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}.\n`);
         break;
       }
       return 0;
