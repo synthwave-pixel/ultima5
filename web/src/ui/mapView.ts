@@ -73,8 +73,7 @@ export function placeLevels(
     .map((level) => ({
       level,
       name: `${name}, ${levelName(level)}`,
-      picture: (lit: boolean) =>
-        dungeon ? dungeonPicture(g, loc.id, level, tiles, art) : townPicture(g, loc, level, tiles, art, lit),
+      picture: (lit: boolean) => (dungeon ? dungeonPicture(g, loc.id, level, tiles, art) : townPicture(g, loc, level, tiles, art, lit)),
     }));
   const at = (level: number): number => levels.findIndex((l) => (l.level & 0xff) === (level & 0xff));
   const here = g.s.mapId === loc.id ? at(g.s.level) : -1;

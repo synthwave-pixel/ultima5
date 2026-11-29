@@ -76,6 +76,28 @@ describe("the journal's places", () => {
     expect(britain(g).read?.at(-1)?.text).toBe(`${clues.length - 2} more to hear.`);
   });
 
+  it('names on Y who still has a clue to tell, and no one once all are heard (discussions #82, #86)', () => {
+    const { g } = newGame();
+    g.fog.named.add('place:2');
+    g.fog.place(2, 0);
+    g.s.mapId = 2;
+    const clues = placeClues(g).get(2)!;
+    const speakers = [...new Set(clues.map((c) => c.who))];
+    expect(britain(g).hint).toMatch(new RegExp(`Still to hear from: ${speakers.join(', ')}\\.$`));
+    // Greyson's clues all heard: he is no longer named.
+    for (const c of clues.filter((c) => c.who === 'Greyson')) {
+      const [file, talk] = c.id.split('@')[0].split(':');
+      heardLines(g, `${file}:${talk}:`, [c.start]);
+    }
+    expect(britain(g).hint).not.toMatch(/Greyson/);
+    expect(britain(g).hint).toMatch(/Still to hear from: .*Annon/);
+    for (const c of clues) {
+      const [file, talk] = c.id.split('@')[0].split(':');
+      heardLines(g, `${file}:${talk}:`, [c.start]);
+    }
+    expect(britain(g).hint).not.toMatch(/Still to hear/);
+  });
+
   it('fits every line in the width, named or not', () => {
     const { g } = newGame();
     for (let id = 1; id <= 32; id++) {

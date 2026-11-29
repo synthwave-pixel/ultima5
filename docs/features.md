@@ -1066,7 +1066,7 @@ other hurt in the game kills as it always did.
   **Places** (after the Ultima III port's Towns) opens onto the townes, the castles and villages, the keeps, and the
   lighthouses and huts, each kind with how many of its places are done: a place is "Mystery..." until it is seen on
   the map or someone names it, then what the map calls it ("Towne?", "Keep?") until it is named, then, once the party
-  has been in, its clues heard of all ("Britain 3/7"), A on it the clues heard there. A place's clues are read from the
+  has been in, its clues heard of all ("Britain 3/7"), A on it the clues heard there, Y where it lies and who there still has a clue to tell. A place's clues are read from the
   player's own TLK files: every line its townsfolk can say that names a quest thing, as the clues below are kept,
   counting only what is told, never a question that asks - a secret told outright too, a mantra or a Word of Power
   said plainly ("SUMM is the chant that thou dost seek!") or backwards, as Goeth of Jhelom says it, and what the game

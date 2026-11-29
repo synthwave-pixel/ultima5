@@ -128,7 +128,7 @@ describe("Ultima V's place levels (mapView.ts placeLevels)", () => {
     expect(opensOn).toBe(0);
   });
 
-  it("opens a dungeon on its highest level seen, from the Underworld on its deepest, and draws it from DUNGEON.DAT", () => {
+  it('opens a dungeon on its highest level seen, from the Underworld on its deepest, and draws it from DUNGEON.DAT', () => {
     const { g, tiles, locs } = setup();
     const deceit = locs.find((l) => l.id === 0x21)!;
     for (const lv of [0, 2, 5]) for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) g.fog.markPlace(deceit.id, lv, x, y);
