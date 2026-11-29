@@ -156,6 +156,11 @@ export interface TileArt {
    * (viewGlide.ts). Absent: figures are drawn over their ground.
    */
   readonly wholeSquares?: boolean;
+  /**
+   * While set, a figure is drawn alone, on nothing (every other pixel 0, see-through), not on its ground - for Smooth
+   * motion to find which of a square's pixels are its walker's (viewGlide.ts, #83). Absent where the art has no such way.
+   */
+  figureOnly?: boolean;
   /** The party on foot as its members (a grid of four), where the art draws them so; see StandardArt.party. */
   party?(page: Uint32Array, figures: Figure[], x: number, y: number, terrain: number, floor?: number, place?: Place): void;
   /** The colour of one pixel of a tile at EGA resolution, as a block of HI by HI (for the reveal). */

@@ -89,8 +89,10 @@ export class ViewGlide {
       fb.page = was;
     }
     const whole = this.fb.art.wholeSquares === true;
+    const alone = whole ? new Map<number, Uint8Array>() : this.drawAlone(view);
     const figures = new Map<number, Uint8Array | null>();
-    for (const [i, ground] of bare) figures.set(i, whole ? null : figureMask(cut(picture, i % SIDE, Math.floor(i / SIDE)), ground));
+    for (const [i, ground] of bare)
+      figures.set(i, whole ? null : (alone.get(i) ?? figureMask(cut(picture, i % SIDE, Math.floor(i / SIDE)), ground)));
     this.latest = { view, picture, bare, figures };
   }
 
@@ -100,6 +102,39 @@ export class ViewGlide {
     const picture = new Uint32Array(SPAN * SPAN);
     for (let r = 0; r < SPAN; r++) picture.set(from.subarray((TOP + r) * HI_WIDTH + LEFT, (TOP + r) * HI_WIDTH + LEFT + SPAN), r * SPAN);
     return picture;
+  }
+
+  /**
+   * Each walker's figure, where the art can draw one alone (TileArt.figureOnly): drawn again on the bare page on
+   * nothing, its pixels those drawn - so a figure's black outline is its own though the ground beside it is black
+   * too, as the X68000's figures meet their ground (#83), which figureMask, going by colour alone, would cut out.
+   */
+  private drawAlone(view: ViewDrawn): Map<number, Uint8Array> {
+    const out = new Map<number, Uint8Array>();
+    const fb = this.fb;
+    const art = fb.art;
+    if (!('figureOnly' in art)) return out;
+    const was = fb.page;
+    fb.page = BARE_PAGE;
+    art.figureOnly = true;
+    try {
+      view.cells.forEach((c, i) => {
+        if (!c?.bare || !c.figure) return;
+        const [x, y] = [i % SIDE, Math.floor(i / SIDE)];
+        const page = fb.hi[BARE_PAGE];
+        for (let r = 0; r < CELL; r++)
+          page.fill(0, (TOP + y * CELL + r) * HI_WIDTH + LEFT + x * CELL, (TOP + y * CELL + r) * HI_WIDTH + LEFT + x * CELL + CELL);
+        c.figure();
+        const mask = new Uint8Array(CELL * CELL);
+        for (let r = 0; r < CELL; r++)
+          for (let k = 0; k < CELL; k++) mask[r * CELL + k] = page[(TOP + y * CELL + r) * HI_WIDTH + LEFT + x * CELL + k] >>> 24 ? 1 : 0;
+        out.set(i, mask);
+      });
+    } finally {
+      art.figureOnly = false;
+      fb.page = was;
+    }
+    return out;
   }
 
   /** Each walker's square of `view` drawn bare of them, on the bare page, and kept. */

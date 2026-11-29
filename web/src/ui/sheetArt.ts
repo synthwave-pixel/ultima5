@@ -313,8 +313,8 @@ export const C64_SHEET: SheetSpec = {
 
 /**
  * The Sharp X68000's tiles (x68k-u5-tiles.png, tools/art/x68k.ts): 32 by 32, in its eight colours, its figures on a
- * clear ground. Its water is blue and cyan; its torches burn yellow (their red is the brick behind them), the Flame and
- * a gem's sparkle blue and cyan, the other sparkle magenta.
+ * clear ground. Its water is blue and cyan; its torches stand still, as the X68000 drew them (their yellow is the
+ * bricks' too, which flickered with them, #83), the Flame and a gem's sparkle blue and cyan, the other sparkle magenta.
  */
 export const X68K_SHEET: SheetSpec = {
   w: 32,
@@ -326,7 +326,6 @@ export const X68K_SHEET: SheetSpec = {
   tone: X68K_TONE,
   fire: fireOf(
     new Map<number, number[]>([
-      ...TORCHES.map((t): [number, number[]] => [t, [0xffff00]]),
       [0xde, [0x0000ff, 0x00ffff]],
       [0x108, [0x0000ff, 0x00ffff]],
       [0x1b4, [0xff00ff]],

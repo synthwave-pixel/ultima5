@@ -77,3 +77,16 @@ describe('the Sharp X68k tone', () => {
     expect(spec.colours.frame).toEqual({ blue: 0x0000ff, white: 0xffffff });
   });
 });
+
+/**
+ * Issue #83: the X68000's torches drawn still, as its own were. Their fire was every yellow pixel of the tile, and the
+ * bricks behind them are yellow and red - so the wall flickered with them, and the tile 0xbe, no torch in this set,
+ * flickered nearly whole.
+ */
+describe('the Sharp X68k torches', () => {
+  it('are drawn still: no torch tile flickers, the Flame and the sparkles still do', () => {
+    const yellow = new Uint32Array(32 * 32).fill(rgba(0xffff00));
+    for (const t of [0xb0, 0xb1, 0xb2, 0xb3, 0xbc, 0xbd, 0xbe, 0xbf]) expect(X68K_SHEET.fire(t, yellow)).toBeNull();
+    expect(X68K_SHEET.fire(0xde, new Uint32Array(32 * 32).fill(rgba(0x0000ff)))?.every((v) => v === 1)).toBe(true);
+  });
+});

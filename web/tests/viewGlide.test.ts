@@ -209,6 +209,57 @@ describe('Smooth motion over the view (viewGlide.ts)', () => {
       // The clear border, the figure's ground left behind: the green beneath.
       expect(at(3 * CELL + CELL / 2 + 1 * HI, y)).toBe(EGA_RGBA[2]);
     });
+
+    it("keeps a clear-ground figure's black outline on black ground as it glides, as the X68000's are drawn (#83)", () => {
+      // A Standard art sheet as the X68000 set's: its figure on a clear ground, a black outline meeting that ground,
+      // red within; the grounds opaque, green and black.
+      const sheet = new Uint32Array(16 * CELL * 32 * CELL);
+      const art = new StandardArt(sheet, 16 * CELL, {});
+      art.landFromMap = false;
+      const square = (f: (r: number, c: number) => number): Uint32Array => {
+        const px = new Uint32Array(CELL * CELL);
+        for (let r = 0; r < CELL; r++) for (let c = 0; c < CELL; c++) px[r * CELL + c] = f(r, c);
+        return px;
+      };
+      art.put(
+        GROUND,
+        square(() => EGA_RGBA[2]),
+      );
+      art.put(
+        BLACK,
+        square(() => EGA_RGBA[0]),
+      );
+      const OUTLINED = 8;
+      const [lo, hi] = [4 * HI, 12 * HI - 1];
+      art.put(
+        OUTLINED,
+        square((r, c) =>
+          r < lo || r > hi || c < lo || c > hi ? 0 : r === lo || r === hi || c === lo || c === hi ? EGA_RGBA[0] : EGA_RGBA[4],
+        ),
+      );
+      const fb = new Framebuffer(tiles, fonts);
+      fb.art = art;
+      // The view as world.ts draws it: the walker's cell redrawable alone (ViewCell.figure).
+      const view = (at: [number, number]): ViewDrawn => {
+        const v = field(fb, OUTLINED, at);
+        const ground = at[0] === 4 && at[1] === 3 ? BLACK : GROUND;
+        const cell = v.cells[at[1] * 11 + at[0]];
+        cell.figure = () => fb.tile(OUTLINED, TILE_X + at[0] * 16, TILE_Y + at[1] * 16, undefined, ground);
+        return v;
+      };
+      const vg = new ViewGlide(fb, () => 150);
+      vg.drawn(view([3, 3]), 0);
+      vg.moving(0);
+      vg.drawn(view([4, 3]), 0);
+      expect(vg.moving(1000)).toBe(true);
+      const at = (x: number, y: number): number => shown(vg, 1000 + 85, x, y);
+      const y = 3 * CELL + 8 * HI;
+      // The outline's left side, halfway back over the green square it left: black, not a hole showing the green.
+      expect(at(3 * CELL + CELL / 2 + lo, y)).toBe(EGA_RGBA[0]);
+      expect(at(3 * CELL + CELL / 2 + lo + HI, y)).toBe(EGA_RGBA[4]); // red within
+      expect(at(3 * CELL + CELL / 2 + HI, y)).toBe(EGA_RGBA[2]); // its clear ground: the green beneath
+      expect(art.figureOnly).toBe(false);
+    });
   });
 });
 

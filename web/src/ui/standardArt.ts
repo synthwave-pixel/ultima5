@@ -234,6 +234,8 @@ export class StandardArt implements TileArt {
    * sheet drew it (the X68000's, sheetArt.ts).
    */
   landFromMap = true;
+  /** A figure drawn alone, on nothing (TileArt.figureOnly): for Smooth motion, which pixels are a walker's. */
+  figureOnly = false;
 
   /** Every tile a whole square where they are drawn on black (`squares`): Smooth motion glides them so (viewGlide.ts). */
   get wholeSquares(): boolean {
@@ -762,6 +764,11 @@ export class StandardArt implements TileArt {
       this.paint(out, tile, 0, undefined, tint);
       return out;
     }
+    if (this.figureOnly) {
+      out.fill(0);
+      this.layer(out, tile, tint);
+      return out;
+    }
     const cell = this.cellOf(tile);
     if (this.clear[cell] || this.under.has(tile)) {
       out.fill(0xff000000);
@@ -916,7 +923,8 @@ export class StandardArt implements TileArt {
     return this.placed(
       place ?? null,
       () =>
-        (place && this.landFromMap && !this.squares && this.fromMap(tile, ground, place, tint)) || this.compose(tile, ground, tint, floor),
+        (place && this.landFromMap && !this.squares && !this.figureOnly && this.fromMap(tile, ground, place, tint)) ||
+        this.compose(tile, ground, tint, floor),
     );
   }
 
@@ -927,9 +935,10 @@ export class StandardArt implements TileArt {
    */
   party(page: Uint32Array, figures: Figure[], x: number, y: number, terrain: number, floor?: number, place?: Place): void {
     this.freshFor(terrain, undefined, floor, place);
-    const out =
-      (place && this.landFromMap && !this.squares && (this.standing(terrain, floor, place) ?? this.terrainFromMap(place))) ||
-      this.compose(terrain, floor);
+    const out = this.figureOnly
+      ? this.scratch.fill(0)
+      : (place && this.landFromMap && !this.squares && (this.standing(terrain, floor, place) ?? this.terrainFromMap(place))) ||
+        this.compose(terrain, floor);
     const q = CELL / 2;
     figures.slice(0, 4).forEach((f, k) => {
       if (f.tile >= this.cells) return;
