@@ -72,7 +72,9 @@ export function townPicture(g: Game, loc: Location, level: number, tiles: Uint8A
       tileBlock(tiles, art, map.tiles[y * TOWN_SIZE + x], px, x * TOWN_CELL, y * TOWN_CELL);
     }
   }
-  markParty(px, g.s.x * TOWN_CELL + TOWN_CELL / 2, g.s.y * TOWN_CELL + TOWN_CELL / 2, lit && g.s.mapId === loc.id && g.s.level === level);
+  // (A basement is level -1, kept in the save as its byte, 0xff.)
+  const on = g.s.mapId === loc.id && (g.s.level & 0xff) === (level & 0xff);
+  markParty(px, g.s.x * TOWN_CELL + TOWN_CELL / 2, g.s.y * TOWN_CELL + TOWN_CELL / 2, lit && on);
   return px;
 }
 
@@ -187,14 +189,16 @@ function fillRect(px: Uint32Array, x0: number, y0: number, w: number, h: number,
  * A dungeon level, as the Enhanced map draws it (dungeonMap.ts cellLook, levelCells): the cells the party has seen in
  * the look's tiles (`art`, else the game's own `tiles`) - where the party is on it, its passages unrolled from where
  * it stands and the party's mark in the middle, steady, as many cells out as they reach (seven, on a level that loops,
- * round and round); else the level's own eight by eight.
+ * round and round); else the level's own eight by eight - of a dungeon the party is not in, as DUNGEON.DAT has it (#84).
  */
 export function dungeonPicture(g: Game, mapId: number, level: number, tiles: Uint8Array, art: StandardArt | null): Uint32Array {
   const px = new Uint32Array(INTERIOR_PIXELS * INTERIOR_PIXELS).fill(DARK);
   const seen = g.fog.placeSeen(mapId, level);
   if (!seen) return px;
   const here = g.s.mapId === mapId && g.s.level === level;
-  const cellAt = (x: number, y: number): number => g.s.dungeon[level * 0x40 + (y & 7) * 8 + (x & 7)];
+  const inIt = g.s.mapId === mapId;
+  const from = inIt ? g.s.dungeon : g.data.files.get('DUNGEON.DAT').subarray((mapId - 0x21) * 0x200, (mapId - 0x20) * 0x200);
+  const cellAt = (x: number, y: number): number => from[level * 0x40 + (y & 7) * 8 + (x & 7)];
   let cells: { i: number; j: number; x: number; y: number }[];
   let r: number;
   if (here) {
@@ -213,7 +217,7 @@ export function dungeonPicture(g: Game, mapId: number, level: number, tiles: Uin
   for (const { i, j, x, y } of cells) {
     const [ox, oy] = [at + (i + r) * size, at + (j + r) * size];
     const cell = cellAt(x, y);
-    const look = cellLook(g, kindOf(cell), cell);
+    const look = cellLook(g, kindOf(cell), cell, mapId - 0x20);
     for (const t of look.tiles) drawTile(tiles, art, t.tile, px, ox, oy, size, t.tint);
     if (look.box !== undefined) box(px, ox + (size >> 1), oy + (size >> 1), Math.max(2, Math.round((size * 2) / 5)), look.box);
   }

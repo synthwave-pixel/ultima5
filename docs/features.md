@@ -1138,7 +1138,13 @@ other hurt in the game kills as it always did.
   grid of cells - where the party stands blinking on a town's, steady on
   a dungeon's. A basement (Yew's, through the fireplace, Lord British's,
   Blackthorn's, Doom's) is mapped as the party has seen it, like any
-  other level.
+  other level. Up and down on the d-pad step through the place's other
+  levels the party has seen, higher and deeper. On Britannia or the
+  Underworld, A on a town, keep, castle, hut or dungeon the party has
+  been in opens its map, as the ultima3 port's does: on a town's first
+  level, a dungeon's highest level seen - its deepest, opened from the
+  Underworld - up and down stepping through the levels seen, and B back
+  to the world.
 
   <img src="screens/map.jpg" alt="The cloth map: Britannia's coasts in ink on parchment, its places in brown, forests and mountains the party has seen painted over it, and the party's own mark named Avatar" width="640">
 

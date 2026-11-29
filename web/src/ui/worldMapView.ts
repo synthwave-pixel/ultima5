@@ -18,7 +18,10 @@
  * party, and a drag moves the map about. A legend over the lower right
  * corner, its box made to fit, gives the chosen one's name in the game's
  * own font - or, for a place whose name the party has not learnt, what it
- * looks like ("Towne?"). X turns to the next map, B closes. Where the
+ * looks like ("Towne?"). A on a place the party has been in opens its
+ * map, up and down stepping through its levels and B back to the world
+ * (#84); on the party's own place's map up and down do the same. X turns
+ * to the next map, B closes. Where the
  * cloth map sits beside the page it is one of the maps too, and Y zooms
  * it.
  */
@@ -40,8 +43,11 @@ const MARK_INK: RGB = [30, 22, 16];
 const MARK_EDGE: RGB = [247, 238, 214];
 
 export type RGB = [number, number, number];
-/** The maps on offer: where the party is standing, a world (its place in the source's list), and a cloth map. */
-type Page = 'here' | 'cloth' | number;
+/**
+ * The maps on offer: where the party is standing, a world (its place in the source's list), a cloth map, and a place A
+ * opened from a world's mark (#84).
+ */
+type Page = 'here' | 'cloth' | 'place' | number;
 
 /** A tile's figure in the look, CELL pixels square in memory order, or nothing where the look has none (Ultima V's: StandardArt). */
 export interface TileFigures {
@@ -64,16 +70,30 @@ export interface WorldMapWorld {
   offered: boolean;
 }
 
-/** The map of the place the party is in (a town's level, a dungeon's), its page first among the maps. */
-export interface WorldMapHere {
-  /** Its picture, `size` pixels a side in memory order, the party drawn on it where `lit` (it blinks). */
+/** One level of a place's map: its picture, `size` (WorldMapPlace) pixels a side in memory order, the party drawn on it where `lit` (it blinks). */
+export interface WorldMapLevel {
   picture(lit: boolean): Uint32Array;
-  size: number;
-  /** What the legend calls where the party is. */
+  /** What the legend calls it. */
   name: string;
+}
+
+/**
+ * The map of a place (a town's levels, a dungeon's): where the party is, its page first among the maps; or one the
+ * party has been in, opened by A on its mark on a world (#84). Up and down on the d-pad step through its levels, from
+ * the top down - those the party has seen.
+ */
+export interface WorldMapPlace {
+  size: number;
+  /** Its levels, the highest first. */
+  levels: WorldMapLevel[];
+  /** The level it opens on (its place in `levels`). */
+  opensOn: number;
   /** Whether the party's mark on it blinks (a town's), or stands steady (a dungeon's). */
   blinks: boolean;
 }
+
+/** The map of the place the party is in. */
+export type WorldMapHere = WorldMapPlace;
 
 /**
  * What a game gives the map (showWorldMap): its worlds, the party, what the party knows, the font of the legend, and
@@ -112,6 +132,8 @@ export interface WorldMapSource {
   cloth?: string;
   /** The map of the place the party is in, where it has one. */
   here?: WorldMapHere;
+  /** The map of the place with mark key `key` (Mark.key) on world `world`, where the party has been in it: A opens it. */
+  placeMap?: (key: string, world: number) => WorldMapPlace | null;
   /** A key read from the keyboard as the map takes it (a keyboard read as a controller's buttons); 0 for none. */
   keyOf?: (code: number) => number;
   /** The map closed. */
@@ -481,16 +503,23 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
     return out;
   };
   let page: Page = focused >= 0 ? focused : here ? 'here' : source.opensOn;
+  /** The level shown of the party's own place, and the place A opened from a world - its level, and that world. */
+  let hereLevel = here?.opensOn ?? 0;
+  let opened: { map: WorldMapPlace; level: number; from: number } | null = null;
+  /** The place on show, and its level: the party's own, or one A opened. */
+  const placeNow = (): { map: WorldMapPlace; level: number } | null =>
+    page === 'here' && here ? { map: here, level: hereLevel } : page === 'place' && opened ? opened : null;
   let zoom = 0;
   let cx = 0.5;
   let cy = 0.5;
 
   /** The world on show: the page's, or the first world's on a page of another kind. */
-  const world = (): number => (typeof page === 'number' ? page : 0);
+  const world = (): number => (typeof page === 'number' ? page : page === 'place' && opened ? opened.from : 0);
   const onWorld = (): boolean => typeof page === 'number';
   /** The name under the map, always shown: where the party is on its own map, else the place chosen. */
   const nameNow = (): string => {
-    if (page === 'here') return here?.name ?? '';
+    const shownPlace = placeNow();
+    if (shownPlace) return shownPlace.map.levels[shownPlace.level]?.name ?? '';
     const w = world();
     // (The place the journal opened the map on goes by the name the journal gave it: a shrine is its virtue's.)
     return chosen[w] >= 0 ? labelOf(marks[w][chosen[w]], (key) => source.knows(key) || key === focus) : '';
@@ -588,17 +617,19 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
       showLegend('');
       return;
     }
-    if (page === 'here' && here) {
-      const img = new ImageData(here.size, here.size);
-      new Uint32Array(img.data.buffer).set(here.picture(lit));
-      inner.width = inner.height = here.size;
+    const shownPlace = placeNow();
+    if (shownPlace) {
+      const { map, level } = shownPlace;
+      const img = new ImageData(map.size, map.size);
+      new Uint32Array(img.data.buffer).set(map.levels[level].picture(lit));
+      inner.width = inner.height = map.size;
       inner.getContext('2d')!.putImageData(img, 0, 0);
     } else {
       const w = world();
       inner.width = inner.height = MAP_PIXELS;
       inner.getContext('2d')!.putImageData(worldPicture(quads, worlds[w], marks[w], source.knows, chosen[w], lit, focus), 0, 0);
     }
-    if (page === 'here') {
+    if (shownPlace) {
       inner.style.cssText = `width:${size}px;height:${size}px;image-rendering:pixelated;display:block;`;
       frame.style.width = frame.style.height = `${size}px`;
       frame.style.cursor = 'pointer';
@@ -628,8 +659,9 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
     // The party's mark blinks: the world's picture drawn again, lit and dark by turns.
     // On the map of the town, keep or castle the party is in, too - not a dungeon's, where it stays steady.
     const blink = setInterval(() => {
-      if (page === 'cloth' || (page === 'here' && !here?.blinks)) return;
-      if (page !== 'here' && !worlds[world()].party) return;
+      const shownPlace = placeNow();
+      if (page === 'cloth' || (shownPlace && !shownPlace.map.blinks)) return;
+      if (!shownPlace && !worlds[world()].party) return;
       lit = !lit;
       layout();
     }, 450);
@@ -668,6 +700,23 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
       const list = pages();
       page = list[(list.indexOf(page) + 1) % list.length];
     };
+    /** A on a world's mark: the map of the place there, where the party has been in it (#84). */
+    const openPlace = (): void => {
+      const w = world();
+      const key = chosen[w] >= 0 ? marks[w][chosen[w]].key : undefined;
+      const map = key !== undefined ? source.placeMap?.(key, w) : null;
+      if (!map || !map.levels.length) return;
+      opened = { map, level: Math.min(Math.max(0, map.opensOn), map.levels.length - 1), from: w };
+      page = 'place';
+      layout();
+    };
+    /** Back from a place A opened to the world it was opened from (B, X). */
+    const backToWorld = (): void => {
+      if (!opened) return;
+      page = opened.from;
+      opened = null;
+      layout();
+    };
     const act = (a: Action): void => {
       if (page === 'cloth') {
         const step = 0.25 / ZOOMS[zoom];
@@ -702,7 +751,21 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
         layout();
         return;
       }
-      if (page === 'here' && (a === 'up' || a === 'down' || a === 'left' || a === 'right')) return;
+      const shownPlace = placeNow();
+      if (shownPlace) {
+        // A place's map: up and down step through its levels, higher and deeper; from one A opened, B and X go back.
+        const step = a === 'up' ? -1 : a === 'down' ? 1 : 0;
+        if (step) {
+          const level = shownPlace.level + step;
+          if (level < 0 || level >= shownPlace.map.levels.length) return;
+          if (page === 'here') hereLevel = level;
+          else if (opened) opened.level = level;
+          layout();
+          return;
+        }
+        if (page === 'place' && (a === 'close' || a === 'other')) return backToWorld();
+        if (a === 'left' || a === 'right' || a === 'name' || a === 'zoom') return;
+      }
       switch (a) {
         case 'up':
           move(0, -1);
@@ -717,13 +780,14 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
           move(1, 0);
           return;
         case 'name':
-          // The name already shows; A has nothing more to say.
+          // The name already shows: A opens the place's map, where the party has been in it.
+          openPlace();
           return;
         case 'other':
           turnPage();
           break;
         case 'zoom':
-          if (page !== 'here') home();
+          home();
           return;
         case 'unzoom':
           break;
@@ -771,7 +835,9 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
     frame.addEventListener('pointerup', () => {
       const moved = drag?.moved;
       drag = null;
-      if (!moved && (page !== 'cloth' || ZOOMS[zoom] === 1)) close();
+      if (moved) return;
+      if (page === 'place') backToWorld();
+      else if (page !== 'cloth' || ZOOMS[zoom] === 1) close();
     });
     frame.addEventListener(
       'wheel',
