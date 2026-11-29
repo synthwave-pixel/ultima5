@@ -48,7 +48,7 @@ export const PASSWORDS: { label: string; asker: string; hint: string }[] = [
   {
     label: 'Resistance',
     asker: 'Zachariah',
-    hint: "Chamfort, Yew's blacksmith, gives it to one who would aid the Resistance. Its members ask it: Landon, Felespar, Thentis, Thrud and others.",
+    hint: "Chamfort, Yew's blacksmith, gives it to one who would aid the Resistance, but first asks who sent thee: the farmer who keeps an orchard in Britain sends those he trusts. Its members ask it: Landon, Felespar, Thentis, Thrud and others.",
   },
   {
     label: "Blackthorn's",

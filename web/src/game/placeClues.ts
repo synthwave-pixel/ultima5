@@ -58,6 +58,34 @@ export interface PlaceClue {
   /** Where its line lies in the script: from its start to its end. */
   start: number;
   end: number;
+  /**
+   * The same clue said again in other words by the same townsman - Jaana's "I have worked here for the Resistance"
+   * and "I have been working here..." (#82) - counted once: heard where either is.
+   */
+  same?: PlaceClue[];
+}
+
+/** Each clue's words, for telling one said twice (sameClues). */
+const wordSet = (t: string): Set<string> => new Set(t.toUpperCase().match(/[A-Z']+/g) ?? []);
+
+/**
+ * A place's clues with any said twice by the same townsman in nearly the same words (three in four of their words
+ * shared - only Jaana's two in the game, the next nearest under half) folded into the first (PlaceClue.same).
+ */
+function sameClues(clues: PlaceClue[]): PlaceClue[] {
+  const out: PlaceClue[] = [];
+  for (const c of clues) {
+    const a = wordSet(c.text);
+    const first = out.find((o) => {
+      if (o.who !== c.who) return false;
+      const b = wordSet(o.text);
+      const shared = [...a].filter((w) => b.has(w)).length;
+      return shared / new Set([...a, ...b]).size >= 0.75;
+    });
+    if (first) (first.same ??= []).push(c);
+    else out.push(c);
+  }
+  return out;
 }
 
 /**
@@ -177,8 +205,10 @@ export function placeClues(g: Game): Map<number, PlaceClue[]> {
     const npc = g.data.files.get(NPC_FILES[file]);
     const tlk = g.data.files.get(TALK_FILES[file]);
     const clues: PlaceClue[] = [];
-    found.set(id, clues);
-    if (!npc?.length || !tlk?.length) continue;
+    if (!npc?.length || !tlk?.length) {
+      found.set(id, clues);
+      continue;
+    }
     const base = ((id - 1) & 7) * 0x240;
     const talks = new Set<number>();
     for (let i = 0; i < 32; i++) {
@@ -202,6 +232,7 @@ export function placeClues(g: Game): Map<number, PlaceClue[]> {
         if (text && isClue(g, text) && tells) clues.push({ id: `${file}:${talk}@${s.start}`, who, text, start: s.start, end: s.end });
       }
     }
+    found.set(id, sameClues(clues));
   }
   cache.set(g.data, found);
   return found;
@@ -216,7 +247,8 @@ export function heardLines(g: Game, labels: string, spokeAt: Iterable<number>): 
   const [file, talk] = labels.split(':').map(Number);
   const mine = (placeClues(g).get(g.s.mapId) ?? []).filter((c) => c.id.startsWith(`${file}:${talk}@`));
   // A line spoken from anywhere within its string (an alternative's second half is spoken from its middle).
-  for (const at of spokeAt) for (const c of mine) if (at >= c.start && at <= c.end) g.fog.named.add(`clue:${c.id}`);
+  for (const at of spokeAt)
+    for (const c of mine) if ([c, ...(c.same ?? [])].some((d) => at >= d.start && at <= d.end)) g.fog.named.add(`clue:${c.id}`);
 }
 
 /**
@@ -256,7 +288,8 @@ const letters = (text: string): string => text.toUpperCase().replace(/[^A-Z]/g, 
  * the journal noted there (its longest run of words between the script's codes).
  */
 export function clueHeard(g: Game, clue: PlaceClue, notes: Note[]): boolean {
-  if (g.fog.named.has(`clue:${clue.id}`)) return true;
+  // (Its twin's id too: a game that kept Jaana's two lines apart, #82.)
+  if ([clue, ...(clue.same ?? [])].some((c) => g.fog.named.has(`clue:${c.id}`))) return true;
   // Its words from its longest paragraph: the journal keeps each paragraph a note of its own, so words run over the
   // break between two are in none.
   const run = letters(clue.text.split(/"\s*"/).reduce((a, b) => (letters(b).length > letters(a).length ? b : a)));
