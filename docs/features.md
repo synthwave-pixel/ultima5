@@ -974,7 +974,11 @@ other hurt in the game kills as it always did.
   Start, Select or Escape opens the Pause menu, where Auto combat can be
   turned off or changed; B twice in quick succession turns it off ("Auto
   combat off"); and every other button pressed is let go, so none is left
-  over to act in a turn of the player's. One of the party charmed against it is a foe to
+  over to act in a turn of the player's. A turn it plays is quiet in the
+  log: no arms named, nothing for a step or a Pass, and for the rest only
+  whose turn it is ("Iolo:") before what they do. A torch and a light
+  spell keep their time through any fight, in the field or a dungeon
+  room. One of the party charmed against it is a foe to
   strike with the Classic rules, as in 1988; with the Story or Modern it is
   let alone, auto combat fighting the creatures and waiting while the charm
   wears off - never a blow at the charmed Avatar; but where the one who

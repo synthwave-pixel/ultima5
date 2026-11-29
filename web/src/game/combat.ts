@@ -2567,7 +2567,7 @@ export async function leaveArena(g: Game, i: number, dir: number): Promise<boole
 }
 
 /** SJOG_1c56: a member steps (or leaves the arena at its edge). */
-async function movePlayer(g: Game, i: number, key: number): Promise<boolean> {
+async function movePlayer(g: Game, i: number, key: number, quiet = false): Promise<boolean> {
   const s = g.s;
   const c = g.combat[i];
   const [dx, dy, text] = (
@@ -2578,8 +2578,11 @@ async function movePlayer(g: Game, i: number, key: number): Promise<boolean> {
       [K.Left]: [-1, 0, 0x8ece],
     } as Record<number, [number, number, number]>
   )[key];
-  g.text.moving = true; // a move: said again, it folds with a count (text.ts)
-  g.say(text);
+  // A move: said again, it folds with a count (text.ts) - and not said at all where auto combat played it.
+  if (!quiet) {
+    g.text.moving = true;
+    g.say(text);
+  }
   const x = c.x + dx;
   const y = c.y + dy;
   if (x > 0xa || y > 0xa || x < 0 || y < 0) return leaveArena(g, i, key);
@@ -2934,25 +2937,37 @@ async function playerTurn(g: Game): Promise<void> {
         g.print(`${tip}\n`);
       }
     }
-    do {
-      again = false;
-      // On a line of its own - a new line only where the last did not end with one, as at the prompt (frame.ts
-      // commandPrompt): the 1988 game's newline here left an empty line between one member's turn and the next.
+    // A turn auto combat plays (autocombat.ts), told quietly (the port's, discussion #79): with a party and many foes
+    // the log ran by too fast to follow. No arms; nothing at all for a step or a Pass; for the rest only whose turn
+    // it is, as the turn is known (sayTurn). A turn the player plays is as ever.
+    const auto = (c.flags & CF.Player) !== 0 && autoPlaysTurn(g);
+    const sayTurn = (): void => {
       if (g.text.win.x !== 0) g.printChar('\n');
       sayName(g, s.combatTurn);
+      g.print(':\n');
+    };
+    do {
+      again = false;
       const arms: string[] = [];
       let weapons = 0;
       if (c.flags & CF.Player) {
-        g.say(0x6da4); // ", armed with "
         weapons += armedWith(g, m.equips[0], arms) ? 1 : 0;
         weapons += armedWith(g, m.equips[2], arms) ? 1 : 0;
         weapons += armedWith(g, m.equips[3], arms) ? 1 : 0;
         if (weapons === 0) arms.push(g.t(0x6db2)); // "bare hands"
       }
-      g.print(arms.join(g.t(0x6da0)) + g.t(0x6dbe));
+      if (!auto) {
+        // On a line of its own - a new line only where the last did not end with one, as at the prompt (frame.ts
+        // commandPrompt): the 1988 game's newline here left an empty line between one member's turn and the next.
+        if (g.text.win.x !== 0) g.printChar('\n');
+        sayName(g, s.combatTurn);
+        if (c.flags & CF.Player) g.say(0x6da4); // ", armed with "
+        g.print(arms.join(g.t(0x6da0)) + g.t(0x6dbe));
+      }
       let done = false;
       while (!done) {
-        commandPrompt(g);
+        if (!auto) commandPrompt(g);
+        else if (c.flags & (CF.F4 | CF.Asleep)) sayTurn();
         if (c.flags & CF.F4) {
           g.say(0x6dc0); // "ARGH!\n"
           if (!g.soundOff) await g.sound.noise(0x28, 3000, 500);
@@ -2965,6 +2980,12 @@ async function playerTurn(g: Game): Promise<void> {
           done = true;
         } else {
           key = await getCommandKey(g, 'combat');
+          // Auto combat's step or Pass says nothing; anything else, whose turn it is first.
+          const quiet = auto && (key === K.Space || key === K.Up || key === K.Down || key === K.Left || key === K.Right);
+          if (auto && !quiet) {
+            sayTurn();
+            commandPrompt(g);
+          }
           g.cancelled = false;
           done = true;
           again = false;
@@ -3055,6 +3076,7 @@ async function playerTurn(g: Game): Promise<void> {
               again = (await escape(g)) !== 0;
               break;
             case K.Space:
+              if (quiet) break;
               g.text.moving = true; // passed again, it folds with a count as a move does (text.ts)
               g.say(0x6e60); // "Pass\n"
               break;
@@ -3075,7 +3097,7 @@ async function playerTurn(g: Game): Promise<void> {
             case K.Right:
             case K.Up:
             case K.Down:
-              if (!(await movePlayer(g, s.combatTurn, key))) done = false;
+              if (!(await movePlayer(g, s.combatTurn, key, quiet))) done = false;
               break;
             case 0x42:
               await misc(0x6e7e, 1);
