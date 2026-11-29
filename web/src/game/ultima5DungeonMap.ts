@@ -76,8 +76,7 @@ export function kindOf(cell: number): Kind {
  * dungeon light - and a box of an EGA colour over its middle where the original drew one (a pit, a field): the Enhanced
  * map's and the maps' page's alike (interiorMap.ts dungeonPicture).
  */
-export function cellLook(g: Game, kind: Kind, field = 0): CellLook {
-  const dungeon = g.s.mapId - 0x20;
+export function cellLook(g: Game, kind: Kind, field = 0, dungeon = g.s.mapId - 0x20): CellLook {
   // The dungeon's light, Remastered's own: every other look's wall as its look draws it.
   // Hythloth's (OWN_COLOURS) its own red rock's.
   const lit = OWN_COLOURS.includes(dungeon) ? OWN_ROCK_LIGHT : DUNGEON_TINTS[dungeon >= 1 && dungeon <= 8 ? dungeon : 0];

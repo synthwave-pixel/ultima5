@@ -444,12 +444,14 @@ function placeSeen(g: Game, id: number): boolean {
  * A place's clues: how many heard, of all (placeClues.ts) - all those still to be had: one never heard from someone gone
  * from it, joined the party or slain, is not, so the place can still be done with.
  */
-function placeCount(g: Game, id: number): { heard: number; all: number } {
+function placeCount(g: Game, id: number): { heard: number; all: number; left: string[] } {
   const here = placeTitle(g, id);
   const notes = g.notes.filter((n) => n.where === here);
   const heard = (placeClues(g).get(id) ?? []).map((c) => ({ c, heard: clueHeard(g, c, notes) }));
   const all = heard.filter((h) => h.heard || !speakerGone(g, id, h.c));
-  return { heard: all.filter((h) => h.heard).length, all: all.length };
+  // Who still has one to tell, each once, in the order the place's talk has them: Y names them (discussions #82, #86).
+  const left = [...new Set(all.filter((h) => !h.heard).map((h) => h.c.who))];
+  return { heard: all.filter((h) => h.heard).length, all: all.length, left };
 }
 
 /** Whether a place is done with: been in, and all its clues heard. */
@@ -473,7 +475,7 @@ function placeLine(g: Game, id: number): JournalLine {
   const card = { ...(known && PLACE_CARD[id] ? { card: PLACE_CARD[id] } : {}), view: `place:${id}` };
   if (!entered)
     return { label: row(name, seen ? 'seen' : ''), ...card, about: seen ? 'Found, not yet entered.' : 'Heard of, not yet found.', hint };
-  const { heard, all } = placeCount(g, id);
+  const { heard, all, left } = placeCount(g, id);
   const here = placeTitle(g, id);
   const read: { text: string; dim: boolean }[] = [];
   for (const n of [...g.notes].reverse().filter((n) => n.where === here)) {
@@ -491,7 +493,7 @@ function placeLine(g: Game, id: number): JournalLine {
       : heard === all
         ? 'Entered. All its clues heard.'
         : `Entered. ${heard} of its ${all} clues heard.`,
-    hint,
+    hint: left.length ? `${hint} Still to hear from: ${left.join(', ')}.` : hint,
     read,
   };
 }

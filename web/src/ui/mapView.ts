@@ -27,7 +27,7 @@
  */
 
 import { readFont } from '../data/font.ts';
-import { readBritannia, readLocations, readUnderworld, SETTLEMENTS } from '../data/maps.ts';
+import { readBritannia, readLocations, readUnderworld, SETTLEMENTS, type Location } from '../data/maps.ts';
 import type { Game } from '../game/game.ts';
 import { asPad } from '../game/input.ts';
 import { knowsPlace } from '../game/placeNames.ts';
@@ -35,7 +35,7 @@ import { CELL_NAMES, cellKind, dungeonPicture, INTERIOR_PIXELS, townPicture } fr
 import { marksFor } from './mapMarks.ts';
 import { drawParchment } from './parchment.ts';
 import type { StandardArt } from './standardArt.ts';
-import { showWorldMap, type WorldMapHere } from './worldMapView.ts';
+import { showWorldMap, type WorldMapHere, type WorldMapLevel, type WorldMapPlace } from './worldMapView.ts';
 
 /** The controller's and touch pad's way into the map while it shows (worldMapView.ts), as the game reaches it. */
 export { mapKey } from './worldMapView.ts';
@@ -47,6 +47,38 @@ function titled(name: string): string {
     .split(' ')
     .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
     .join(' ');
+}
+
+/** A level's name on the map's legend: a town's basement, else its level counted from 1 (#84). */
+const levelName = (level: number): string => (level < 0 ? 'basement' : `level ${level + 1}`);
+
+/**
+ * The levels of place `loc` the party has seen, the highest first - a town's top floor down to its basement, a
+ * dungeon's first level down to its eighth - each with the map's picture of it and its number, and where its map opens:
+ * `opensOn`, the level the party is on, else a town's first and a dungeon's highest seen - its deepest seen from the
+ * Underworld (`below`), where the party comes up into it (#84).
+ */
+export function placeLevels(
+  g: Game,
+  loc: Location,
+  tiles: Uint8Array,
+  art: StandardArt | null,
+  below: boolean,
+): { levels: (WorldMapLevel & { level: number })[]; opensOn: number } {
+  const dungeon = loc.id > SETTLEMENTS;
+  const all = dungeon ? [0, 1, 2, 3, 4, 5, 6, 7] : [...(loc.levels ?? [0])].reverse();
+  const name = titled(loc.name);
+  const levels = all
+    .filter((level) => g.fog.placeSeen(loc.id, level))
+    .map((level) => ({
+      level,
+      name: `${name}, ${levelName(level)}`,
+      picture: (lit: boolean) => (dungeon ? dungeonPicture(g, loc.id, level, tiles, art) : townPicture(g, loc, level, tiles, art, lit)),
+    }));
+  const at = (level: number): number => levels.findIndex((l) => (l.level & 0xff) === (level & 0xff));
+  const here = g.s.mapId === loc.id ? at(g.s.level) : -1;
+  const opensOn = here >= 0 ? here : dungeon ? (below ? levels.length - 1 : 0) : Math.max(0, at(0));
+  return { levels, opensOn };
 }
 
 /** Ultima V's cloth map's picture, where the player has put one beside the page. */
@@ -86,16 +118,25 @@ export function showMap(
     if (dungeon) return CELL_NAMES[cellKind(g.s.dungeon[g.s.level * 0x40 + (g.s.y & 7) * 8 + (g.s.x & 7)])];
     return where ? titled(where.name) : '';
   };
-  const here: WorldMapHere | undefined =
-    dungeon || where
-      ? {
-          picture: (lit) =>
-            dungeon ? dungeonPicture(g, g.s.mapId, g.s.level, tiles, art) : townPicture(g, where!, g.s.level, tiles, art, lit),
-          size: INTERIOR_PIXELS,
-          name: hereName(),
-          blinks: !dungeon,
-        }
-      : undefined;
+  // Where the party is: its level first, the place's other levels seen a step up or down the d-pad.
+  const ownPlace = (): WorldMapHere | null => {
+    if (!entrance) return null;
+    const { levels, opensOn } = placeLevels(g, entrance, tiles, art, false);
+    if (!levels.length) return null;
+    const on = levels[opensOn];
+    if ((on.level & 0xff) === (g.s.level & 0xff)) levels[opensOn] = { ...on, name: hereName() || on.name };
+    return { size: INTERIOR_PIXELS, levels, opensOn, blinks: !dungeon };
+  };
+  const here = dungeon || where ? ownPlace() : null;
+  const locations = readLocations(g.data.ovl);
+  /** A place the party has been in, A on its mark (#84): "place:<id>" - a town, keep, castle, hut or dungeon. */
+  const placeMap = (key: string, world: number): WorldMapPlace | null => {
+    const id = Number(/^place:(\d+)$/.exec(key)?.[1]);
+    const loc = locations.find((l) => l.id === id);
+    if (!loc) return null;
+    const { levels, opensOn } = placeLevels(g, loc, tiles, art, world === 1);
+    return levels.length ? { size: INTERIOR_PIXELS, levels, opensOn, blinks: loc.id <= SETTLEMENTS } : null;
+  };
   return showWorldMap({
     worlds: [
       {
@@ -127,6 +168,7 @@ export function showMap(
     focus,
     cloth: `${import.meta.env.BASE_URL}${CLOTH}`,
     ...(here ? { here } : {}),
+    placeMap,
     // A keyboard read as a controller is one here too (input.ts asPad): Z names, X the other page, a letter that is no
     // button nothing.
     keyOf: (code) => (g.options.input === 'controller' ? asPad(g, code) : code),

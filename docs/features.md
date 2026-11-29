@@ -1066,7 +1066,7 @@ other hurt in the game kills as it always did.
   **Places** (after the Ultima III port's Towns) opens onto the townes, the castles and villages, the keeps, and the
   lighthouses and huts, each kind with how many of its places are done: a place is "Mystery..." until it is seen on
   the map or someone names it, then what the map calls it ("Towne?", "Keep?") until it is named, then, once the party
-  has been in, its clues heard of all ("Britain 3/7"), A on it the clues heard there. A place's clues are read from the
+  has been in, its clues heard of all ("Britain 3/7"), A on it the clues heard there, Y where it lies and who there still has a clue to tell. A place's clues are read from the
   player's own TLK files: every line its townsfolk can say that names a quest thing, as the clues below are kept,
   counting only what is told, never a question that asks - a secret told outright too, a mantra or a Word of Power
   said plainly ("SUMM is the chant that thou dost seek!") or backwards, as Goeth of Jhelom says it, and what the game
@@ -1138,7 +1138,13 @@ other hurt in the game kills as it always did.
   grid of cells - where the party stands blinking on a town's, steady on
   a dungeon's. A basement (Yew's, through the fireplace, Lord British's,
   Blackthorn's, Doom's) is mapped as the party has seen it, like any
-  other level.
+  other level. Up and down on the d-pad step through the place's other
+  levels the party has seen, higher and deeper. On Britannia or the
+  Underworld, A on a town, keep, castle, hut or dungeon the party has
+  been in opens its map, as the ultima3 port's does: on a town's first
+  level, a dungeon's highest level seen - its deepest, opened from the
+  Underworld - up and down stepping through the levels seen, and B back
+  to the world.
 
   <img src="screens/map.jpg" alt="The cloth map: Britannia's coasts in ink on parchment, its places in brown, forests and mountains the party has seen painted over it, and the party's own mark named Avatar" width="640">
 
