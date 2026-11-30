@@ -21,7 +21,18 @@ import { borderTitle, clearBorderTitle, commandPrompt, drawVitals, invertMember,
 import { liftDungeonMap } from './dungeonMap.ts';
 import { CF, Game } from './game.ts';
 import { bumpCommand, corpseBlocks, foesAbout, isLoot, NOT_NOW } from './bumpAct.ts';
-import { bumpInto, getChar, getCharYN, getCommandKey, getHours, heedAutoKeys, queueKeys, selectDirection, upOrDown } from './input.ts';
+import {
+  bumpInto,
+  getChar,
+  getCharYN,
+  keyToGoOn,
+  getCommandKey,
+  getHours,
+  heedAutoKeys,
+  queueKeys,
+  selectDirection,
+  upOrDown,
+} from './input.ts';
 import { restOutcome, restTimer } from './rest.ts';
 import { K, Pad, SOLO, SOLO_OFF } from './io.ts';
 import { earnedLevel, Status } from './save.ts';
@@ -435,11 +446,7 @@ export async function placeParty(g: Game): Promise<void> {
     if (p.equips[4] === 42) ring = 42;
     if (p.equips[4] === 44) ring = 44;
     if (ring !== 0) {
-      if (g.random(0, 0xf) === 0xb) {
-        g.say(0xa422); // "A ring has vanished!\n"
-        await cue(g, 'Dissolve', () => g.sound.sweep(0x4b0, 2000, 1, 0x28));
-        unequip(g, m, ring);
-      }
+      if (g.random(0, 0xf) === 0xb) await ringVanishes(g, m, ring);
       ring = 0;
     }
     const i = placeCombatant(g, m, 1, px[m], py[m], s.level);
@@ -3419,8 +3426,18 @@ export async function reclaimSceptre(g: Game): Promise<void> {
   g.say(0xa406); // "The Sceptre is reclaimed!\n"
   if (!g.soundOff) void g.sound.pulse(0xfd2, 1, 65000, 1, 1);
   s.sceptre = 0;
-  g.print(g.options.input === 'controller' ? 'Press A\n' : 'Press Enter\n');
-  while ((await getChar(g)) !== K.Enter);
+  await keyToGoOn(g);
+}
+
+/**
+ * A ring of invisibility or regeneration gone as a fight begins (1 in 16, for each who wears one). 1988 said "A ring
+ * has vanished!"; the port says whose, and which (#90).
+ */
+export async function ringVanishes(g: Game, m: number, ring: number): Promise<void> {
+  const name = (g.data.table(0x17f6, 0x30)[ring] ?? '').trim();
+  g.print(`${g.s.members[m].name}'s ${name} has vanished!\n`);
+  await cue(g, 'Dissolve', () => g.sound.sweep(0x4b0, 2000, 1, 0x28));
+  unequip(g, m, ring);
 }
 
 /** ULTIMA_6150_Combat: a fight with actor `foe` on an arena chosen by the ground and the foe. */

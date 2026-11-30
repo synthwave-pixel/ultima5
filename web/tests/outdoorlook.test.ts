@@ -166,6 +166,7 @@ describe('a ship at sea', () => {
   it('is swallowed by a whirlpool alongside, and comes up in the Underworld', async () => {
     const made = atSea();
     setActor(made.g, 5, 0xec, 0xec, 21, 20, 0, 0);
+    made.p.keys.push(K.Enter); // come up below, read (#90)
     await monstersTurn(made.g);
     expect(made.p.log).toContain('WHIRLPOOL!');
     expect(made.g.s.level).toBe(0xff);

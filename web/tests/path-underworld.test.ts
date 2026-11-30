@@ -489,10 +489,23 @@ describe('the path through the Underworld', () => {
     // (Rowing on into it is only blocked, and a blocked move spends no turn, in the original as here: the whirlpool
     // takes the ship on its own turn, not by being sailed into.)
     let rows = 0;
-    p.next = () => (s.level === 0 && ++rows <= 1 ? K.Right : undefined);
+    // Come up below, the game holds until Enter (#90): where the party is then, and the log.
+    let held: number[] | null = null;
+    let heldLog = '';
+    p.next = () => {
+      if (s.level === 0 && ++rows <= 1) return K.Right;
+      if (s.level === 0xff && !held) {
+        held = [s.level, s.x, s.y];
+        heldLog = p.log;
+        return K.Enter;
+      }
+      return undefined;
+    };
     await play(g, p);
     expect(rows).toBe(1);
     expect(p.log).toMatch(/WHIRLPOOL!/);
+    expect(held).toEqual([0xff, 0x22, 0x12]);
+    expect(heldLog.replace(/\s+/g, ' ')).toMatch(/WHIRLPOOL!.*Press Enter/);
     // MAINOUT_1248: down to 34,18 below, still aboard - in the Underworld's north-west sea, not at Despise's foot
     // (91,67) as the walkthrough has it.
     expect([s.mapId, s.level, s.x, s.y]).toEqual([0, 0xff, 0x22, 0x12]);

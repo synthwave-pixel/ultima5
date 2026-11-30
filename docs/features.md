@@ -1268,9 +1268,13 @@ settled on the original Apple II disks - is told in
   used on more than one floor, and in 1988 one won anywhere stood empty on
   every floor it was used on. With the Story and Modern rules each floor's
   room is won apart; Classic clears them all at once, as 1988 did.
-- **The Sceptre reclaimed waits to be read.** A Shadowlord met with the
-  Sceptre held takes it back to Stonegate, and the game holds on the line
-  until A or Enter.
+- **The moments that matter wait to be read.** The game holds until A or
+  Enter where the log alone was easy to miss: a Shadowlord taking back the
+  Sceptre, the party's end ("The party has perished!", before All is lost
+  is put), and coming up in the Underworld out of a whirlpool. The
+  Shadowlord of Falsehood's pickpocket now says what went missing ("Missing:
+  a gem."), and a ring that vanishes as a fight begins is named, with
+  whose it was.
 - **Jeremy's keys are no longer a store of them.** Yew's chef says "Have
   five!" and gives five keys before he asks 50 gold for them, so in 1988
   one who could not pay kept them anyway, and could ask again and again, to

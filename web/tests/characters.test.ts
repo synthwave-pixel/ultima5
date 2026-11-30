@@ -707,7 +707,7 @@ describe('going back to a save, with several characters', () => {
   it('All is lost’s earlier saves are theirs alone', async () => {
     const { g, p, death } = await wipedIolo();
     let list: string[] = [];
-    const script = [K.Down, Pad.A, K.Down, Pad.A]; // the earlier saves; the second (1 gold), past the grey line
+    const script = [Pad.A, K.Down, Pad.A, K.Down, Pad.A]; // the party perished, read; the earlier saves; the second (1 gold), past the grey line
     p.next = () => {
       if (g.menuShown?.title === 'Earlier saves') list = g.menuShown.labels;
       return script.shift() ?? Pad.A;

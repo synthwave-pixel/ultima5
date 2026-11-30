@@ -14,7 +14,7 @@ import { processCommand, setActivePlayer } from './commands.ts';
 import { commandPrompt, drawVitals, drawMoons, drawMapName, leftArrow, setWind, updateFrame } from './frame.ts';
 import { Game } from './game.ts';
 import { bumpCommand, NOT_NOW } from './bumpAct.ts';
-import { asPad, bumpInto, getCharYN, getCommandKey, queueKeys, selectDirection } from './input.ts';
+import { asPad, bumpInto, getCharYN, getCommandKey, keyToGoOn, queueKeys, selectDirection } from './input.ts';
 import { K } from './io.ts';
 import { moongateTravel } from './moongate.ts';
 import { musicForMap } from './music.ts';
@@ -682,6 +682,12 @@ async function creatureReaches(g: Game, i: number): Promise<void> {
     s.y = 0x12;
     enterWorld(g);
     musicForMap(g);
+    // The port's: come up in the Underworld, held there until it is read - a plunge the log alone left easy to miss
+    // (#90). Not for a party that went down with its ship: death says its own.
+    if (firstActive(g) !== -1) {
+      updateFrame(g);
+      await keyToGoOn(g);
+    }
   } else if ((a.tile & 0xfc) !== 0xe0) {
     updateFrame(g);
     g.say(0x6b12); // "\nAttacked!\n"
