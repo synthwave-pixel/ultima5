@@ -69,6 +69,13 @@ export const TIPS: Tip[] = [
     ],
   },
   {
+    topic: 'Magic rings',
+    text: [
+      "Three magic rings are sold, and only one may be worn at a time. Protection is at the North Star Armoury in Lord British's castle, Invisibility at Buccaneers Booty in Buccaneer's Den, and Regeneration at the Shattered Shield in Bordermarch.",
+      "Their magic is old and fickle. As a fight begins, a Ring of Invisibility or of Regeneration may slip from its wearer's finger and vanish, never to be seen again. The Ring of Protection stays. A spare in the pack is wise.",
+    ],
+  },
+  {
     topic: 'Leveling',
     text: [
       'Experience comes from battle. A new level is available at 100, 200, 400 etc up to 6400.',

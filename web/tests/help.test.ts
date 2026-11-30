@@ -60,6 +60,7 @@ describe('the Tips', () => {
       'Camping',
       'Poison',
       'Magic',
+      'Magic rings',
       'Leveling',
       'Talking',
       'Day and night',
@@ -74,6 +75,10 @@ describe('the Tips', () => {
     expect(first[0]).toMatch(/^You wake in Iolo/);
     expect(first).toContain(''); // the paragraphs parted
     expect(first.join(' ')).toContain('Go here first.');
+    // The magic rings: where each is sold, and that two of them may vanish (#90).
+    const rings = topicLines(TIPS.find((t) => t.topic === 'Magic rings')!).join(' ');
+    for (const w of ['North Star Armoury', 'Buccaneers Booty', 'Shattered Shield', 'vanish', 'A spare in the pack is wise.'])
+      expect(rings.replace(/\s+/g, ' ')).toContain(w);
   });
 });
 
