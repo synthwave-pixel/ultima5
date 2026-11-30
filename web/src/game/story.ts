@@ -68,6 +68,11 @@ export async function death(g: Game): Promise<void> {
 async function dying(g: Game): Promise<void> {
   const s = g.s;
   const d = g.draw;
+  // The port's: the party's end said, and held until it is read - a trapdoor into Stonegate's lava, drowning, a fight
+  // lost - before All is lost is put to the player, where it came at once and read as a jump to the saves (#90).
+  const { keyToGoOn } = await import('./input.ts');
+  g.print('\nThe party has perished!\n');
+  await keyToGoOn(g);
   // The port's (from the ultima3 port): the choice to take up the last save again instead, or one of the seven before
   // it - each greyed, and said, where there is none - each line saying what it does. A choice, not a question to be
   // backed out of: B is no answer (from the earlier saves' list, it is back to this).

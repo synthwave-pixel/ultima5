@@ -11,7 +11,7 @@
 import type { Game } from './game.ts';
 import { drawVitals, Win } from './frame.ts';
 import { Colour } from '../ui/colours.ts';
-import { hasAmmo, isShield, placesFor, THROWN, THROWN_KEPT, wears } from './zstats.ts';
+import { hasAmmo, isShield, packedFor, placesFor, THROWN, THROWN_KEPT, wears } from './zstats.ts';
 import { keepsLastThrow } from './settings.ts';
 import { handsOf, planSwitch, type SwitchPlan } from './switchWeapon.ts';
 import { ammoHeld } from './ammo.ts';
@@ -77,7 +77,8 @@ export function cardLines(g: Game, m: number, item: number): { top: string[]; fo
   if (item === 0x1b || item === 0x1d)
     return { top: [name.padStart((W + name.length) >> 1)], foot: [item === 0x1b ? 'For bows' : 'For crossbows'] };
   const on = wears(g, m, item);
-  const out = on ? [] : placesFor(g, m, item).filter((k) => e[k] !== 0xff);
+  const packed = on ? [] : packedFor(g, m, item);
+  const out = packed ?? placesFor(g, m, item).filter((k) => e[k] !== 0xff);
   const gone = out.map((k) => e[k]);
   const sum = (f: (i: number) => number): number => gone.reduce((n, i) => n + f(i), 0);
   const was = (v: number): number | null => (on ? null : v);
@@ -99,11 +100,7 @@ export function cardLines(g: Game, m: number, item: number): { top: string[]; fo
   // What the game would refuse (zstats.ts canReady): armour on or off in a fight, more than the member can carry.
   const inFight = s.mapId > 0x7f && s.battleWon === 0;
   if (inFight && ((item >= 9 && item <= 0xf) || out.some((k) => k <= 1))) foot.push('Not in a fight');
-  if (!on) {
-    let carried = weight[item];
-    for (let k = 0; k < 6; k++) if (e[k] !== 0xff && !out.includes(k)) carried += weight[e[k]];
-    if (carried > s.members[m].str) foot.push('Too heavy');
-  }
+  if (!packed) foot.push('Too heavy');
   if (item === 0x1a || item === 0x24) foot.push(hasAmmo(g, item) ? `Arrows ${ammoHeld(g, 0x1b)}` : 'No arrows');
   if (item === 0x1c) foot.push(hasAmmo(g, item) ? `Quarrels ${ammoHeld(g, 0x1d)}` : 'No quarrels');
   if (THROWN.includes(item)) {

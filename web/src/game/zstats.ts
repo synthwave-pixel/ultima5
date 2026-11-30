@@ -396,6 +396,13 @@ function refuse(g: Game, address: number): void {
   g.say(0x97d8); // "\n\nItem: "
 }
 
+/** What Ready did besides, said as a refusal is (the port's): what was packed to make room. */
+function noted(g: Game, text: string): void {
+  g.say(0x97d4); // "\n\n"
+  g.print(text);
+  g.say(0x97d8); // "\n\nItem: "
+}
+
 /** ZSTATS_0c0a: which hand is free: 2 both, 0 the right (first), 1 the left, 0xff neither. */
 function freeHand(g: Game, m: number): number {
   const e = g.s.members[m].equips;
@@ -552,16 +559,43 @@ export function wornWhere(g: Game, m: number, item: number): number[] {
 }
 
 /**
+ * The places to be emptied to ready `item` from the pack (the port's): those it would go to (placesFor), and - where
+ * what is left would still be more than the member can carry - the other hand's too, its weapon or shield. Never the
+ * armour, the helm, the amulet or the ring, which the player takes off himself. Null where even that is too heavy.
+ */
+export function packedFor(g: Game, m: number, item: number): number[] | null {
+  const e = g.s.members[m].equips;
+  const weight = g.data.bytes(0x1aae, 0x30);
+  const out = placesFor(g, m, item).filter((k) => e[k] !== 0xff);
+  const carried = (): number => {
+    let n = weight[item];
+    for (let k = 0; k < 6; k++) if (e[k] !== 0xff && !out.includes(k)) n += weight[e[k]];
+    return n;
+  };
+  const str = g.s.members[m].str;
+  for (const k of [2, 3]) {
+    if (carried() <= str) break;
+    if (e[k] !== 0xff && !out.includes(k)) out.push(k);
+  }
+  return carried() <= str ? out.sort((a, b) => a - b) : null;
+}
+
+/**
  * Ready an armament out of the pack, putting back whatever is in its way first (the port's; the original
  * refused - "Both hands must be free" - until the player had taken each piece off himself, which on a
  * controller is a walk through the list for every one of them). Nothing is moved where the game itself says
  * no: armour in a fight, a weapon without its ammunition (Classic), more than the member can carry. False, and nothing
  * changed, in that case; `tell` prints the refusal as a list's row would, or as a shop's line does.
  */
-export async function readyFromPack(g: Game, m: number, item: number, tell: (at: number) => void): Promise<boolean> {
+export async function readyFromPack(
+  g: Game,
+  m: number,
+  item: number,
+  tell: (at: number) => void,
+  note: (text: string) => void = (text) => g.print(`\n${text}\n`),
+): Promise<boolean> {
   const s = g.s;
-  const member = s.members[m];
-  const e = member.equips;
+  const e = s.members[m].equips;
   if (s.equipment[item] === 0 || wears(g, m, item)) return false;
   const inFight = s.mapId > 0x7f && s.battleWon === 0;
   if (item >= 9 && item <= 0xf && inFight) {
@@ -572,26 +606,30 @@ export async function readyFromPack(g: Game, m: number, item: number, tell: (at:
     tell(0x981c); // "Thou hast no ammunition for that weapon!"
     return false;
   }
-  const out = placesFor(g, m, item).filter((k) => e[k] !== 0xff);
+  const packed = packedFor(g, m, item);
   // What is worn cannot be taken off in a fight either, so it is not put back to make room in one.
-  if (inFight && out.some((k) => k <= 1)) {
+  if (inFight && (packed ?? placesFor(g, m, item).filter((k) => e[k] !== 0xff)).some((k) => k <= 1)) {
     tell(0x97e2); // "Thou canst not change armour in heated battle!"
     return false;
   }
-  const weight = g.data.bytes(0x1aae, 0x30);
-  let carried = weight[item];
-  for (let k = 0; k < 6; k++) if (e[k] !== 0xff && !out.includes(k)) carried += weight[e[k]];
-  if (carried > member.str) {
+  if (!packed) {
     tell(0x9942); // "Thou art not strong enough!"
     return false;
   }
-  for (const k of out) {
+  const names = g.data.table(0x17f6, 0x30);
+  const gone: number[] = [];
+  for (const k of packed) {
     const old = e[k];
+    gone.push(old);
     unequip(g, m, old);
     if (s.equipment[old] < 99) s.equipment[old]++;
   }
   await equip(g, m, item);
-  return wears(g, m, item);
+  const done = wears(g, m, item);
+  // What was put back for it, in the log: "Glass Sword equipped. Long Sword unequipped. Large Shield unequipped."
+  const name = (i: number): string => (names[i] ?? '').trim();
+  if (done && gone.length) note([`${name(item)} equipped.`, ...gone.map((i) => `${name(i)} unequipped.`)].join(' '));
+  return done;
 }
 
 // --- Switch: the best arms at hand -------------------------------------------------------------------
@@ -633,21 +671,16 @@ export const unloadedRefused = (g: Game, item: number): boolean => !eased(g.opti
 /**
  * Whether the game would let this member ready an armament from the pack now, or put away one they have on (as
  * readyFromPack and equip decide): not arrows or quarrels, nor a bow without them under the Classic rules, nor armour
- * on or off in a fight, nor more than the member can carry once what is in its way is packed.
+ * on or off in a fight, nor more than the member can carry once what is in its way is packed (packedFor).
  */
 export function canReady(g: Game, m: number, item: number): boolean {
   const s = g.s;
-  const e = s.members[m].equips;
   const inFight = s.mapId > 0x7f && s.battleWon === 0;
   if (item >= 9 && item <= 0xf && inFight) return false;
   if (wears(g, m, item)) return true;
   if (item === 0x1b || item === 0x1d || unloadedRefused(g, item)) return false;
-  const out = placesFor(g, m, item).filter((k) => e[k] !== 0xff);
-  if (inFight && out.some((k) => k <= 1)) return false;
-  const weight = g.data.bytes(0x1aae, 0x30);
-  let carried = weight[item];
-  for (let k = 0; k < 6; k++) if (e[k] !== 0xff && !out.includes(k)) carried += weight[e[k]];
-  return carried <= s.members[m].str;
+  const packed = packedFor(g, m, item);
+  return !!packed && !(inFight && packed.some((k) => k <= 1));
 }
 
 /** An armament just bought, readied at once (the port's): what is in its way goes back to the pack first. */
@@ -755,7 +788,14 @@ export async function pickItem(g: Game, first: number, m: number, mode: number):
         }
         // Ready: what is worn comes off; what is packed goes on, over whatever is in its way, which is packed for it.
         if (wears(g, m, picked)) done = await equip(g, m, picked);
-        else await readyFromPack(g, m, picked, (at) => refuse(g, at));
+        else
+          await readyFromPack(
+            g,
+            m,
+            picked,
+            (at) => refuse(g, at),
+            (text) => noted(g, text),
+          );
         break;
       }
       case K.Escape:
@@ -899,7 +939,14 @@ async function pickFromMenu(g: Game, m: number, mode: number): Promise<number> {
       // on over whatever is in its way, which is packed for it (as the letters' list has it).
       let done = false;
       if (wears(g, m, picked)) done = await equip(g, m, picked);
-      else await readyFromPack(g, m, picked, (a) => refuse(g, a));
+      else
+        await readyFromPack(
+          g,
+          m,
+          picked,
+          (a) => refuse(g, a),
+          (text) => noted(g, text),
+        );
       drawVitals(g);
       if (done) break;
       picked = -1;

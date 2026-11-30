@@ -73,7 +73,7 @@ describe('death', () => {
       s.members[m].status = Status.Dead;
       s.members[m].hp = 0;
     }
-    p.keys.push(K.Enter, K.Space); // Lord British's aid (no game saved), then on past his words
+    p.keys.push(K.Enter, K.Enter, K.Space); // the party perished, read; Lord British's aid (no game saved); on past his words
     await death(g);
     expect(p.log).toContain('FORTIS FORTUNA');
     expect(s.mapId).toBe(0x11);

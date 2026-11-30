@@ -117,6 +117,15 @@ export async function menuKey(g: GameCore, keep: number[] = [], idle?: () => voi
   }
 }
 
+/**
+ * A moment that matters held until it is read (the port's): "Press A" (or "Press Enter") in the log, and nothing goes on
+ * until A or Enter - the Sceptre reclaimed, the party fallen, a whirlpool's plunge (#90).
+ */
+export async function keyToGoOn(g: Game): Promise<void> {
+  g.print(g.options.input === 'controller' ? 'Press A\n' : 'Press Enter\n');
+  while ((await getChar(g)) !== K.Enter);
+}
+
 /** menuKey's word that the Pause menu has been up over the menu, which is to be drawn again. */
 export const PAUSED = 0x1ff;
 

@@ -27,6 +27,7 @@ import { kindOf } from './ultima5DungeonMap.ts';
 import { signAhead, signIndex } from './targets.ts';
 import { inTheDark, revealCells } from './fog.ts';
 import { Game } from './game.ts';
+import { eased } from './settings.ts';
 import { getChar, getCharYN, getCommandKey, queueKeys, upOrDown, whoActs } from './input.ts';
 import { K, TURN_LEFT, TURN_RIGHT } from './io.ts';
 import { musicForMap } from './music.ts';
@@ -874,27 +875,42 @@ function leaveFight(g: Game): void {
   }
 }
 
-/** DNGLOOK_0844: a room won is marked cleared (unless it is one that fills again). */
-function markCleared(g: Game, room: number): void {
+/**
+ * DNGLOOK_0844: a room won is marked cleared (unless it is one that fills again). 1988's flag is the room's number in
+ * its dungeon, so its copies on other floors were cleared with it (#89); the port also marks the floor it was won on
+ * (Game.roomsCleared), which the Story and Modern rules go by. Both are kept, whatever the rules, so a change of rules
+ * finds each as it should be.
+ */
+export function markCleared(g: Game, room: number): void {
   const s = g.s;
   const again = g.data.bytes(0x383a, 6);
   const n = g.data.bytes(0x3840, 1)[0];
   for (let i = 0; i < n; i++) if (again[i] === (s.mapId & 0xf) * 0x10 + room) return;
+  g.roomsCleared.add(roomKey(s.mapId, s.level, room));
   let d = s.mapId - 0x21;
   if (d >= 1) d--;
   const bit = room + d * 0x10;
   s.d58e0[bit >> 3] |= 1 << (bit & 7);
 }
 
-/** DNGLOOK_093a: rooms cleared before lose their foes (their doors become plain heavy doors). */
-function clearedRooms(g: Game): void {
+/** A room won on its floor, as Game.roomsCleared keeps it. */
+const roomKey = (mapId: number, level: number, room: number): string => `${mapId}:${level}:${room}`;
+
+/**
+ * DNGLOOK_093a: rooms cleared before lose their foes (their doors become plain heavy doors): under the Story and Modern
+ * rules those won on that floor, under the Classic every copy of a room won anywhere in the dungeon.
+ */
+export function clearedRooms(g: Game): void {
   const s = g.s;
+  const own = eased(g.options);
   let d = s.mapId - 0x21;
   if (d >= 1) d--;
   for (let i = 0; i < 0x200; i++) {
     if ((s.dungeon[i] & 0xf0) !== 0xf0) continue;
-    const bit = d * 0x10 + (s.dungeon[i] & 0xf);
-    if (s.d58e0[bit >> 3] & (1 << (bit & 7))) s.dungeon[i] &= 0xaf;
+    const room = s.dungeon[i] & 0xf;
+    const bit = d * 0x10 + room;
+    const won = own ? g.roomsCleared.has(roomKey(s.mapId, i >> 6, room)) : (s.d58e0[bit >> 3] & (1 << (bit & 7))) !== 0;
+    if (won) s.dungeon[i] &= 0xaf;
   }
 }
 

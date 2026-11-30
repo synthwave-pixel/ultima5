@@ -251,7 +251,7 @@ describe('All is lost', () => {
     const seen: { title: string; labels: string[]; enabled: boolean[]; at: number }[] = [];
     // B (no answer); down to the earlier saves, into their list, B back out; in again, down past the first to the
     // second, chosen.
-    const script = [Pad.B, K.Down, Pad.A, Pad.B, Pad.A, K.Down, Pad.A];
+    const script = [Pad.A, Pad.B, K.Down, Pad.A, Pad.B, Pad.A, K.Down, Pad.A]; // the first A: the party perished, read
     p.next = () => {
       const m = g.menuShown;
       if (m) seen.push({ title: m.title, labels: m.labels, enabled: m.enabled, at: m.at });
@@ -277,6 +277,23 @@ describe('All is lost', () => {
     expect(g.s.members[0].hp).toBeGreaterThan(0);
   });
 
+  it('first says the party has perished, and holds there until A, the keys before it passed over (#90)', async () => {
+    const { g, p, death } = await wiped('controller', [10, 20]);
+    const keys = [Pad.B, K.Down, Pad.A, Pad.A];
+    let menuBeforeA = false;
+    let held = 0;
+    p.next = () => {
+      if (keys.length > 1 && g.menuShown?.title === 'All is lost') menuBeforeA = true;
+      if (keys.length > 1) held++;
+      return keys.shift() ?? Pad.A;
+    };
+    await expect(death(g)).rejects.toBeInstanceOf(Relocate);
+    expect(menuBeforeA).toBe(false);
+    expect(held).toBe(3);
+    expect(p.log.replace(/\s+/g, ' ')).toMatch(/The party has perished! Press A/);
+    expect(g.s.gold).toBe(20);
+  });
+
   it('takes the last save up again with A at once, as before', async () => {
     const { g, p, death } = await wiped('controller', [10, 20]);
     p.next = () => Pad.A;
@@ -287,7 +304,7 @@ describe('All is lost', () => {
   it('on the keyboard, is the same menu: Escape no answer, Enter on Lord British his aid', async () => {
     const { g, p, death } = await wiped('letters', [10, 20]);
     const seen: string[][] = [];
-    const script = [K.Escape, K.Down, K.Down, K.Enter];
+    const script = [K.Enter, K.Escape, K.Down, K.Down, K.Enter]; // the first Enter: the party perished, read
     p.next = () => {
       if (g.menuShown?.title === 'All is lost') seen.push(g.menuShown.labels);
       return script.shift() ?? K.Enter;

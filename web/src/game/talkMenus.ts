@@ -11,7 +11,7 @@ import type { Keyword } from './talk.ts';
 import { sayable, talksBackwards } from './words.ts';
 import { townsfolkSaying } from './ultima5Lexicon.ts';
 import { KEYWORD_LABELS } from './keywordLabels.ts';
-import { OPEN_ANSWERS } from './openAnswers.ts';
+import { EITHER_ANSWERS, OPEN_ANSWERS } from './openAnswers.ts';
 import { talkMenu } from './speech.ts';
 import { merchantSpeaking } from './merchantSpeech.ts';
 import { type Item, type TalkRows, choose, chooseTwoColumns } from './menu.ts';
@@ -131,10 +131,14 @@ export async function answerMenu(
     for (const l of lines) l.dim = riddle.tried.has(l.word);
   } else {
     // A question that listens for nothing and does not read as yes or no: the answers written for it (openAnswers.ts).
-    const written = expected.length === 0 ? OPEN_ANSWERS[g.talk.labels + g.talk.label.toString(16)] : undefined;
-    if (written) for (const label of written) lines.push({ label, word: label.toUpperCase() });
+    const key = g.talk.labels + g.talk.label.toString(16);
+    const written = expected.length === 0 ? OPEN_ANSWERS[key] : undefined;
+    // An either-or question, written for: its answers alone, in place of Yes, No and its words (EITHER_ANSWERS).
+    const either = EITHER_ANSWERS[key];
+    if (either) for (const label of either) lines.push({ label, word: label.toUpperCase() });
+    else if (written) for (const label of written) lines.push({ label, word: label.toUpperCase() });
     else if (!open) lines.push({ label: 'Yes', word: 'YES' }, { label: 'No', word: 'NO' });
-    for (const stub of expected) {
+    for (const stub of either ? [] : expected) {
       // A letter alone is a way of saying yes (Malik's "o.k.?" listening for O), which Yes says: not a word to offer -
       // it would be any word that begins with it.
       if (yesNo(stub) || stub.trim().length < 2) continue;

@@ -11,6 +11,7 @@
  * an item, and labelled questions and their answers.
  */
 
+import { POTION_LONG, scrollEffect } from './magic.ts';
 import { drawVitals, updateFrame } from './frame.ts';
 import { Game } from './game.ts';
 import { heardOfThings, noteConversation } from './journal.ts';
@@ -1144,31 +1145,41 @@ async function greet(k: Talk): Promise<number> {
   return 0;
 }
 
-/** TALK_1180: where a Shadowlord of Falsehood haunts, something goes missing while the party talks. */
-async function pickpocket(g: Game): Promise<void> {
+/**
+ * TALK_1180: where a Shadowlord of Falsehood haunts, something goes missing while the party talks - no thief seen,
+ * only the loss. The port's: the log says what went (#90), where 1988 left the player to find it out.
+ */
+export async function pickpocket(g: Game): Promise<void> {
   const s = g.s;
   if (s.townAir !== 0) return;
   g.say(0x94dc); // "\nSomething was stolen!\n"
   if (!g.soundOff) await g.sound.sweep(800, 2000, 1, 0x32);
+  g.print(`Missing: ${steal(g)}.\n`);
+  drawVitals(g);
+}
+
+/** What the pickpocket takes, as 1988 chose it: a key, gem or torch, else an armament, a potion, a scroll, gold. */
+function steal(g: Game): string {
+  const s = g.s;
   if ((s.keys | s.gems | s.torches) !== 0) {
     for (;;) {
       switch (g.random(0, 2)) {
         case 0:
           if (s.keys !== 0) {
             s.keys--;
-            return;
+            return 'a key';
           }
           break;
         case 1:
           if (s.gems !== 0) {
             s.gems--;
-            return;
+            return 'a gem';
           }
           break;
         case 2:
           if (s.torches !== 0) {
             s.torches--;
-            return;
+            return 'a torch';
           }
           break;
       }
@@ -1179,23 +1190,27 @@ async function pickpocket(g: Game): Promise<void> {
       if (isAmmo(i))
         spendOne(g, i); // from above the save's 99 first (ammo.ts)
       else s.equipment[i]--;
-      return;
+      if (i === 0x1b) return 'an arrow';
+      if (i === 0x1d) return 'a quarrel';
+      const name = (g.data.table(0x17f6, 0x30)[i] ?? '').trim();
+      return `${/^[AEIOU]/i.test(name) ? 'an' : 'a'} ${name}`;
     }
   }
   for (let i = 7; i >= 0; i--) {
     if (s.potions[i] !== 0) {
       s.potions[i]--;
-      return;
+      return `a potion (${POTION_LONG[i]})`;
     }
   }
   for (let i = 7; i >= 0; i--) {
     if (s.scrolls[i] !== 0) {
       s.scrolls[i]--;
-      return;
+      return `a scroll (${scrollEffect(g, i)})`;
     }
   }
+  const was = s.gold;
   s.gold = dec(s.gold, g.random(1, 0xf));
-  drawVitals(g);
+  return `${was - s.gold} gold`;
 }
 
 /**
