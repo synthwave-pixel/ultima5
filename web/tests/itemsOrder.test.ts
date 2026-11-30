@@ -96,6 +96,44 @@ describe('the Items list order (discussion #91)', () => {
     expect(enabled).toEqual([false, true, false]);
   });
 
+  /** What Use lists in a fight for a party with the Amulet, the Crown, the Black Badge and a Heal potion. */
+  async function inAFight(rules: Rules, input: 'controller' | 'letters'): Promise<string[]> {
+    const { g, p } = newGame();
+    g.options.rules = rules;
+    g.options.input = input;
+    const s = g.s;
+    s.mapId = 0x80; // a fight
+    s.scrolls.fill(0);
+    s.potions.fill(0);
+    s.potions[1] = 1;
+    s.pocketWatch = 0;
+    s.amulet = 1;
+    s.crown = 1;
+    s.blackBadge = 1;
+    let labels: string[] | null = null;
+    let calls = 0;
+    p.next = () => {
+      if (++calls > 50) throw new Error(`looping: ${p.log.slice(-160)}`);
+      const m = g.menuShown;
+      if (m?.title === 'Items' && !labels) labels = [...m.labels];
+      return input === 'controller' ? Pad.B : 0x1b;
+    };
+    await useCommand(g);
+    return labels ?? [];
+  }
+
+  for (const input of ['controller', 'letters'] as const) {
+    it(`leaves the Amulet and the Black Badge out of a fight's list, keeping the Crown (${input})`, async () => {
+      const labels = await inAFight('modern', input);
+      expect(labels.some((l) => /crown/i.test(l))).toBe(true);
+      expect(labels.some((l) => /amulet|badge/i.test(l))).toBe(false);
+    });
+    it(`lists them in a fight under Classic (${input})`, async () => {
+      const labels = await inAFight('classic', input);
+      expect(labels.filter((l) => /amulet|crown|badge/i.test(l))).toHaveLength(3);
+    });
+  }
+
   it('lists every item once, in the Story and Modern order', () => {
     const { g } = newGame();
     g.options.rules = 'modern';

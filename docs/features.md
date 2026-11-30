@@ -900,8 +900,9 @@ other hurt in the game kills as it always did.
   (the regalia, the Black Badge, the plans, the box, the shards and the
   moonstones), then potions and scrolls, which can run long. On a
   controller, what would do nothing where the party stands is greyed below
-  the rest, in a fight as anywhere. Classic keeps 1988's order, scrolls
-  first, the greyed where they fall.
+  the rest, in a fight as anywhere. In a fight the Amulet and the Black
+  Badge, which do nothing there, are left out. Classic keeps 1988's order,
+  scrolls first, the greyed where they fall.
 - **Ready makes room.** Readying an armament puts back what is in its
   way, and - where the member could still not carry it - the other hand's
   weapon or shield too, never the armour or helm. The log says what moved:

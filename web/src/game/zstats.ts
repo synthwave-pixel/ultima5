@@ -279,6 +279,17 @@ export function itemCounts(g: Game): Uint8Array {
   return c;
 }
 
+/**
+ * The items Use lists: all the party holds, but in a fight under the Story and Modern rules not the Amulet nor the
+ * Black Badge (discussion #91), which do nothing there - the Amulet is for the Underworld's dark, the Badge for
+ * Blackthorn's gate - and only crowd a busy list. Ztats shows them all.
+ */
+export function useCounts(g: Game): Uint8Array {
+  const c = itemCounts(g);
+  if (eased(g.options) && g.s.mapId > 0x7f) c[0x12] = c[0x24] = 0;
+  return c;
+}
+
 /** ZSTATS_06e8: a scrolling list; returns the key that left it. */
 async function listPage(
   g: Game,
@@ -741,7 +752,7 @@ export async function readyPurchase(g: Game, m: number, item: number): Promise<b
 export async function pickItem(g: Game, first: number, m: number, mode: number): Promise<number> {
   const t = g.text;
   if (g.options.input === 'controller') return pickFromMenu(g, m, mode);
-  const counts = mode === 0x52 ? armCounts(g) : itemCounts(g);
+  const counts = mode === 0x52 ? armCounts(g) : useCounts(g);
   const n = mode === 0x52 ? 0x30 : 0x26;
   const ord = mode === 0x52 ? undefined : itemOrder(g);
   const armNames = shortArmNames(g);
@@ -918,7 +929,7 @@ async function pickFromMenu(g: Game, m: number, mode: number): Promise<number> {
   const { playRows, playWidth } = await import('./offers.ts');
   const width = playWidth(g, false);
   // The counts as the lists show them, each pass afresh: readying one moves them (the ammunition's whole: ammo.ts).
-  const countsNow = (): ArrayLike<number> => (mode === 0x52 ? armCounts(g) : itemCounts(g));
+  const countsNow = (): ArrayLike<number> => (mode === 0x52 ? armCounts(g) : useCounts(g));
   let counts = countsNow();
   const n = mode === 0x52 ? 0x30 : 0x26;
   const ord = mode === 0x52 ? undefined : itemOrder(g);
