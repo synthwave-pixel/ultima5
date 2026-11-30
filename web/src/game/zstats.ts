@@ -955,6 +955,9 @@ async function pickFromMenu(g: Game, m: number, mode: number): Promise<number> {
       // Ready in the Standard look: what cannot be readied now greyed, below the rest, the bar still resting on it
       // for its card to say why; the bar kept on the armament it was on, wherever the list moved it.
       if (card) held = [...held.filter((i) => canReady(g, m, i)), ...held.filter((i) => !canReady(g, m, i))];
+      // Use with the Story and Modern rules: what would do nothing here greyed below the rest (discussion #91), as
+      // Ready's is, wherever the party is; Classic keeps 1988's order, the greyed where they fall.
+      else if (mode !== 0x52 && ord) held = [...held.filter((i) => usableHere(g, i)), ...held.filter((i) => !usableHere(g, i))];
       at = held.includes(onItem) ? held.indexOf(onItem) : Math.min(at, held.length - 1);
       // Used, an item that would do nothing here is greyed (targets.ts): a scroll or a skull key is not spent for it.
       const items = held.map((i) => ({

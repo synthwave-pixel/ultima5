@@ -17,7 +17,8 @@ async function useList(rules: Rules, input: 'controller' | 'letters'): Promise<s
   s.scrolls[0] = 1; // Great light
   s.potions[1] = 1; // Heal
   s.carpets = 1;
-  s.sextants = 1;
+  s.blackBadge = 1; // (not the sextant: greyed by day, it would go below)
+  s.members[1].hp = 1; // the Heal potion usable
   s.pocketWatch = 1;
   s.crown = 1;
   let labels: string[] = [];
@@ -32,34 +33,68 @@ async function useList(rules: Rules, input: 'controller' | 'letters'): Promise<s
   return labels;
 }
 
-const kinds = (labels: string[]): string[] =>
-  labels.map((l) =>
-    /scroll|light/i.test(l)
-      ? 'scroll'
-      : /potion|heal/i.test(l)
-        ? 'potion'
-        : /carpet|crpt/i.test(l)
-          ? 'carpet'
-          : /sextant/i.test(l)
-            ? 'sextant'
-            : /watch/i.test(l)
-              ? 'watch'
-              : /crown/i.test(l)
-                ? 'crown'
-                : l,
-  );
+const KINDS: [RegExp, string][] = [
+  [/scroll|light/i, 'scroll'],
+  [/potion|heal/i, 'potion'],
+  [/carpet|crpt/i, 'carpet'],
+  [/watch/i, 'watch'],
+  [/crown/i, 'crown'],
+  [/badge/i, 'badge'],
+  [/box/i, 'box'],
+];
+/** Each label as the kind of thing it is. */
+const kinds = (labels: string[]): string[] => labels.map((l) => KINDS.find(([re]) => re.test(l))?.[1] ?? l);
 
 describe('the Items list order (discussion #91)', () => {
   for (const input of ['controller', 'letters'] as const) {
     for (const rules of ['modern', 'story'] as const) {
       it(`puts the tools first, then the quest items, potions and scrolls, under ${rules} (${input})`, async () => {
-        expect(kinds(await useList(rules, input))).toEqual(['carpet', 'sextant', 'watch', 'crown', 'potion', 'scroll']);
+        expect(kinds(await useList(rules, input))).toEqual(['carpet', 'watch', 'crown', 'badge', 'potion', 'scroll']);
       });
     }
     it(`keeps 1988's order under the Classic rules (${input})`, async () => {
-      expect(kinds(await useList('classic', input))).toEqual(['scroll', 'potion', 'carpet', 'crown', 'sextant', 'watch']);
+      expect(kinds(await useList('classic', input))).toEqual(['scroll', 'potion', 'carpet', 'crown', 'watch', 'badge']);
     });
   }
+
+  /** Use on a controller, out of doors with Shamino hurt: a Summon daemon scroll (only in a fight), a Heal potion, the box. */
+  async function greyed(rules: Rules): Promise<{ labels: string[]; enabled: boolean[] }> {
+    const { g, p } = newGame();
+    g.options.rules = rules;
+    g.options.input = 'controller';
+    const s = g.s;
+    s.mapId = 0;
+    s.scrolls.fill(0);
+    s.potions.fill(0);
+    s.scrolls[5] = 1; // Summon daemon: greyed out of a fight
+    s.potions[1] = 1; // Heal
+    s.sandalwoodBox = 1; // greyed everywhere
+    s.pocketWatch = 0;
+    s.members[1].hp = 1;
+    let shown: { labels: string[]; enabled: boolean[] } | null = null;
+    let calls = 0;
+    p.next = () => {
+      if (++calls > 50) throw new Error(`looping: ${p.log.slice(-160)}`);
+      const m = g.menuShown;
+      if (m?.title === 'Items' && !shown) shown = { labels: [...m.labels], enabled: [...m.enabled] };
+      return Pad.B;
+    };
+    await useCommand(g);
+    if (!shown) throw new Error('no Items menu');
+    return shown;
+  }
+
+  it('puts what cannot be used here below the rest, each part in its order, under Modern', async () => {
+    const { labels, enabled } = await greyed('modern');
+    expect(kinds(labels)).toEqual(['potion', 'box', 'scroll']);
+    expect(enabled).toEqual([true, false, false]);
+  });
+
+  it("leaves 1988's order with the greyed where they fall under Classic", async () => {
+    const { labels, enabled } = await greyed('classic');
+    expect(kinds(labels)).toEqual(['scroll', 'potion', 'box']);
+    expect(enabled).toEqual([false, true, false]);
+  });
 
   it('lists every item once, in the Story and Modern order', () => {
     const { g } = newGame();
