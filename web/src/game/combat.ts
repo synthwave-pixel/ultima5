@@ -3408,6 +3408,21 @@ export function takePrize(g: Game, foe: number): void {
   setActor(g, foe, 0, 0, 0, 0, 0, 0);
 }
 
+/**
+ * A Shadowlord fought takes back the Sceptre the party holds (ULTIMA_6150's), which lies again in Stonegate the next
+ * time the party goes in (town.ts enterTown). The port holds the game on it until A or Enter, where 1988 went straight
+ * on into the fight and the line was easily missed (#90).
+ */
+export async function reclaimSceptre(g: Game): Promise<void> {
+  const s = g.s;
+  if (s.sceptre === 0) return;
+  g.say(0xa406); // "The Sceptre is reclaimed!\n"
+  if (!g.soundOff) void g.sound.pulse(0xfd2, 1, 65000, 1, 1);
+  s.sceptre = 0;
+  g.print(g.options.input === 'controller' ? 'Press A\n' : 'Press Enter\n');
+  while ((await getChar(g)) !== K.Enter);
+}
+
 /** ULTIMA_6150_Combat: a fight with actor `foe` on an arena chosen by the ground and the foe. */
 export async function attackCombat(g: Game, foe: number): Promise<void> {
   const s = g.s;
@@ -3425,11 +3440,7 @@ export async function attackCombat(g: Game, foe: number): Promise<void> {
   let arena: number;
   if (kind === 0xfc) {
     arena = 10;
-    if (s.sceptre !== 0) {
-      g.say(0xa406); // "The Sceptre is reclaimed!\n"
-      if (!g.soundOff) void g.sound.pulse(0xfd2, 1, 65000, 1, 1);
-      s.sceptre = 0;
-    }
+    await reclaimSceptre(g);
   } else {
     if ((kind & 0xf0) === 0x80) water = true;
     if ((s.partyTile & 0xf8) === 0x20) arena = kind === 0x2c ? 0xe : water ? 0xb : 0xd;

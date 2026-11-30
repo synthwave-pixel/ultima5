@@ -286,6 +286,28 @@ describe("the journal's clues, by topic", () => {
     expect(label('Resistance')).toBe('Resistance 1');
   });
 
+  it('counts a mantra or Word of Power known as done under its topic, whoever else would have told it (#86)', async () => {
+    const { journalTop } = await import('../src/game/journal.ts');
+    const { g } = newGame();
+    const word = g.data.table(0x4502, 8)[0].trim(); // Deceit's Word of Power
+    g.notes.push({ who: 'Greyson', where: 'Britain', text: 'The Mantra of Compassion is MU!', date: '4-1-139' });
+    g.notes.push({ who: 'Greyson', where: 'Britain', text: 'Use it well, friend.', date: '4-1-139' });
+    g.notes.push({ who: 'Sage', where: 'Lycaeum', text: `The Word of Power of Deceit is ${word.toUpperCase()}.`, date: '4-2-139' });
+    const label = (name: string): string | undefined =>
+      journalTop(g)
+        .at(-1)!
+        .open!.lines.find((t) => t.label.startsWith(name))
+        ?.label.replace(/\s+/g, ' ');
+    expect(label('Mantras')).toBe('Mantras 2');
+    expect(label('Words of Power')).toBe('Words of Power 1');
+    // Known - heard from anyone, or read - though the shrine's quest is not done, nor the dungeon unsealed.
+    g.words.add('MU');
+    g.words.add(word);
+    expect(g.s.questDone & 2).toBe(0);
+    expect(label('Mantras')).toBe('Mantras 1/2');
+    expect(label('Words of Power')).toBe('Words of Power 0/1');
+  });
+
   it('says nothing yet, before anything is heard', async () => {
     const { journalTop } = await import('../src/game/journal.ts');
     const { g } = newGame();

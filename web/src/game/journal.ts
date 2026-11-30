@@ -771,26 +771,30 @@ function topicsOf(g: Game, notes: Note[]): string[][] {
  * Whether a clue is about things all done, and so greyed: it names something the quest has finished with - a virtue or
  * its mantra, its shrine's quest complete; a dungeon (spoken of with its Word) or its Word, unsealed; a Shadowlord or
  * its shard's principle, the Shadowlord slain; a shard, held; the Crown, Sceptre or Amulet, held - and nothing that is
- * not. A clue that names none of these (the Shadowlords at large, a password) is never greyed.
+ * not. A clue that names none of these (the Shadowlords at large, a password) is never greyed. `known`: under the
+ * Mantras and Words of Power topics, a mantra or Word the party knows is done with too, its quest or seal aside - what
+ * those clues tell is the word, and it is had, however many more townsfolk would have told it (#86).
  */
-function clueDone(g: Game, text: string): boolean {
+function clueDone(g: Game, text: string, known = false): boolean {
   const s = g.s;
   const word = (w: string, caseSensitive = false): boolean =>
     new RegExp(`\\b${w.trim().replace(/[^\w' ]/g, '')}\\b`, caseSensitive ? '' : 'i').test(text);
   const targets: boolean[] = [];
   const virtues = g.data.table(0x1f4e, 8);
   const mantras = g.data.table(0x1f5e, 8);
-  for (let v = 0; v < 8; v++) if (word(virtues[v]) || word(mantras[v].toUpperCase(), true)) targets.push(questState(g, v) === 'done');
+  const mantraDone = (v: number): boolean => questState(g, v) === 'done' || (known && g.words.knows(mantras[v].trim()));
+  for (let v = 0; v < 8; v++) if (word(virtues[v]) || word(mantras[v].toUpperCase(), true)) targets.push(mantraDone(v));
   const dungeonTalk = /dungeon|word/i.test(text);
   const words = g.data.table(0x4502, 8);
+  const wordDone = (d: number): boolean => s.d58d0[d] !== 0 || (known && g.words.knows(words[d].trim()));
   for (let d = 0; d < 8; d++) {
     const name = named(g.data.locations[0x20 + d]?.name ?? '');
-    if (word(words[d].toUpperCase(), true) || (dungeonTalk && name && word(name, true))) targets.push(s.d58d0[d] !== 0);
+    if (word(words[d].toUpperCase(), true) || (dungeonTalk && name && word(name, true))) targets.push(wordDone(d));
   }
   // A secret told backwards (Goeth's), as its own.
   const told = secretsIn(g, text);
-  for (const v of told.mantras) targets.push(questState(g, v) === 'done');
-  for (const d of told.words) targets.push(s.d58d0[d] !== 0);
+  for (const v of told.mantras) targets.push(mantraDone(v));
+  for (const d of told.words) targets.push(wordDone(d));
   const lords = g.data.table(0x444a, 3);
   const principles = ['Falsehood', 'Hatred', 'Cowardice'];
   for (let i = 0; i < 3; i++) {
@@ -817,7 +821,7 @@ function clueLines(g: Game): JournalLine[] {
   const out: JournalLine[] = [];
   for (const name of TOPICS.map((t) => t.name)) {
     const mine = notes
-      .map((n, i) => ({ n, i, done: clueDone(g, n.text) }))
+      .map((n, i) => ({ n, i, done: clueDone(g, n.text, name === 'Mantras' || name === 'Words of Power') }))
       .filter(({ i }) => topics[i].includes(name))
       .reverse();
     if (!mine.length) continue;

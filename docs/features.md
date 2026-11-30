@@ -675,7 +675,9 @@ or with whatever it listens for that has been heard. A question that
 listens for nothing in particular and is no yes-or-no - Camile's "how
 art thou doing on this fine day?" - offers a few answers written for it
 instead ("Well", "Poorly"), the townsman going on as they did to
-anything typed. One question is a
+anything typed. An either-or question - Stillwelt's "leave on thy own or
+must I throw thee off the battlements?" - offers its two answers in place
+of Yes, No and each word it listens for. One question is a
 riddle - Lord Kenneth, teaching the harpsichord, asks for the next notes
 of a tune that 1988 printed in the Book of Lore - and is answered from its
 answer's own letters in four orders, a wrong one greying once tried. It is
@@ -892,6 +894,10 @@ the Crown stop a creature's magic; the sleep potion, the Glass Sword and
 the regalia work as they should; and the random numbers are random. Every
 other hurt in the game kills as it always did.
 
+- **Ready makes room.** Readying an armament puts back what is in its
+  way, and - where the member could still not carry it - the other hand's
+  weapon or shield too, never the armour or helm. The log says what moved:
+  "Glass Sword equipped. Large Shield unequipped."
 - **Switch Weapon** (a fight's command menu; W on the keyboard): a member
   takes up the other of the melee and the ranged arms they last held - a
   sling, bow, crossbow, magic bow or flask of oil is ranged, every other
@@ -1258,6 +1264,13 @@ settled on the original Apple II disks - is told in
   own records. When the creatures are many, the farthest out of sight
   makes room for the next, and none wanders in while every one is in
   sight. A save from before is carried over.
+- **A dungeon room is won on its own floor.** A dungeon's room layouts are
+  used on more than one floor, and in 1988 one won anywhere stood empty on
+  every floor it was used on. With the Story and Modern rules each floor's
+  room is won apart; Classic clears them all at once, as 1988 did.
+- **The Sceptre reclaimed waits to be read.** A Shadowlord met with the
+  Sceptre held takes it back to Stonegate, and the game holds on the line
+  until A or Enter.
 - **Jeremy's keys are no longer a store of them.** Yew's chef says "Have
   five!" and gives five keys before he asks 50 gold for them, so in 1988
   one who could not pay kept them anyway, and could ask again and again, to

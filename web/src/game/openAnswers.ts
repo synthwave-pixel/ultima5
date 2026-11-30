@@ -33,3 +33,14 @@ export const OPEN_ANSWERS: Readonly<Record<string, readonly string[]>> = {
   // Gregory (Waveguide): "Were ye born that ugly, or didst ye lose a fight with a frying pan?"
   '1:8:92': ['Born so', 'The pan'],
 };
+
+/**
+ * What the Answer list offers at an either-or question whose words it would otherwise offer one by one, with Yes and
+ * No beside them, though several say the same: Stillwelt's "Art thou going to leave on thy own or must I throw thee
+ * off the battlements?" listens for THRO and N, OWN, LEAV and Y - five answers for his two replies (#87). Each answer
+ * here is said as typed, and begins with a word the question listens for (tests). Keyed as OPEN_ANSWERS is.
+ */
+export const EITHER_ANSWERS: Readonly<Record<string, readonly string[]>> = {
+  // Stillwelt (Lord British's castle), the guard on the roof.
+  '2:8:93': ['Leave on my own', 'Throw me off'],
+};

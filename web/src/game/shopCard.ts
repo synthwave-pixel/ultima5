@@ -15,7 +15,7 @@ import type { Game } from './game.ts';
 import { borderTitle, compactPanel, drawVitals, Win } from './frame.ts';
 import { Colour } from '../ui/colours.ts';
 import { attackOf, rangeOf } from './readyCard.ts';
-import { isShield, placesFor, THROWN } from './zstats.ts';
+import { isShield, packedFor, placesFor, THROWN } from './zstats.ts';
 import { ammoHeld } from './ammo.ts';
 import { shortArmNames } from './armNames.ts';
 
@@ -58,12 +58,7 @@ export function replaced(g: Game, m: number, item: number): number[] {
 /** Whether the buyer could not carry `item`, with what they keep on beside it (as zstats.ts canReady weighs it). */
 export function tooHeavy(g: Game, m: number, item: number): boolean {
   if (AMMO.includes(item)) return false;
-  const e = g.s.members[m].equips;
-  const weight = g.data.bytes(0x1aae, 0x30);
-  const out = placesFor(g, m, item).filter((k) => e[k] !== 0xff);
-  let carried = weight[item];
-  for (let k = 0; k < 6; k++) if (e[k] !== 0xff && !out.includes(k)) carried += weight[e[k]];
-  return carried > g.s.members[m].str;
+  return packedFor(g, m, item) === null;
 }
 
 /** How a ware stands for the buyer: 0 to be had, 1 not affordable, 2 not to be carried (the menu's order and greys). */

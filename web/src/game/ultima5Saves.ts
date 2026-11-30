@@ -59,6 +59,8 @@ export interface SaveData {
   path?: PathData;
   /** The vehicles and things left in each place (objectStores.ts; older saves kept them in the actor tables). */
   objects?: ObjectsData;
+  /** The dungeon rooms won, each on its floor (Game.roomsCleared; older saves have none: 1988's flags alone). */
+  rooms?: string[];
 }
 
 export function serialize(g: Game): SaveData {
@@ -80,6 +82,7 @@ export function serialize(g: Game): SaveData {
     ammo: g.ammoExtra,
     path: g.path.encode(),
     objects: encodeObjects(g),
+    rooms: [...g.roomsCleared],
   };
 }
 
@@ -140,6 +143,8 @@ export function restore(g: Game, stored: SaveData | StoredSave, fresh = false): 
     freshObjects(g);
     secretsHeardBefore(g);
   }
+  // The rooms won on each floor; a save from before them has none, and its rooms won fill again under the eased rules.
+  g.roomsCleared = new Set(Array.isArray(d.rooms) ? d.rooms.filter((r) => typeof r === 'string' && /^\d+:\d+:\d+$/.test(r)) : []);
   g.appearance = validAppearance(d.appearance);
   const made = typeof d.companions === 'object' && d.companions !== null ? Object.entries(d.companions) : [];
   g.companionLooks = new Map(made.map(([name, look]) => [name, validAppearance(look)]));
