@@ -55,7 +55,8 @@ describe('scrolls and potions', () => {
     } catch (e) {
       if (!(e instanceof Landed)) throw e;
     }
-    expect(labels.slice(0, 2)).toEqual(['Scroll: Protection', 'Potion: Heal x3']);
+    // (last, after the tools and the quest's things: discussion #91)
+    expect(labels.slice(-2)).toEqual(['Potion: Heal x3', 'Scroll: Protection']);
     // A thing simply had (its count the file's 0xff) is not "x255"; a number of things is counted.
     expect(labels).toContain('Shard of Falsehood');
     expect(labels).toContain('Skull keys x5');

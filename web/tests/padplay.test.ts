@@ -278,7 +278,7 @@ describe('a controller plays', () => {
         () => press(Pad.B), // B passes
       ),
       command('Use item'),
-      press(Pad.A),
+      pick('Items', /shard/i),
       (game) => (game.s.shadowlords[0] === 0xff || game.commandPrompt !== '' ? undefined : Pad.A),
     ]);
     await play(g);

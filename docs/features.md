@@ -894,6 +894,12 @@ the Crown stop a creature's magic; the sleep potion, the Glass Sword and
 the regalia work as they should; and the random numbers are random. Every
 other hurt in the game kills as it always did.
 
+- **Items in a useful order.** With the Story and Modern rules, Use's list
+  and Ztats' Items page lead with the things carried to be used - magic
+  carpet, spyglass, sextant, pocket watch, Skull Keys - then the quest's
+  (the regalia, the Black Badge, the plans, the box, the shards and the
+  moonstones), then potions and scrolls, which can run long. Classic keeps
+  1988's order, scrolls first.
 - **Ready makes room.** Readying an armament puts back what is in its
   way, and - where the member could still not carry it - the other hand's
   weapon or shield too, never the armour or helm. The log says what moved:
