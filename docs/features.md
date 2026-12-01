@@ -901,10 +901,10 @@ other hurt in the game kills as it always did.
   moonstones), then potions and scrolls, which can run long. On a
   controller, what would do nothing where the party stands is greyed below
   the rest, in a fight as anywhere. In a fight Use leaves out what can
-  never work there (the carpet, spyglass, sextant, moonstones, shards,
-  box, Amulet and Black Badge; Wind change, View and Resurrect scrolls;
-  Awaken and See all potions), keeps what might given the party's state,
-  and puts the pocket watch last. Ztats, and Use out of a fight, list
+  never work there (the carpet, spyglass, sextant, pocket watch,
+  moonstones, shards, box, Amulet and Black Badge; Wind change, View and
+  Resurrect scrolls; Awaken and See all potions) and keeps what might
+  given the party's state. Ztats, and Use out of a fight, list
   everything. Classic keeps 1988's order, scrolls first, the greyed where
   they fall, and lists everything in a fight.
 - **Ready makes room.** Readying an armament puts back what is in its

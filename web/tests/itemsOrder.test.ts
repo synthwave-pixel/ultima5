@@ -150,7 +150,7 @@ describe('the Items list order (discussion #91)', () => {
     return Array.from({ length: 0x26 }, (_, i) => i).filter((i) => c[i] !== 0);
   }
 
-  it('leaves out of a fight what can never work there, keeping what might', () => {
+  it('leaves out of a fight what can never work there or only tells the time, keeping what might', () => {
     expect(heldInAFight('modern')).toEqual([
       0,
       2,
@@ -166,8 +166,7 @@ describe('the Items list order (discussion #91)', () => {
       0x11,
       0x13,
       0x14,
-      0x21,
-      0x23, // Skull Keys, Crown, Sceptre, HMS Cape plans, pocket watch
+      0x21, // Skull Keys, Crown, Sceptre, HMS Cape plans
     ]);
   });
 
@@ -200,15 +199,13 @@ describe('the Items list order (discussion #91)', () => {
     return shown;
   }
 
-  it('puts the pocket watch last in a fight, below the greyed (controller)', async () => {
-    const { labels, enabled } = await watchInAFight('controller');
-    expect(kinds(labels)).toEqual(['crown', 'potion', 'watch']);
-    expect(enabled).toEqual([true, false, true]);
-  });
-
-  it('puts the pocket watch last in a fight (letters)', async () => {
-    expect(kinds((await watchInAFight('letters')).labels)).toEqual(['crown', 'potion', 'watch']);
-  });
+  for (const input of ['controller', 'letters'] as const) {
+    it(`leaves the pocket watch out of a fight (${input})`, async () => {
+      const { labels, enabled } = await watchInAFight(input);
+      expect(kinds(labels)).toEqual(['crown', 'potion']);
+      if (input === 'controller') expect(enabled).toEqual([true, false]);
+    });
+  }
 
   it('lists every item once, in the Story and Modern order', () => {
     const { g } = newGame();

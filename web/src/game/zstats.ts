@@ -77,14 +77,6 @@ export function itemOrder(g: Game): readonly number[] | undefined {
   return eased(g.options) ? MODERN_ITEM_ORDER : undefined;
 }
 
-/** In a fight the pocket watch goes last: it tells the time, which a fight never turns on. */
-const FIGHT_ITEM_ORDER: readonly number[] = [...MODERN_ITEM_ORDER.filter((i) => i !== 0x23), 0x23];
-
-/** The order Use lists the party's items in: Z-stats', but in a fight the pocket watch last (Story and Modern). */
-export function useOrder(g: Game): readonly number[] | undefined {
-  return eased(g.options) && g.s.mapId > 0x7f ? FIGHT_ITEM_ORDER : itemOrder(g);
-}
-
 /** ZSTATS_05e2: one line of a list: the count (or "--"), a mark, and the name (with the rune prefixes some names use). */
 export function listLine(g: Game, i: number, counts: ArrayLike<number>, names: string[], mark: number): void {
   const t = g.text;
@@ -291,9 +283,9 @@ export function itemCounts(g: Game): Uint8Array {
  * What can never work in a fight, whatever the party's state (targets.ts whyNotHere): Wind change, View and
  * Resurrect scrolls ("Not here!"), Awaken (the sleeping take no turn to drink it) and See all potions, the carpet,
  * moonstones, shards (only at their flame), spyglass, sextant and box - and the Amulet and Black Badge, for the
- * Underworld's dark and Blackthorn's gate.
+ * Underworld's dark and Blackthorn's gate, and the pocket watch, which only tells the time at the cost of a turn.
  */
-const NEVER_IN_A_FIGHT: readonly number[] = [1, 4, 6, 8, 15, 0x10, 0x12, ...run(0x15, 11), 0x20, 0x22, 0x24, 0x25];
+const NEVER_IN_A_FIGHT: readonly number[] = [1, 4, 6, 8, 15, 0x10, 0x12, ...run(0x15, 11), 0x20, 0x22, 0x23, 0x24, 0x25];
 
 /**
  * The items Use lists: all the party holds, but in a fight under the Story and Modern rules not what could never work
@@ -770,7 +762,7 @@ export async function pickItem(g: Game, first: number, m: number, mode: number):
   if (g.options.input === 'controller') return pickFromMenu(g, m, mode);
   const counts = mode === 0x52 ? armCounts(g) : useCounts(g);
   const n = mode === 0x52 ? 0x30 : 0x26;
-  const ord = mode === 0x52 ? undefined : useOrder(g);
+  const ord = mode === 0x52 ? undefined : itemOrder(g);
   const armNames = shortArmNames(g);
   const itemNames = g.data.table(0x1916, 0x26);
   const marks = g.data.bytes(0x1ae8, 0x30);
@@ -948,7 +940,7 @@ async function pickFromMenu(g: Game, m: number, mode: number): Promise<number> {
   const countsNow = (): ArrayLike<number> => (mode === 0x52 ? armCounts(g) : useCounts(g));
   let counts = countsNow();
   const n = mode === 0x52 ? 0x30 : 0x26;
-  const ord = mode === 0x52 ? undefined : useOrder(g);
+  const ord = mode === 0x52 ? undefined : itemOrder(g);
   const before = readied(g, m, mode);
   let at = 0;
   let picked = -1;
@@ -984,11 +976,7 @@ async function pickFromMenu(g: Game, m: number, mode: number): Promise<number> {
       if (card) held = [...held.filter((i) => canReady(g, m, i)), ...held.filter((i) => !canReady(g, m, i))];
       // Use with the Story and Modern rules: what would do nothing here greyed below the rest (discussion #91), as
       // Ready's is, wherever the party is; Classic keeps 1988's order, the greyed where they fall.
-      // In a fight the pocket watch goes below even those.
-      else if (mode !== 0x52 && ord) {
-        const rank = (i: number): number => (i === 0x23 && s.mapId > 0x7f ? 2 : usableHere(g, i) ? 0 : 1);
-        held = [0, 1, 2].flatMap((r) => held.filter((i) => rank(i) === r));
-      }
+      else if (mode !== 0x52 && ord) held = [...held.filter((i) => usableHere(g, i)), ...held.filter((i) => !usableHere(g, i))];
       at = held.includes(onItem) ? held.indexOf(onItem) : Math.min(at, held.length - 1);
       // Used, an item that would do nothing here is greyed (targets.ts): a scroll or a skull key is not spent for it.
       const items = held.map((i) => ({
