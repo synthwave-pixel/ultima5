@@ -66,7 +66,7 @@ import { Status } from './save.ts';
 import { eased, effectsOf } from './settings.ts';
 import { resurrect } from './shops.ts';
 import { A, T } from './tiles.ts';
-import { itemOrder, listBox, nextHeld, pickItem, useCounts } from './zstats.ts';
+import { listBox, nextHeld, pickItem, useCounts, useOrder } from './zstats.ts';
 import { buildView, drawView, overlayActors, tileAt, tileCell } from './world.ts';
 import { Colour } from '../ui/colours.ts';
 
@@ -2050,7 +2050,7 @@ async function useItem(g: Game): Promise<number> {
   const s = g.s;
   let ok = 1;
   const counts = useCounts(g);
-  const first = nextHeld(g, -1, 0x26, counts, 0xff, itemOrder(g));
+  const first = nextHeld(g, -1, 0x26, counts, 0xff, useOrder(g));
   if (first === -1) {
     g.say(0x489f); // "No usable items!\n"
     return 1;

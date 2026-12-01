@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { K, Pad } from '../src/game/io.ts';
 import { useCommand } from '../src/game/magic.ts';
 import type { Rules } from '../src/game/settings.ts';
-import { itemOrder, ztatsCommand } from '../src/game/zstats.ts';
+import { itemOrder, useCounts, ztatsCommand } from '../src/game/zstats.ts';
 import { newGame } from './helpers.ts';
 
 /** What Use's Items list offers, in order, for a party with a scroll, a potion and some tools (discussion #91). */
@@ -133,6 +133,82 @@ describe('the Items list order (discussion #91)', () => {
       expect(labels.filter((l) => /amulet|crown|badge/i.test(l))).toHaveLength(3);
     });
   }
+
+  /** Every item held, in a fight: what Use would list, by index. */
+  function heldInAFight(rules: Rules): number[] {
+    const { g } = newGame();
+    g.options.rules = rules;
+    const s = g.s;
+    s.mapId = 0x80;
+    s.scrolls.fill(1);
+    s.potions.fill(1);
+    s.moonstoneHeld.fill(0xff);
+    s.shards.fill(1);
+    Object.assign(s, { carpets: 1, skullKeys: 1, amulet: 1, crown: 1, sceptre: 1, spyglasses: 1, hmsCapePlans: 1 });
+    Object.assign(s, { sextants: 1, pocketWatch: 1, blackBadge: 1, sandalwoodBox: 1 });
+    const c = useCounts(g);
+    return Array.from({ length: 0x26 }, (_, i) => i).filter((i) => c[i] !== 0);
+  }
+
+  it('leaves out of a fight what can never work there, keeping what might', () => {
+    expect(heldInAFight('modern')).toEqual([
+      0,
+      2,
+      3,
+      5,
+      7, // scrolls: Great light, Protection, Negate magic, Summon daemon, Time stop
+      9,
+      10,
+      11,
+      12,
+      13,
+      14, // potions: Heal, Cure, Poison, Sleep, Rat, Invisibility
+      0x11,
+      0x13,
+      0x14,
+      0x21,
+      0x23, // Skull Keys, Crown, Sceptre, HMS Cape plans, pocket watch
+    ]);
+  });
+
+  it('lists everything in a fight under Classic', () => {
+    expect(heldInAFight('classic')).toHaveLength(0x26);
+  });
+
+  /** Use in a fight: the Crown, a Heal potion with no one hurt, the pocket watch. */
+  async function watchInAFight(input: 'controller' | 'letters'): Promise<{ labels: string[]; enabled: boolean[] }> {
+    const { g, p } = newGame();
+    g.options.rules = 'modern';
+    g.options.input = input;
+    const s = g.s;
+    s.mapId = 0x80;
+    s.scrolls.fill(0);
+    s.potions.fill(0);
+    s.potions[1] = 1;
+    s.crown = 1;
+    s.pocketWatch = 1;
+    let shown: { labels: string[]; enabled: boolean[] } | null = null;
+    let calls = 0;
+    p.next = () => {
+      if (++calls > 50) throw new Error(`looping: ${p.log.slice(-160)}`);
+      const m = g.menuShown;
+      if (m?.title === 'Items' && !shown) shown = { labels: [...m.labels], enabled: [...m.enabled] };
+      return input === 'controller' ? Pad.B : 0x1b;
+    };
+    await useCommand(g);
+    if (!shown) throw new Error('no Items menu');
+    return shown;
+  }
+
+  it('puts the pocket watch last in a fight, below the greyed (controller)', async () => {
+    const { labels, enabled } = await watchInAFight('controller');
+    expect(kinds(labels)).toEqual(['crown', 'potion', 'watch']);
+    expect(enabled).toEqual([true, false, true]);
+  });
+
+  it('puts the pocket watch last in a fight (letters)', async () => {
+    expect(kinds((await watchInAFight('letters')).labels)).toEqual(['crown', 'potion', 'watch']);
+  });
 
   it('lists every item once, in the Story and Modern order', () => {
     const { g } = newGame();
