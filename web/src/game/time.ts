@@ -7,7 +7,7 @@
  * protection spell running out, and the ring of regeneration.
  */
 
-import { drawMoons, drawVitals, invertMember } from './frame.ts';
+import { drawClock, drawMoons, drawVitals, invertMember, showsTime } from './frame.ts';
 import { Game } from './game.ts';
 import { soloHurt } from './solo.ts';
 import { Status } from './save.ts';
@@ -93,6 +93,9 @@ export function passTime(g: Game, minutes: number): void {
     if (s.d58a7 !== 0 && s.light < 10) s.light = 10;
     if (before !== s.light) g.viewDirty = 1;
   }
+
+  // The pocket watch worn: the time where the date is, kept up as the minutes pass (frame.ts showsTime).
+  if (minutes !== 0 && showsTime(g)) drawClock(g);
 
   if (s.hour !== s.lastHour) {
     if (s.mapId < 0x21 && s.level < 0x80) drawMoons(g);

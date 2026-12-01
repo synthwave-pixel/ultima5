@@ -907,6 +907,12 @@ other hurt in the game kills as it always did.
   given the party's state. Ztats, and Use out of a fight, list
   everything. Classic keeps 1988's order, scrolls first, the greyed where
   they fall, and lists everything in a fight.
+- **The pocket watch worn.** Use on the pocket watch tells the time and
+  puts it on, or takes it off. Worn, the time shows where the date is (the
+  bottom line, or the party panel in the 1988 interface), kept up as the
+  minutes pass. With the watch held, the command menu's bar on Use item
+  shows the other: the time where the date is, or the date to one wearing
+  it. Saves keep it worn. All three rule sets.
 - **Ready makes room.** Readying an armament puts back what is in its
   way, and - where the member could still not carry it - the other hand's
   weapon or shield too, never the armour or helm. The log says what moved:

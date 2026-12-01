@@ -59,7 +59,7 @@ const THINGS: Record<number, [string, string]> = {
   0x20: ['Spyglass', 'Outdoors at night, shows the moons and the planets.'],
   0x21: ['HMS Cape plans', 'Aboard ship, rigs it for double speed.'],
   0x22: ['Sextant', 'Outdoors at night, tells where the party is.'],
-  0x23: ['Pocket watch', 'Tells the time.'],
+  0x23: ['Pocket watch', 'Tells the time. Worn, shows it where the date is.'],
   0x24: ['Black Badge', "Worn, as Blackthorn's men wear it."],
   0x25: ['Sandalwood box', 'Precious to Lord British.'],
 };

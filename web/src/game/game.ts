@@ -253,6 +253,8 @@ export class Game extends GameCore {
    * 1988 it shared the spell's slot (Save icon), so a lasting spell cast - or a night's rest - took its power away.
    */
   regalia = 0;
+  /** The pocket watch worn (the port's own slot, beside the regalia'): the time shown where the date is (frame.ts). */
+  watchWorn = false;
   /**
    * In combat, the foe a member has just walked into - or pointed at, along a line past a friend walked into: the
    * attack that follows is aimed at it (combat.ts). `snap`: the snap target (combat.ts snapTarget), no foe walked

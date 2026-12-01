@@ -39,6 +39,8 @@ export interface SaveData {
   notes?: Note[];
   /** The regalia worn, in their own slot (Game.regalia; older saves kept them in the lasting spell's). */
   regalia?: number;
+  /** The pocket watch worn (Game.watchWorn; older saves have none). */
+  watchWorn?: boolean;
   /** What has been seen of the worlds, the towns and the dungeons, run-length encoded (older saves have none). */
   fog?: FogData;
   /** The words the player has heard said, and whose answers they have had (older saves have none). */
@@ -73,6 +75,7 @@ export function serialize(g: Game): SaveData {
     written: Date.now(),
     notes: g.notes,
     regalia: g.regalia,
+    watchWorn: g.watchWorn,
     fog: g.fog.encode(),
     words: g.words.encode(),
     tipsShown: [...g.tipsShown],
@@ -123,6 +126,7 @@ export function restore(g: Game, stored: SaveData | StoredSave, fresh = false): 
     g.regalia = s.icon;
     s.icon = s.protection = 0;
   } else g.regalia = 0;
+  g.watchWorn = d.watchWorn === true;
   g.fog.merge(Fog.decode(d.fog));
   g.words.merge(Vocabulary.decode(d.words));
   // The tips given; a save from before the list, its pointer to the Tips alone - given, unless the game was not begun.

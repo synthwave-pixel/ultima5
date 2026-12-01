@@ -46,6 +46,7 @@ import {
   clearBorderChar,
   clearBorderTitle,
   clearSpellBar,
+  drawClock,
   drawVitals,
   invertMember,
   borderTitle,
@@ -2172,6 +2173,12 @@ async function useItem(g: Game): Promise<number> {
         g.printChar(':');
         g.printNumber(s.minute, 2, '0');
         g.say(s.hour > 0xb ? 0x4a4f : 0x4a55); // " PM.\n" : " AM.\n"
+        // Worn, or taken off (the port's): worn, its time shows where the date is (frame.ts showsTime).
+        if (g.watchWorn)
+          g.say(0x4895); // "Removed!\n"
+        else g.print('Watch worn!\n');
+        g.watchWorn = !g.watchWorn;
+        drawClock(g);
         break;
       }
       case 0x24:

@@ -254,6 +254,8 @@ export class GameCore {
   /** The party panel shows experience toward the next level where hit points are (the Standard look), while the
    * command menu's bar is on Ztats. */
   panelXp = false;
+  /** The command menu's bar is on Use item with the pocket watch held: the date's place shows the other (frame.ts). */
+  panelTime = false;
   /** A name the party box's top border shows over all else (the Standard look): the member Ready is for. */
   panelTitle = '';
   /** The Standard look's small dungeon map lies over the top of the log (dungeonMap.ts), the log covered under it. */

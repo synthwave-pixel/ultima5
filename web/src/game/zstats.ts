@@ -910,7 +910,7 @@ export function itemLabel(g: Game, i: number, mode: number, m: number, count: nu
   const table = g.data.table(0x1916, 0x26)[i]?.trim() ?? '';
   const name = LONG_ITEM_NAMES[table] ?? table;
   // A count of 0xff is the file's mark for a thing simply had (a shard, the spyglass), not a number of them.
-  return { label: `${name}${many}` };
+  return { label: `${name}${many}${i === 0x23 && g.watchWorn ? ' (worn)' : ''}` };
 }
 
 /** The file's abbreviated names written out, for the menu's width. */

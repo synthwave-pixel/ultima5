@@ -510,7 +510,7 @@ export function drawBottomLine(g: Game): void {
   d.fill(8, 185, 183, 191);
   d.pen = Colour.brightWhite;
   d.line(7, 184, 184, 184);
-  const date = `${s.month}-${s.day}-${String(s.year).padStart(3, '0')}`;
+  const date = showsTime(g) ? clockText(g) : `${s.month}-${s.day}-${String(s.year).padStart(3, '0')}`;
   const codes = (text: string): number[] => [...text].map((ch) => ch.charCodeAt(0));
   let line: number[];
   if (s.mapId > 0x20) line = codes(`${g.t([0x2c7c, 0x2c82, 0x2c88, 0x2c8e][s.facing] ?? 0x2c7c).trim()} ${date}`);
@@ -741,6 +741,48 @@ export function drawGold(g: Game): void {
   t.select(was);
 }
 
+/**
+ * Whether the date's place shows the time instead (the port's): with the pocket watch worn, or - held and not worn -
+ * while the command menu's bar is on Use item; the bar there shows the date to one wearing it.
+ */
+export function showsTime(g: Game): boolean {
+  return g.s.pocketWatch !== 0 && g.watchWorn !== g.panelTime;
+}
+
+/** The time as the pocket watch reads it: "9:05 PM". */
+export function clockText(g: Game): string {
+  const s = g.s;
+  return `${s.hour % 12 || 12}:${String(s.minute).padStart(2, '0')} ${s.hour > 11 ? 'PM' : 'AM'}`;
+}
+
+/** The date (or the time: showsTime) on the panel under the food and gold, the looks other than the Standard. */
+function printDate(g: Game): void {
+  const s = g.s;
+  const t = g.text;
+  if (showsTime(g)) g.print(clockText(g).padStart(8));
+  else {
+    if (s.month < 10 && s.day < 10) g.printChar(' ');
+    g.printNumber(s.month);
+    g.printChar('-');
+    g.printNumber(s.day);
+    g.printChar('-');
+    g.printNumber(s.year, 3, '0');
+  }
+  while (t.win.x < 0xf) g.printChar(' ');
+}
+
+/** The date's place drawn again alone: the time shown there as the minutes pass, or the bar moving on or off Use item. */
+export function drawClock(g: Game): void {
+  if (g.options.tileSet === 'standard') return drawBottomLine(g);
+  if (compactPanel(g)) return;
+  const t = g.text;
+  const was = t.current;
+  t.select(Win.stats);
+  t.moveTo(3, 8);
+  printDate(g);
+  t.select(was);
+}
+
 /** ULTIMA_2900_UpdateVitalsDisplay: the party, food and gold (or the ship's hull), and the date. */
 export function drawVitals(g: Game, marking = true): void {
   const s = g.s;
@@ -776,13 +818,7 @@ export function drawVitals(g: Game, marking = true): void {
     return;
   }
   g.say(0x54c3); // "\n   "
-  if (s.month < 10 && s.day < 10) g.printChar(' ');
-  g.printNumber(s.month);
-  g.printChar('-');
-  g.printNumber(s.day);
-  g.printChar('-');
-  g.printNumber(s.year, 3, '0');
-  while (t.win.x < 0xf) g.printChar(' ');
+  printDate(g);
   // The one letter slot of 1988: the lasting spell's letter, or else the regalia worn.
   t.moveTo(6, 6);
   const icon = s.icon || g.regalia;
