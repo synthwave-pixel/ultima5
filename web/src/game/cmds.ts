@@ -69,8 +69,8 @@ function canBoardShip(g: Game): boolean {
 
 /**
  * A horse that would be left on a ship's square of water as the ship is boarded (#94) - ridden onto it, `tile` the
- * horse as it is left, or X-ited there - stood on the first square beside it a horse may stand on, with nothing on it;
- * with none, let go.
+ * horse as it is left, or X-ited there - stood on the first square about it a horse may stand on, with nothing on it:
+ * the sides first, then the corners. With none, let go, and the player told.
  */
 function horseAshore(g: Game, tile: number | null): void {
   const s = g.s;
@@ -85,6 +85,10 @@ function horseAshore(g: Game, tile: number | null): void {
     [1, 0],
     [-1, 0],
     [0, -1],
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+    [-1, -1],
   ]) {
     const x = (s.x + dx) & 0xff;
     const y = (s.y + dy) & 0xff;
@@ -92,6 +96,7 @@ function horseAshore(g: Game, tile: number | null): void {
     leaveVehicle(g, { kind: 'horse', tile, x, y, z: s.level, hull: 0, skiffs: 0 });
     return;
   }
+  g.print('The horse runs off!\n');
 }
 
 /** CMDS_0788: can one land at viewport cell (col, row). */
