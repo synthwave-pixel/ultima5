@@ -1388,6 +1388,8 @@ export function gameplayLines(g: GameCore): Setting[] {
       enabled: o.autoAim,
       act: () => void (o.snapTargets = !o.snapTargets),
     },
+    // The game's own lines (GameHooks.gameplayLines): none for Ultima V.
+    ...(g.hooks.gameplayLines?.() ?? []),
     {
       label: `Max input: ${INPUT_PACE_LABELS[o.maxInput]}`,
       note: 'How fast a held key, button or direction repeats.',
