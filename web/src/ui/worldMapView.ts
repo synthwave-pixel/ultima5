@@ -20,8 +20,9 @@
  * own font - or, for a place whose name the party has not learnt, what it
  * looks like ("Towne?"). A on a place the party has been in opens its
  * map, up and down stepping through its levels and B back to the world
- * (#84); on the party's own place's map up and down do the same. X turns
- * to the next map, B closes. Where the
+ * (#84); on the party's own place's map up and down do the same. Up from
+ * a place's top level goes up to the world: the one it was opened from,
+ * or the party's. X turns to the next map, B closes. Where the
  * cloth map sits beside the page it is one of the maps too, and Y zooms
  * it.
  */
@@ -80,7 +81,7 @@ export interface WorldMapLevel {
 /**
  * The map of a place (a town's levels, a dungeon's): where the party is, its page first among the maps; or one the
  * party has been in, opened by A on its mark on a world (#84). Up and down on the d-pad step through its levels, from
- * the top down - those the party has seen.
+ * the top down - those the party has seen - and up from the top goes up to the world.
  */
 export interface WorldMapPlace {
   size: number;
@@ -410,12 +411,15 @@ function codeOf(e: KeyboardEvent): number {
 }
 
 /** What the controller and touch pad drive while the map shows. */
-let activeMap: { act: (code: number) => void } | null = null;
+let activeMap: { act: (code: number, held: boolean) => void } | null = null;
 
-/** A button or key from the controller or touch pad, for the map if it is showing: true if the map took it. */
-export function mapKey(code: number): boolean {
+/**
+ * A button or key from the controller or touch pad, for the map if it is showing: true if the map took it. `held`: a
+ * way held, its press come again - never what takes the map up to the world.
+ */
+export function mapKey(code: number, held = false): boolean {
   if (!activeMap) return false;
-  activeMap.act(code);
+  activeMap.act(code, held);
   return true;
 }
 /**
@@ -710,6 +714,17 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
       page = 'place';
       layout();
     };
+    /**
+     * Up from a place's top level: the world above it - the one A opened it from (as B), or, from the party's own
+     * place, the world the party is on (Britannia: no town or dungeon stands in the Underworld).
+     */
+    const upToWorld = (): void => {
+      if (page === 'place') return backToWorld();
+      const w = partyMark.findIndex((m) => m !== null);
+      if (w < 0 || !pages().includes(w)) return;
+      page = w;
+      layout();
+    };
     /** Back from a place A opened to the world it was opened from (B, X). */
     const backToWorld = (): void => {
       if (!opened) return;
@@ -717,7 +732,8 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
       opened = null;
       layout();
     };
-    const act = (a: Action): void => {
+    /** `repeat`: a key held, its press come again (a keyboard's, a d-pad's) - never what takes the map up to the world. */
+    const act = (a: Action, repeat = false): void => {
       if (page === 'cloth') {
         const step = 0.25 / ZOOMS[zoom];
         switch (a) {
@@ -753,10 +769,13 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
       }
       const shownPlace = placeNow();
       if (shownPlace) {
-        // A place's map: up and down step through its levels, higher and deeper; from one A opened, B and X go back.
+        // A place's map: up and down step through its levels, higher and deeper, and up from the top to the world - but
+        // for a key held, whose presses come again: it would go on moving the world's mark (the owner's, 2026-12-01).
+        // From one A opened, B and X go back.
         const step = a === 'up' ? -1 : a === 'down' ? 1 : 0;
         if (step) {
           const level = shownPlace.level + step;
+          if (level < 0 && !repeat) return upToWorld();
           if (level < 0 || level >= shownPlace.map.levels.length) return;
           if (page === 'here') hereLevel = level;
           else if (opened) opened.level = level;
@@ -803,7 +822,7 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
       if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; // a modifier on its own is no key
       // A key as the game's map takes it (WorldMapSource.keyOf): a keyboard read as a controller is one here too.
       const code = source.keyOf ? source.keyOf(codeOf(e)) : codeOf(e);
-      if (code !== 0) act(actionOf(code));
+      if (code !== 0) act(actionOf(code), e.repeat);
     };
     window.addEventListener('keydown', key, true);
     let drag: { x: number; y: number; moved: boolean } | null = null;
@@ -852,7 +871,7 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
     overlay.addEventListener('pointerup', (e) => {
       if (e.target === overlay) close();
     });
-    activeMap = { act: (code) => act(actionOf(code)) };
+    activeMap = { act: (code, held) => act(actionOf(code), held) };
     layout();
   });
 }
