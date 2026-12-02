@@ -411,12 +411,15 @@ function codeOf(e: KeyboardEvent): number {
 }
 
 /** What the controller and touch pad drive while the map shows. */
-let activeMap: { act: (code: number) => void } | null = null;
+let activeMap: { act: (code: number, held: boolean) => void } | null = null;
 
-/** A button or key from the controller or touch pad, for the map if it is showing: true if the map took it. */
-export function mapKey(code: number): boolean {
+/**
+ * A button or key from the controller or touch pad, for the map if it is showing: true if the map took it. `held`: a
+ * way held, its press come again - never what takes the map up to the world.
+ */
+export function mapKey(code: number, held = false): boolean {
   if (!activeMap) return false;
-  activeMap.act(code);
+  activeMap.act(code, held);
   return true;
 }
 /**
@@ -729,7 +732,7 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
       opened = null;
       layout();
     };
-    /** `repeat`: a key held, its press come again (a keyboard's) - never what takes the map up to the world. */
+    /** `repeat`: a key held, its press come again (a keyboard's, a d-pad's) - never what takes the map up to the world. */
     const act = (a: Action, repeat = false): void => {
       if (page === 'cloth') {
         const step = 0.25 / ZOOMS[zoom];
@@ -868,7 +871,7 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
     overlay.addEventListener('pointerup', (e) => {
       if (e.target === overlay) close();
     });
-    activeMap = { act: (code) => act(actionOf(code)) };
+    activeMap = { act: (code, held) => act(actionOf(code), held) };
     layout();
   });
 }

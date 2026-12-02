@@ -298,7 +298,7 @@ export const BATTERY_SAVER_REST_MS = 60_000;
  */
 export interface PageMap {
   show(underworld: boolean, focus?: string): Promise<void>;
-  key(code: number): boolean;
+  key(code: number, held?: boolean): boolean;
 }
 
 export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvasElement, sound: PcSound, map?: PageMap): void {
@@ -384,7 +384,7 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
     // While a box of the page's own is up, it is the controller's to answer.
     if (pageBox) return pageBox(code);
     // While the map is showing, the controller and touch pad drive it (zoom, move, close).
-    if (map?.key(code)) return;
+    if (map?.key(code, held)) return;
     screen.push(code, true, held);
   };
   const gamepad = new GamepadInput(

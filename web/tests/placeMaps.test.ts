@@ -121,6 +121,9 @@ describe("a place's map opened from the world (worldMapView.ts)", () => {
     const held = { key: 'ArrowUp', repeat: true, preventDefault: () => {}, stopPropagation: () => {} };
     (window as unknown as { fire(type: string, e: unknown): void }).fire('keydown', held);
     expect(map.showing()).toBe('place');
+    // A d-pad held on a controller (or the touch pad): its repeats come as held, and leave the map where it is too.
+    mapKey(K.Up, true);
+    expect(map.showing()).toBe('place');
     mapKey(K.Up);
     expect(map.showing()).toBe('world');
     // B on the world closes the map, as it always has.
