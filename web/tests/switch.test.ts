@@ -28,6 +28,8 @@ const CHAOS_SWORD = 0x23;
 const MAGIC_BOW = 0x24;
 const GLASS_SWORD = 0x27;
 const JEWELED_SWORD = 0x28;
+const MAGIC_AXE = 0x26;
+const MYSTIC_SWORD = 0x29;
 
 type G = ReturnType<typeof newGame>['g'];
 
@@ -133,6 +135,27 @@ describe('Switch Weapon', () => {
     g.s.equipment[FLAMING_OIL] = 3;
     expect(switchWeapon(g, 0).said).toBe('Flaming Oil!');
     expect(switchWeapon(g, 0).said).toBe('Spear!');
+  });
+
+  it('counts the magic axe as ranged, before any bow: from the Mystic Sword to it and back, the slings left (#95)', async () => {
+    const g = bare();
+    await holding(g, 0, MYSTIC_SWORD);
+    for (const i of [MAGIC_AXE, MAGIC_BOW, SLING]) g.s.equipment[i] = 1;
+    g.s.equipment[ARROWS] = 20;
+    expect(switchWeapon(g, 0).said).toBe('Magic Axe!');
+    expect(handsOf(g, 0)).toEqual([MAGIC_AXE]);
+    expect(switchWeapon(g, 0).said).toBe('Mystic Sword!');
+    expect(handsOf(g, 0)).toEqual([MYSTIC_SWORD]);
+  });
+
+  it('keeps the shield in hand with the magic axe, the axe never among the melee arms (#95)', async () => {
+    const g = bare();
+    await holding(g, 0, LONG_SWORD, SMALL_SHIELD);
+    g.s.equipment[MAGIC_AXE] = 1;
+    switchWeapon(g, 0);
+    expect(sorted(handsOf(g, 0))).toEqual(sorted([MAGIC_AXE, SMALL_SHIELD]));
+    switchWeapon(g, 0);
+    expect(sorted(handsOf(g, 0))).toEqual(sorted([LONG_SWORD, SMALL_SHIELD]));
   });
 
   it('leaves Iolo his two blades: no ranged weapon to take up, and nothing put away', () => {
@@ -278,6 +301,12 @@ describe('auto combat and Switch Weapon', () => {
     unequip(spent, 0, BOW); // put away with the last arrow (combat.ts spendAmmo)
     spent.s.equipment[BOW]++;
     expect(await autoKey(spent)).toBe(0x57);
+  });
+
+  it('leaves the magic axe in hand with a foe beside: no foe interrupts it, as one does a bow (#95)', async () => {
+    const g = await fight(1, MAGIC_AXE);
+    g.s.equipment[MACE] = 1;
+    expect(await autoKey(g)).not.toBe(0x57);
   });
 
   it('leaves the magic axe in hand: it reaches as far as any bow', async () => {

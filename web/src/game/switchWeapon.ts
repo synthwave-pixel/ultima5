@@ -2,8 +2,9 @@
  * switchWeapon.ts
  *
  * Switch Weapon (the port's): a fight's quick change between a member's melee arms and their ranged. Each member
- * remembers the last melee arms and the last ranged arms they held - a sling, bow, crossbow, magic bow or flask of oil
- * is ranged, every other weapon melee (a dagger, spear or axe to throw among them) - and Switch Weapon takes up the
+ * remembers the last melee arms and the last ranged arms they held - the magic axe (it comes back to the hand, #95), a
+ * sling, bow, crossbow, magic bow or flask of oil is ranged, every other weapon melee (a dagger, spear or throwing axe
+ * among them) - and Switch Weapon takes up the
  * other of the two: from melee to ranged, and from ranged, or from no weapon at all (bare hands, a shield alone, a bow
  * with no arrows), to melee.
  *
@@ -13,7 +14,8 @@
  * starting arms (INIT.GAM) - Iolo's two blades, Shamino's sword and shield - or, where those leave a hand empty, their
  * class's (a bard's two weapons, a fighter's or a mage's weapon and shield; the Avatar weapon and shield); and what
  * the player readies by hand becomes it. Melee is the most damage, then the most defence, then the lightest; ranged
- * the magic bow, crossbow, bow, sling, then oil, as there is ammunition for them.
+ * the magic axe (with the shield, for a member who fights with one), magic bow, crossbow, bow, sling, then oil, as
+ * there is ammunition for them.
  *
  * Never remembered nor chosen: the glass sword and the Chaos sword, nor the jewelled sword and shield, which do
  * nothing in a fight. The memory is the session's, by member (the party's order changes as companions come and go):
@@ -37,8 +39,13 @@ export interface SwitchPlan {
   missing: string | null;
 }
 
-/** The ranged weapons, and the order they are chosen in where none is remembered: magic bow, crossbow, bow, sling, oil. */
-const RANGED_ORDER = [0x24, 0x1c, 0x1a, 0x11, 0x13];
+/** The magic axe: thrown and come back, ranged arms here (#95), though no foe beside interrupts it (combat.ts rangedAttack). */
+export const MAGIC_AXE = 0x26;
+/**
+ * The ranged weapons, and the order they are chosen in where none is remembered: the magic axe, magic bow, crossbow, bow,
+ * sling, oil.
+ */
+const RANGED_ORDER = [MAGIC_AXE, 0x24, 0x1c, 0x1a, 0x11, 0x13];
 /** The shields chosen for a weapon and shield, best first: magic, spiked (a blow besides), large, small. */
 const SHIELD_ORDER = [0x07, 0x06, 0x05, 0x04];
 /** Never remembered nor chosen: the Chaos sword, the glass sword, the jewelled sword (no harm done) and shield (no guard). */
@@ -233,6 +240,11 @@ export function planSwitch(g: Game, m: number): SwitchPlan | string {
   const missing = remembered ? whyNot(g, m, remembered) : null;
   if (to === 'ranged') {
     const ranged = RANGED_ORDER.find((i) => canHold(g, m, [i]));
+    if (ranged === MAGIC_AXE && styleOf(g, m) === 'shield') {
+      // One hand to the axe, the other to the shield, as the member fights.
+      const shield = SHIELD_ORDER.find((sh) => canHold(g, m, [MAGIC_AXE, sh]));
+      if (shield !== undefined) return { to, items: [MAGIC_AXE, shield], missing };
+    }
     if (ranged !== undefined) return { to, items: [ranged], missing };
     return missing ? `${missing}!` : 'No ranged weapon!';
   }

@@ -441,14 +441,14 @@ describe('a controller plays', () => {
     await play(g);
     expect(outdoors.length).toBeGreaterThan(0);
     expect(outdoors.some((l) => /Switch/.test(l))).toBe(false);
-    // A rat at the party's elbow, a long sword and the returning axe in the pack - no shield - and nothing in hand:
+    // A rat at the party's elbow, a long sword and a mace in the pack - no shield - and nothing in hand:
     // the Avatar's style is weapon and shield, and with none to be had, a weapon in each hand.
     const rat = g.data.table(0x18b6, 0x30).findIndex((n) => /GIANT RATS/.test(n));
     Object.assign(actor(g, 1), { tile: 0x40 + rat * 4, anim: 0x40 + rat * 4, x: s.x + 1, y: s.y, z: 0 });
     s.members[0].equips.fill(0xff);
     s.members[0].str = 40;
     s.equipment[0x1e] = 1; // Long Sword
-    s.equipment[0x26] = 1; // Magic Axe
+    s.equipment[0x18] = 1; // Mace (the magic axe would be ranged, #95)
     for (let shield = 4; shield <= 8; shield++) s.equipment[shield] = 0;
     p.log = '';
     fly(g, p, [
@@ -458,7 +458,7 @@ describe('a controller plays', () => {
     await play(g);
     expect(p.log).toMatch(/Switch/);
     expect(wears(g, 0, 0x1e)).toBe(true);
-    expect(wears(g, 0, 0x26)).toBe(true);
+    expect(wears(g, 0, 0x18)).toBe(true);
   });
 
   it('wins a fight with the d-pad alone: walking into a foe strikes it', async () => {

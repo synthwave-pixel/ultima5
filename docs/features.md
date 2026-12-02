@@ -918,9 +918,9 @@ other hurt in the game kills as it always did.
   weapon or shield too, never the armour or helm. The log says what moved:
   "Glass Sword equipped. Large Shield unequipped."
 - **Switch Weapon** (a fight's command menu; W on the keyboard): a member
-  takes up the other of the melee and the ranged arms they last held - a
-  sling, bow, crossbow, magic bow or flask of oil is ranged, every other
-  weapon melee, one to throw among them - and from no weapon at all (bare
+  takes up the other of the melee and the ranged arms they last held - the
+  magic axe, a sling, bow, crossbow, magic bow or flask of oil is ranged,
+  every other weapon melee, one to throw among them - and from no weapon at all (bare
   hands, a shield alone, a bow with no arrows) their melee arms. While the
   bar is on it, the panel shows the arms it would take up, as Ready shows
   an armament. Where what was held is gone, what is left is taken up and
@@ -930,8 +930,12 @@ other hurt in the game kills as it always did.
   and shield), or their class where those leave a hand empty (a bard's two
   weapons, anyone else's weapon and shield; the Avatar weapon and shield),
   or the melee arms the player last readied by hand: the most damage, then
-  the most defence, then the lightest. Ranged goes the magic bow, crossbow,
-  bow, sling, then oil, as there is ammunition. Never the glass sword, the
+  the most defence, then the lightest. Ranged goes the magic axe (with the
+  shield, for a member who fights with one), magic bow, crossbow, bow,
+  sling, then oil, as there is ammunition: a Mystic Sword swaps with the
+  magic axe, not a sling picked up on the way (discussion #95). With a
+  foe beside, auto combat keeps the magic axe in hand, since nothing
+  interrupts it as a foe does a bow. Never the glass sword, the
   Chaos sword, or the jewelled sword and shield, which do nothing in a
   fight. With nothing to take up it says so, and no turn is spent.
 - **Thrown weapons**: the Classic rules leave a hurled dagger, spear or
