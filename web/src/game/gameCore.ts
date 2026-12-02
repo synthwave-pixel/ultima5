@@ -16,7 +16,7 @@ import { type Random, TrueRandom } from './rng.ts';
 import { type Appearance, DEFAULT_APPEARANCE } from './appearance.ts';
 import { DEFAULTS, type Options } from './settings.ts';
 import type { Transfer } from './transfer.ts';
-import type { TalkRows } from './menu.ts';
+import type { Setting, TalkRows } from './menu.ts';
 
 export interface Note {
   who: string;
@@ -28,6 +28,11 @@ export interface Note {
 export interface GameHooks {
   /** Apply settings the page owns (scanlines, sound). */
   applyOptions?: (o: Options) => void;
+  /**
+   * Gameplay lines of the game's own, after Snap targets (menu.ts gameplayLines): a port's settings that the other game
+   * has no use for (Ultima IV's Ranged). None by default.
+   */
+  gameplayLines?: (() => Setting[]) | undefined;
   /** The clipboard and files, for carrying a game between browsers, devices and the apps (transfer.ts). */
   transfer?: Transfer;
   /** Forget the installed game files and start the installer again. */
