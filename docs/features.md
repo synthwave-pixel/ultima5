@@ -1169,7 +1169,9 @@ other hurt in the game kills as it always did.
   been in opens its map, as the ultima3 port's does: on a town's first
   level, a dungeon's highest level seen - its deepest, opened from the
   Underworld - up and down stepping through the levels seen, and B back
-  to the world.
+  to the world. Up from a place's top level goes up to the world too: to
+  the one it was opened from, or, on the place the party is in, to
+  Britannia.
 
   <img src="screens/map.jpg" alt="The cloth map: Britannia's coasts in ink on parchment, its places in brown, forests and mountains the party has seen painted over it, and the party's own mark named Avatar" width="640">
 

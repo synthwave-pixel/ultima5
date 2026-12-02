@@ -740,6 +740,44 @@ exports[`Ultima V's maps, as they show > in a dungeon, in the Standard look 1`] 
   {
     "key 3": {
       "frame": {
+        "border": "none",
+        "cursor": "grab",
+        "height": "800px",
+        "width": "1280px",
+      },
+      "legend": {
+        "height": 32,
+        "text": "Tester",
+        "width": 120,
+      },
+      "picture 512x512": "8495933b42e881c7",
+      "shows": "canvas",
+      "view 819x512": [
+        "-552,-38,1023,1024",
+        "471,-38,1024,1024",
+      ],
+    },
+  },
+  {
+    "key 102": {
+      "frame": {
+        "border": "2px solid #7a401f",
+        "cursor": "pointer",
+        "height": "800px",
+        "width": "800px",
+      },
+      "legend": {
+        "height": 32,
+        "text": "A ladder up",
+        "width": 200,
+      },
+      "picture 512x512": "f7ffd33599691236",
+      "shows": "canvas",
+    },
+  },
+  {
+    "key 1": {
+      "frame": {
         "border": "2px solid #7a401f",
         "cursor": "pointer",
         "height": "800px",
@@ -773,46 +811,6 @@ exports[`Ultima V's maps, as they show > in a dungeon, in the Standard look 1`] 
         "-552,-38,1023,1024",
         "471,-38,1024,1024",
       ],
-    },
-  },
-  {
-    "key 1": {
-      "frame": {
-        "border": "none",
-        "cursor": "grab",
-        "height": "800px",
-        "width": "1280px",
-      },
-      "legend": {
-        "height": 32,
-        "text": "Shrine?",
-        "width": 136,
-      },
-      "picture 512x512": "b4dbb123b2cdb549",
-      "shows": "canvas",
-      "view 819x512": [
-        "-552,-38,1023,1024",
-        "471,-38,1024,1024",
-        "-524,-10,1023,1024",
-        "499,-10,1024,1024",
-      ],
-    },
-  },
-  {
-    "key 102": {
-      "frame": {
-        "border": "2px solid #7a401f",
-        "cursor": "pointer",
-        "height": "800px",
-        "width": "800px",
-      },
-      "legend": {
-        "height": 32,
-        "text": "A ladder up",
-        "width": 200,
-      },
-      "picture 512x512": "f7ffd33599691236",
-      "shows": "canvas",
     },
   },
   {
@@ -865,6 +863,44 @@ exports[`Ultima V's maps, as they show > in a dungeon, in the game tiles 1`] = `
   {
     "key 3": {
       "frame": {
+        "border": "none",
+        "cursor": "grab",
+        "height": "800px",
+        "width": "1280px",
+      },
+      "legend": {
+        "height": 32,
+        "text": "Tester",
+        "width": 120,
+      },
+      "picture 512x512": "8495933b42e881c7",
+      "shows": "canvas",
+      "view 819x512": [
+        "-552,-38,1023,1024",
+        "471,-38,1024,1024",
+      ],
+    },
+  },
+  {
+    "key 102": {
+      "frame": {
+        "border": "2px solid #7a401f",
+        "cursor": "pointer",
+        "height": "800px",
+        "width": "800px",
+      },
+      "legend": {
+        "height": 32,
+        "text": "A ladder up",
+        "width": 200,
+      },
+      "picture 512x512": "0f054c6824edc7af",
+      "shows": "canvas",
+    },
+  },
+  {
+    "key 1": {
+      "frame": {
         "border": "2px solid #7a401f",
         "cursor": "pointer",
         "height": "800px",
@@ -898,46 +934,6 @@ exports[`Ultima V's maps, as they show > in a dungeon, in the game tiles 1`] = `
         "-552,-38,1023,1024",
         "471,-38,1024,1024",
       ],
-    },
-  },
-  {
-    "key 1": {
-      "frame": {
-        "border": "none",
-        "cursor": "grab",
-        "height": "800px",
-        "width": "1280px",
-      },
-      "legend": {
-        "height": 32,
-        "text": "Shrine?",
-        "width": 136,
-      },
-      "picture 512x512": "b4dbb123b2cdb549",
-      "shows": "canvas",
-      "view 819x512": [
-        "-552,-38,1023,1024",
-        "471,-38,1024,1024",
-        "-524,-10,1023,1024",
-        "499,-10,1024,1024",
-      ],
-    },
-  },
-  {
-    "key 102": {
-      "frame": {
-        "border": "2px solid #7a401f",
-        "cursor": "pointer",
-        "height": "800px",
-        "width": "800px",
-      },
-      "legend": {
-        "height": 32,
-        "text": "A ladder up",
-        "width": 200,
-      },
-      "picture 512x512": "0f054c6824edc7af",
-      "shows": "canvas",
     },
   },
   {

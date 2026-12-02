@@ -28,7 +28,11 @@ describe("a place's map opened from the world (worldMapView.ts)", () => {
   const level = (n: number) => ({ name: `Testville, level ${n}`, picture: () => new Uint32Array(SIZE * SIZE).fill(0xff000000 + n) });
   const opens: string[] = [];
 
-  const open = (placeMap: WorldMapSource['placeMap']): { closed: () => boolean; shown: () => number | null } => {
+  const open = (
+    placeMap: WorldMapSource['placeMap'],
+    more: Partial<WorldMapSource> = {},
+    party = false,
+  ): { closed: () => boolean; shown: () => number | null; showing: () => 'place' | 'world' } => {
     page = fakePage();
     let closed = false;
     const seen = new Uint8Array(WORLD_SIZE * WORLD_SIZE).fill(1);
@@ -39,7 +43,7 @@ describe("a place's map opened from the world (worldMapView.ts)", () => {
           paper: null,
           seen,
           marks: [{ x: 40, y: 40, kind: 'towne', name: 'Testville', key: 'place:5', onPaper: true }],
-          party: null,
+          party: party ? { x: 40, y: 40 } : null,
           offered: true,
         },
       ],
@@ -53,12 +57,15 @@ describe("a place's map opened from the world (worldMapView.ts)", () => {
       art: null,
       onClose: () => (closed = true),
       ...(placeMap ? { placeMap } : {}),
+      ...more,
     });
     const shown = (): number | null => {
       const put = page!.made.filter((e) => e.tag === 'canvas' && e.put?.width === SIZE).at(-1)?.put;
       return put ? new Uint32Array(put.data.buffer.slice(0))[0] - 0xff000000 : null;
     };
-    return { closed: () => closed, shown };
+    /** Which page the frame shows: a place's picture (SIZE square), else a world's. */
+    const showing = (): 'place' | 'world' => (page!.body.children[0]?.children[0]?.children[0]?.put?.width === SIZE ? 'place' : 'world');
+    return { closed: () => closed, shown, showing };
   };
 
   const testville = (key: string): WorldMapPlace | null => {
@@ -78,8 +85,18 @@ describe("a place's map opened from the world (worldMapView.ts)", () => {
     expect(map.shown()).toBe(2);
     mapKey(K.Up);
     expect(map.shown()).toBe(3);
-    mapKey(K.Up); // the top: stays
-    expect(map.shown()).toBe(3);
+  });
+
+  it('goes up from the top level to the world it was opened from, as B does, the map still open', () => {
+    const map = open(testville);
+    mapKey(Pad.A);
+    for (let i = 0; i < 2; i++) mapKey(K.Up);
+    expect(map.showing()).toBe('place');
+    mapKey(K.Up); // the top: up to the world
+    expect(map.showing()).toBe('world');
+    expect(map.closed()).toBe(false);
+    mapKey(Pad.B); // B now closes, as on the world
+    expect(map.closed()).toBe(true);
   });
 
   it('goes back to the world on B, the map still open, and closes on the next', () => {
@@ -88,6 +105,25 @@ describe("a place's map opened from the world (worldMapView.ts)", () => {
     expect(map.shown()).toBe(1);
     mapKey(Pad.B);
     expect(map.closed()).toBe(false);
+    mapKey(Pad.B);
+    expect(map.closed()).toBe(true);
+  });
+
+  it("goes up from the top of the party's own place to the world the party is on, not on a key held (the owner's, 2026-12-01)", () => {
+    const here = (): WorldMapPlace => ({ size: SIZE, levels: [level(2), level(1)], opensOn: 1, blinks: true });
+    const map = open(undefined, { here: here() }, true);
+    // The party's place first, on its level; up a level, then up to the world.
+    expect(map.showing()).toBe('place');
+    expect(map.shown()).toBe(1);
+    mapKey(K.Up);
+    expect(map.shown()).toBe(2);
+    // A key held at the top: its presses come again, and leave the map where it is.
+    const held = { key: 'ArrowUp', repeat: true, preventDefault: () => {}, stopPropagation: () => {} };
+    (window as unknown as { fire(type: string, e: unknown): void }).fire('keydown', held);
+    expect(map.showing()).toBe('place');
+    mapKey(K.Up);
+    expect(map.showing()).toBe('world');
+    // B on the world closes the map, as it always has.
     mapKey(Pad.B);
     expect(map.closed()).toBe(true);
   });
