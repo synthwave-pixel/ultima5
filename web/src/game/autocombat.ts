@@ -38,7 +38,7 @@ import { K } from './io.ts';
 import { eased } from './settings.ts';
 import { setAutoCombat } from './solo.ts';
 import { fieldWon } from './turn.ts';
-import { armsKind, handsOf, planSwitch } from './switchWeapon.ts';
+import { MAGIC_AXE, armsKind, handsOf, planSwitch } from './switchWeapon.ts';
 import { THROWN, unloaded } from './zstats.ts';
 import { T } from './tiles.ts';
 import { tileAt } from './world.ts';
@@ -79,7 +79,10 @@ function switchWanted(g: Game, me: (typeof g.combat)[number], foes: { x: number;
   const arm = Math.max(1, ...hands.filter((i) => !THROWN.includes(i)).map((i) => ranges[i] ?? 0));
   const near = Math.min(...foes.map((f) => reach(f.x, f.y, me.x, me.y)));
   const besideMe = foes.some((f) => beside(f.x, f.y, me.x, me.y));
-  const want = kind === null || (kind === 'ranged' && besideMe) ? 'melee' : kind === 'melee' && near > Math.max(3, arm) ? 'ranged' : null;
+  // The magic axe strikes a foe beside as well as one off (no foe interrupts it): kept in hand.
+  const interrupted = besideMe && !hands.includes(MAGIC_AXE);
+  const want =
+    kind === null || (kind === 'ranged' && interrupted) ? 'melee' : kind === 'melee' && near > Math.max(3, arm) ? 'ranged' : null;
   if (!want) return false;
   const plan = planSwitch(g, me.who);
   if (typeof plan === 'string' || plan.to !== want) return false;
