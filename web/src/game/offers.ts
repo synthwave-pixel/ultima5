@@ -93,7 +93,8 @@ function canBoard(g: Game, under: number): boolean {
   const p = g.s.partyTile;
   const ship = (under & 0xfc) === 0x24;
   if (p === A.Avatar) return (under & 0xfe) === 0x10 || under === 0x1b || (under & 0xfc) === 0x28 || ship;
-  return ship && ((p & 0xfe) === 0x14 || (p & 0xfe) === 0x1c || (p & 0xfc) === 0x28);
+  // On horseback too: the horse is left ashore (cmds.ts horseAshore, #94).
+  return ship && ((p & 0xfe) === 0x12 || (p & 0xfe) === 0x14 || (p & 0xfe) === 0x1c || (p & 0xfc) === 0x28);
 }
 
 const ENTRANCES: number[] = [

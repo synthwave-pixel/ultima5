@@ -50,6 +50,8 @@ function onFoot(g: Game): boolean {
 /** CMDS_070c: boarding a ship from foot, carpet or skiff. */
 function canBoardShip(g: Game): boolean {
   switch (g.s.partyTile) {
+    case 0x12: // on horseback, the horse left ashore (horseAshore, #94)
+    case 0x13:
     case 0x14:
     case 0x15:
     case 0x1c:
@@ -62,6 +64,33 @@ function canBoardShip(g: Game): boolean {
     default:
       g.say(0x4248); // "\nOn foot\n"
       return false;
+  }
+}
+
+/**
+ * A horse that would be left on a ship's square of water as the ship is boarded (#94) - ridden onto it, `tile` the
+ * horse as it is left, or X-ited there - stood on the first square beside it a horse may stand on, with nothing on it;
+ * with none, let go.
+ */
+function horseAshore(g: Game, tile: number | null): void {
+  const s = g.s;
+  const left = vehicleAt(g, s.x, s.y, s.level);
+  if (left?.kind === 'horse') {
+    takeVehicle(g, left);
+    tile = left.tile;
+  }
+  if (tile === null) return;
+  for (const [dx, dy] of [
+    [0, 1],
+    [1, 0],
+    [-1, 0],
+    [0, -1],
+  ]) {
+    const x = (s.x + dx) & 0xff;
+    const y = (s.y + dy) & 0xff;
+    if (!canEnter(g, 0x12, tileAt(g, x, y)) || actorTileAt(g, x, y, s.level) !== 0 || vehicleAt(g, x, y, s.level)) continue;
+    leaveVehicle(g, { kind: 'horse', tile, x, y, z: s.level, hull: 0, skiffs: 0 });
+    return;
   }
 }
 
@@ -96,6 +125,8 @@ export async function boardCommand(g: Game): Promise<number> {
     await nay(g); // "\"Nay!\"\n"
     return 1;
   }
+  /** The horse ridden onto a ship's square, as it is left (horseAshore). */
+  let horseRidden: number | null = null;
   if ((tile & 0xfe) === 0x10) {
     if (s.mapId !== 0) {
       const npc = npcOfActor(g, i);
@@ -126,6 +157,7 @@ export async function boardCommand(g: Game): Promise<number> {
     if ((s.partyTile & 0xfe) === 0x14) s.carpets++;
     if ((s.partyTile & 0xfc) === 0x28) skiffs++;
     if (skiffs === 0) g.say(0x42a0); // "\nWARNING: NO SKIFFS ON BOARD!\n"
+    if ((s.partyTile & 0xfe) === 0x12) horseRidden = s.partyTile - 2;
     s.partyTile = tile;
     party(g).b7 = skiffs;
     g.vitalsDirty = 1;
@@ -135,6 +167,7 @@ export async function boardCommand(g: Game): Promise<number> {
   }
   if (v) takeVehicle(g, v);
   else setActor(g, i, 0, 0, 0, 0, 0, 0);
+  if ((tile & 0xfc) === 0x24) horseAshore(g, horseRidden);
   g.viewDirty |= 2;
   musicForMap(g);
   return 1;
