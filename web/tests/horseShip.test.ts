@@ -14,18 +14,40 @@ import { newGame } from './helpers.ts';
 
 const sea = (t: number): boolean => t === 1 || t === 2;
 
+const SIDES = [
+  [0, 1],
+  [1, 0],
+  [-1, 0],
+  [0, -1],
+];
+const CORNERS = [
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+];
+
 /**
- * On a frigate's square of water, riding (`partyTile`): beside land a horse may stand on (`shore`), or out on open
- * water with none about.
+ * On a frigate's square of water, riding (`partyTile`): beside land a horse may stand on (`shore`), with such land only
+ * at a corner (`corner`), or out on open water with none about (`open`).
  */
-function onShip(partyTile: number, shore: boolean): Game {
-  const { g } = newGame();
+function onShip(partyTile: number, where: 'shore' | 'corner' | 'open'): { g: Game; log: () => string } {
+  const { g, p } = newGame();
   journeyOnward(g);
+  const dry = (x: number, y: number, round: number[][]): boolean[] =>
+    round.map(([dx, dy]) => canEnter(g, 0x12, worldTile(g, x + dx, y + dy)));
   for (let y = 10; y < 240; y++)
     for (let x = 10; x < 240; x++) {
       if (!sea(worldTile(g, x, y))) continue;
-      const round = [worldTile(g, x - 1, y), worldTile(g, x + 1, y), worldTile(g, x, y - 1), worldTile(g, x, y + 1)];
-      if (shore ? !round.some((t) => canEnter(g, 0x12, t)) : !round.every(sea)) continue;
+      const sides = dry(x, y, SIDES);
+      const corners = dry(x, y, CORNERS);
+      const fits =
+        where === 'shore'
+          ? sides.some(Boolean)
+          : where === 'corner'
+            ? !sides.some(Boolean) && corners.some(Boolean)
+            : !sides.some(Boolean) && !corners.some(Boolean);
+      if (!fits) continue;
       Object.assign(g.s, { mapId: 0, level: 0, x, y, hour: 12, minute: 0, partyTile });
       clearActors(g);
       enterWorld(g);
@@ -33,7 +55,9 @@ function onShip(partyTile: number, shore: boolean): Game {
       g.commandPrompt = 'outdoors';
       g.viewDirty = 1;
       updateFrame(g);
-      if (landNearby(g) === shore) return g;
+      if (where === 'shore' && !landNearby(g)) continue;
+      const from = p.log.length;
+      return { g, log: () => p.log.slice(from) };
     }
   throw new Error('no such square');
 }
@@ -46,7 +70,7 @@ const horses = (g: Game): { x: number; y: number; dry: boolean }[] =>
 
 describe('a horse and a ship (#94)', () => {
   it('boards the ship from horseback, the horse left ashore beside it', async () => {
-    const g = onShip(0x12, true);
+    const { g } = onShip(0x12, 'shore');
     const { x, y } = g.s;
     expect(contextual(g).some((it) => it.label === 'Board')).toBe(true);
     await boardCommand(g);
@@ -58,7 +82,7 @@ describe('a horse and a ship (#94)', () => {
   });
 
   it('a horse X-ited on the ship is left ashore as the ship is boarded', async () => {
-    const g = onShip(0x13, true);
+    const { g } = onShip(0x13, 'shore');
     await xitCommand(g);
     await boardCommand(g);
     expect(g.s.partyTile).toBe(0x25);
@@ -67,10 +91,29 @@ describe('a horse and a ship (#94)', () => {
     expect(horse.dry).toBe(true);
   });
 
-  it('with no land beside the ship, the horse is let go', async () => {
-    const g = onShip(0x12, false);
+  it('with land only at a corner of the ship, the horse is left there', async () => {
+    const { g, log } = onShip(0x12, 'corner');
+    const { x, y } = g.s;
+    await boardCommand(g);
+    expect(g.s.partyTile).toBe(0x25);
+    const [horse, ...more] = horses(g);
+    expect(more).toEqual([]);
+    expect(horse.dry).toBe(true);
+    expect([Math.abs(horse.x - x), Math.abs(horse.y - y)]).toEqual([1, 1]);
+    expect(log()).not.toMatch(/runs\s+off/);
+  });
+
+  it('with no land about the ship, the horse is let go, and says so', async () => {
+    const { g, log } = onShip(0x12, 'open');
     await boardCommand(g);
     expect(g.s.partyTile).toBe(0x25);
     expect(horses(g)).toEqual([]);
+    expect(log()).toMatch(/The horse runs\s+off!/);
+  });
+
+  it('a horse left ashore says nothing of running off', async () => {
+    const { g, log } = onShip(0x12, 'shore');
+    await boardCommand(g);
+    expect(log()).not.toMatch(/runs\s+off/);
   });
 });
