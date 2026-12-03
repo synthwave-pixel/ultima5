@@ -3339,6 +3339,15 @@ export function autoPlaysTurn(g: Game): boolean {
   return mode === 'allies' && g.s.combatTurn !== avatarAt(g);
 }
 
+/** Auto combat's count for a fight begun: no hold, no rounds idle, carried over from the one before. */
+export function freshFight(g: Game): void {
+  g.autoProgress = Infinity;
+  g.autoIdle = 0;
+  g.autoHeld = false;
+  g.autoSwitchedAt = '';
+  g.foesEscaped = 0;
+}
+
 /** ULTIMA_5f86: to the arena and back: actors put aside, combat or camping, then everything restored. */
 export async function specialMap(g: Game, flags: number, a: number, b: number): Promise<void> {
   const s = g.s;
@@ -3351,11 +3360,7 @@ export async function specialMap(g: Game, flags: number, a: number, b: number): 
   s.mapId = 0xff;
   g.charmedBy.clear();
   newSpawns(g);
-  g.autoProgress = Infinity;
-  g.autoIdle = 0;
-  g.autoHeld = false;
-  g.autoSwitchedAt = '';
-  g.foesEscaped = 0;
+  freshFight(g);
   g.combatTable = copyActorTable(g);
   let fight = true;
   if (flags === 0) {
