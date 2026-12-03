@@ -19,7 +19,7 @@
 
 import * as modern from './modernKarma.ts';
 import { loadResource } from '../data/images.ts';
-import { combatLoop, newSpawns, placeCombatant, placeParty, specialMap } from './combat.ts';
+import { combatLoop, freshFight, newSpawns, placeCombatant, placeParty, specialMap } from './combat.ts';
 import { sleepTicks, TICK_MS } from './effects.ts';
 import { borderTitle, clearBorderTitle, commandPrompt, drawBottomLine, drawVitals, invertMember, leftArrow, rightArrow } from './frame.ts';
 import { byCompass, drawDungeonMap, smallView } from './dungeonMap.ts';
@@ -955,6 +955,7 @@ async function enterRoom(g: Game, cell: number): Promise<void> {
   updateFrame(g);
   s.combatFlags = 0x82;
   newSpawns(g);
+  freshFight(g);
   if (!(await combatLoop(g))) {
     if (s.exitDir === 0x4d) {
       const { endgame } = await import('./story.ts');
