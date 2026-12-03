@@ -5,7 +5,7 @@
  * played for the player, as keys the combat code reads like any other:
  * strike a foe in reach (with the weapon's reach), aim a missile at the
  * nearest in range, else close with the nearest foe, stepping round
- * whatever blocks the way; with the field won, leave it. All plays every
+ * whatever blocks the way; with the field won, loot it (Loot and Leave) and leave it. All plays every
  * such turn, until B is pressed twice in quick succession or Auto combat is
  * changed in the Pause menu (Start, Select, Escape); any other key pressed
  * meanwhile is let go. Allies plays every
@@ -33,6 +33,7 @@ import {
   aimableFoes,
 } from './combat.ts';
 import { autoTitle } from './frame.ts';
+import { lootField, lootOffer } from './loot.ts';
 import { CF, Game } from './game.ts';
 import { K } from './io.ts';
 import { eased } from './settings.ts';
@@ -254,9 +255,11 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
       handBack(g, 'room won');
       return 0;
     }
-    // Treasure on the field is the player's to open or to leave (a chest may be trapped): the party waits for
-    // them, and auto combat is still on for the next fight.
+    // Treasure on the field is taken as Loot and Leave takes it (loot.ts): each chest made safe and opened by whoever
+    // does it best, everything lying about picked up, and the field left. A chest that cannot be opened without
+    // risking a life is the player's: the party waits for them, and auto combat is still on for the next fight.
     if (fieldWon(g) && treasureLies(g)) {
+      if (!toldOfTreasure && lootOffer(g) === 'show' && (await lootField(g))) return K.Escape;
       if (!toldOfTreasure) g.print('(treasure lies here)\n');
       toldOfTreasure = true;
       return 0;

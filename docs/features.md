@@ -997,7 +997,11 @@ other hurt in the game kills as it always did.
   but the Avatar, whom the player plays: keys are the player's then, and
   one pressed in an ally's turn is let go; once the field is won the allies pass, and the Avatar leaves it
   (Leave combat, Loot and Leave, a room's exit) - or, with the Avatar
-  fallen, asleep or charmed, the allies leave it as All does. While it
+  fallen, asleep or charmed, the allies leave it as All does. All loots a
+  won field as Loot and Leave does - each chest made safe and opened by
+  whoever does it best, everything lying about picked up - and leaves it;
+  a chest that cannot be opened without risking a life is left for the
+  player, "(treasure lies here)". While it
   plays a turn, in either, "Auto" stands in the middle of the map's top
   border, over the sun and moons a fight out of doors shows there;
   Start, Select or Escape opens the Pause menu, where Auto combat can be
