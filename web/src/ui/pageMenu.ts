@@ -2,7 +2,7 @@
  * pageMenu.ts
  *
  * A box of the page's own, in plain HTML over the canvas (the installer, the crash box), driven as the game's menus
- * are: the d-pad, the left stick, the arrow keys or WASD move a highlight from button to button, A, Enter or Space
+ * are: the d-pad, the left stick, the arrow keys or WASD (by place: an AZERTY keyboard's ZQSD) move a highlight from button to button, A, Enter or Space
  * presses the one highlighted, B or Escape backs out where there is anything to back out of. The mouse and a finger
  * press the buttons themselves. The gamepad is read only while such a box is up, and the game's own reading of it
  * (gamepad.ts) is not running then or is held off (screen.ts push): one reader at a time.
@@ -49,24 +49,31 @@ export function nextFocus(places: Place[], from: number, move: Move): number {
   return best;
 }
 
-/** What a key does in such a box, if anything: the keyboard as a controller. */
-export function menuKey(key: string): Press | null {
+/**
+ * What a key does in such a box, if anything: the keyboard as a controller, its W A S D by their place on the keyboard
+ * (`code`, KeyboardEvent.code), as Controller input reads them (keyPlaces.ts): an AZERTY keyboard's Z Q S D. With no
+ * place given, by what they type.
+ */
+export function menuKey(key: string, code = ''): Press | null {
+  const letter = code.startsWith('Key') ? code.slice(3).toLowerCase() : code === '' ? key.toLowerCase() : '';
+  switch (letter) {
+    case 'w':
+      return 'up';
+    case 's':
+      return 'down';
+    case 'a':
+      return 'left';
+    case 'd':
+      return 'right';
+  }
   switch (key) {
     case 'ArrowUp':
-    case 'w':
-    case 'W':
       return 'up';
     case 'ArrowDown':
-    case 's':
-    case 'S':
       return 'down';
     case 'ArrowLeft':
-    case 'a':
-    case 'A':
       return 'left';
     case 'ArrowRight':
-    case 'd':
-    case 'D':
       return 'right';
     case 'Enter':
     case ' ':
@@ -225,7 +232,7 @@ export function driveMenu(root: HTMLElement, opts: MenuOptions): () => void {
       e.preventDefault();
       return press(e.shiftKey ? 'left' : 'right');
     }
-    const p = menuKey(e.key);
+    const p = menuKey(e.key, e.code);
     if (!p) return;
     e.preventDefault();
     // A held key repeats a move, as the d-pad does; a held A or B is one press.
@@ -236,7 +243,7 @@ export function driveMenu(root: HTMLElement, opts: MenuOptions): () => void {
   const keyup = (e: KeyboardEvent): void => {
     if (!top()) return;
     e.stopPropagation();
-    if (menuKey(e.key)) e.preventDefault();
+    if (menuKey(e.key, e.code)) e.preventDefault();
   };
   window.addEventListener('keydown', keydown, true);
   window.addEventListener('keyup', keyup, true);

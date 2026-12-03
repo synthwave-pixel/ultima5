@@ -41,7 +41,7 @@ describe('page menu: moving the highlight', () => {
 
 describe('page menu: the keys', () => {
   it('reads the arrows and WASD as the d-pad, Enter and Space as A, Escape as B', () => {
-    expect(['ArrowUp', 'w', 'W', 'ArrowDown', 's', 'ArrowLeft', 'a', 'ArrowRight', 'D'].map(menuKey)).toEqual([
+    expect(['ArrowUp', 'w', 'W', 'ArrowDown', 's', 'ArrowLeft', 'a', 'ArrowRight', 'D'].map((k) => menuKey(k))).toEqual([
       'up',
       'up',
       'up',

@@ -349,9 +349,19 @@ describes how the Enhanced interface and the Remastered look are drawn.
 - **Input**: Controller, how the game starts, reads the keyboard as a pad
   - W A S D or the arrows walk; Enter or Z is A; Space, Escape, X or B is
   B; Q, / or C is X; E, the full stop, V or Y is Y - and everything is
-  reached through the menus, which take the same keys. Classic makes
-  every command a letter again, as in 1988. Words and names are typed as
-  letters either way, and Y and N answer a yes-or-no question either way.
+  reached through the menus, which take the same keys. Those keys are
+  read by their place on the keyboard, not what it prints on them, so
+  every layout has the same cluster under the left hand: on a French
+  AZERTY keyboard Z Q S D walk and W is A (issue #98), and switching
+  layouts mid-game changes nothing. The **Keyboard** setting (Gameplay,
+  beside Input: Auto, QWERTY or AZERTY) names them as the keyboard prints
+  them - in Help's keyboard page and the settings' notes - Auto asking the
+  browser where it can say (Chrome, Edge, the desktop app; again whenever
+  the window comes back) and using the US names where it cannot (Firefox,
+  Safari, phones). Classic makes every command a letter again, as in
+  1988, read as the keys print them. Words and names are typed as letters
+  either way, and Y and N answer a yes-or-no question either way,
+  whatever the layout.
   With no letters shown, the commands 1988 spelt for theirs read plainly:
   Climb (Klimb), Stats (Ztats), Pick lock (Jimmy), and Dismount, or
   Disembark from a ship (X-it); Classic keeps 1988's names. The lines that
@@ -1056,8 +1066,8 @@ other hurt in the game kills as it always did.
   for a fight the player chose with Attack, a set piece (the trolls'
   toll, a Shadowlord), a towne, castle or dwelling, a dungeon room, or a
   fight at sea, aboard ship or with pirates.
-- **Gameplay** (Pause menu, and Settings at the title): the Interface (Enhanced or Retro), input, Auto Pause, the
-  rules, Snap attacks, Snap targets (small arrows round the foe X would strike), Max input
+- **Gameplay** (Pause menu, and Settings at the title): the Interface (Enhanced or Retro), input, Keyboard
+  (how Controller input's keys are named: Auto, QWERTY or AZERTY, #98), Auto Pause, the rules, Snap attacks, Snap targets (small arrows round the foe X would strike), Max input
   (how fast a held key, button or direction repeats - Very slow, Slow, Medium or Fast, the same on a keyboard, a
   gamepad and the touch pad, and only while the game is waiting, so no steps pile up to walk on after the key is let
   go; a fight beginning or ending, a place or level entered or left, or a moongate stops a held key until it is

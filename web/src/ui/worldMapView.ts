@@ -135,8 +135,11 @@ export interface WorldMapSource {
   here?: WorldMapHere;
   /** The map of the place with mark key `key` (Mark.key) on world `world`, where the party has been in it: A opens it. */
   placeMap?: (key: string, world: number) => WorldMapPlace | null;
-  /** A key read from the keyboard as the map takes it (a keyboard read as a controller's buttons); 0 for none. */
-  keyOf?: (code: number) => number;
+  /**
+   * A key read from the keyboard as the map takes it (a keyboard read as a controller's buttons); 0 for none. `place`,
+   * where the key lies on the keyboard (KeyboardEvent.code), the pad's keys being read by it (keyPlaces.ts).
+   */
+  keyOf?: (code: number, place: string) => number;
   /** The map closed. */
   onClose: () => void;
 }
@@ -821,7 +824,7 @@ export function showWorldMap(source: WorldMapSource): Promise<void> {
       e.stopPropagation();
       if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; // a modifier on its own is no key
       // A key as the game's map takes it (WorldMapSource.keyOf): a keyboard read as a controller is one here too.
-      const code = source.keyOf ? source.keyOf(codeOf(e)) : codeOf(e);
+      const code = source.keyOf ? source.keyOf(codeOf(e), e.code) : codeOf(e);
       if (code !== 0) act(actionOf(code), e.repeat);
     };
     window.addEventListener('keydown', key, true);

@@ -59,6 +59,8 @@ export function bumpInto(g: Game, command: number, dir: number): void {
  * all - everything is reached through the menus - and any other letter is
  * ignored rather than doing something the player did not ask for. 0
  * means: wait for another key. [ and ] are the shoulders, LB and RB, with either input (a key no command has).
+ * The keys are named here as a US keyboard prints them, but in this mode they come by their place on the keyboard
+ * (ui/screen.ts placedKey, keyPlaces.ts): an AZERTY keyboard's Z Q S D walk, as its W A S D would on a US one (#98).
  */
 export function asPad(g: GameCore, k: number): number {
   if (k === 0x5b) return Pad.LB;
@@ -98,6 +100,13 @@ export function asPad(g: GameCore, k: number): number {
 }
 
 /**
+ * What key `k`, just read, typed (Platform.typedAs): in Controller input the pad's keys come by their place on the
+ * keyboard (an AZERTY keyboard's Z as W, up: issue #98), but a word or a name is typed in letters, and so is the Y or
+ * N of a question - on any keyboard what its keys print. Read at once, before another key is.
+ */
+export const typedKey = (g: GameCore, k: number): number => g.p.typedAs?.(k) ?? k;
+
+/**
  * A key for a menu: no cursor turns and nothing animates, but a keyboard
  * read as a controller is still one - W A S D move the bar, Z chooses, X
  * backs out - and the letters, which are nobody's shortcuts in that mode,
@@ -111,9 +120,11 @@ export async function menuKey(g: GameCore, keep: number[] = [], idle?: () => voi
       g.titleIdle?.();
       idle?.();
     });
-    g.lastRaw = raw;
+    // The key as it typed, a letter wherever it lies (the Konami code's B and A, choiceSeen).
+    const typedAs = typedKey(g, raw);
+    g.lastRaw = typedAs;
     // Letters the menu itself answers to (Y and N at a yes or no) are letters even on a keyboard read as a pad.
-    if (raw < 0x100 && keep.includes(upper(raw))) return upper(raw);
+    if (typedAs < 0x100 && keep.includes(upper(typedAs))) return upper(typedAs);
     const k = asPad(g, raw);
     noteBack(g, k);
     // Start or Select holds the game from any menu, as from the command prompt; the menu is drawn again after
@@ -170,18 +181,21 @@ export function noteScene(g: Game): void {
 
 /** Whether rawKey's last key was the player's own, not queued nor auto combat's (whose Escape leaves a won field). */
 let pressed = false;
+/** The key rawKey last read as it was given, before `literal` took what it typed (typedKey): getCharYN's, which wants both. */
+let given = 0;
 
 /**
  * A raw key (a DOS code or a controller button) with the cursor turning,
  * and the map animating outside dungeons (or `idle`). `literal` is for
  * the places a player types words and names, where the letters are
- * letters whatever the keyboard is set to be. `command` for the command
+ * letters whatever the keyboard is set to be - and what the keys print,
+ * not where they lie (typedKey). `command` for the command
  * prompt's own wait, where a lost focus opens the Pause menu.
  */
 async function rawKey(g: Game, idle?: () => void, literal = false, command = false): Promise<number> {
   pressed = false;
   const queued = typed.shift();
-  if (queued !== undefined) return queued;
+  if (queued !== undefined) return (given = queued);
   // A key of the player's own: a creature's walking into queued nothing that is still to come (Game.bumpFight).
   g.bumpFight = false;
   // Anything said for the Dialog setting's box shown before the player answers (merchantSpeech.ts).
@@ -217,7 +231,8 @@ async function rawKey(g: Game, idle?: () => void, literal = false, command = fal
     if (key === LOST_FOCUS && !command) continue;
     // The right stick's turns likewise (io.ts TURN_LEFT): a flick of it answers no other question.
     if ((key === TURN_LEFT || key === TURN_RIGHT) && !command) continue;
-    const k = literal ? key : asPad(g, key);
+    given = key;
+    const k = literal ? typedKey(g, key) : asPad(g, key);
     // Start or Select holds the game from any prompt, as from the command prompt (which answers them itself).
     if ((k === Pad.Start || k === Pad.Select) && !command && g.inPlay && !g.paused) {
       await pauseHere(g);
@@ -421,7 +436,8 @@ export async function getCharYN(g: Game): Promise<number> {
     // the pad's Y button: nobody asked "dost thou wish to leave?" should find that typing Y does nothing.
     const key = await rawKey(g, undefined, true);
     if (key < 0x100 && (upper(key) === 0x59 || upper(key) === 0x4e)) return upper(key);
-    const k = asPad(g, key);
+    // Anything else as a pad's, the key by its place (rawKey's `given`).
+    const k = asPad(g, given);
     if (k === 0) continue;
     if (k < 0x100) return upper(k);
     if (k === Pad.A) return 0x59;
