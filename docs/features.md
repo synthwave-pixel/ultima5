@@ -1022,10 +1022,18 @@ other hurt in the game kills as it always did.
   where Attack would reach a foe, a shot or a throw along a clear line -
   and with the hand Attack asks first, where none reaches a creature (a
   spiked helm swung before the axe at a charmed friend), else it closes
-  in. Fights it goes nowhere in for thirty turns are handed back, and so
-  is a dungeon room once no foe is in sight (its exit the player's to
-  choose): All or Allies is held for the rest of that fight alone, there
-  again for the next - or at once, changed in the Pause menu. It never
+  in. Fights it goes nowhere in for fifteen rounds - no foe hurt or down
+  in all that time, counted round by round so a full party is given as
+  long as one alone, and a blow counted though more foes have come since
+  (a daemon gated in, a copy split off, a foe back from vanishing) - are
+  handed back, and so is a dungeon room once its foes are beaten (its exit
+  the player's to choose); a room whose foes have all vanished is not
+  taken for won, the turn passed till they come again. Each hand-back
+  says why, in brackets in the message pane: "(Auto: no progress)",
+  "(Auto: room won)", "(Auto: nothing to shoot)", "(Auto: can't aim)" or
+  "(Auto: foe unseen)" (discussion #97). All or Allies is held for the
+  rest of that fight alone, there again for the next - or at once,
+  changed in the Pause menu. It never
   walks one of the party off the field while foes stand: a member hemmed
   in at its edge passes rather than step out of the fight.
 - **Gameplay** (Pause menu, and Settings at the title): the Interface (Enhanced or Retro), input, Auto Pause, the

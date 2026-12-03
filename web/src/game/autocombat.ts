@@ -49,10 +49,11 @@ const PACE_MS = 120;
 let lastPlace = '';
 let stuck = 0;
 /**
- * Party turns in a row with no foe hurt and none down (Game.autoIdle): past this the fight is going nowhere - foes
- * out of reach, blows that never land, an ally striking at a wall - and the player takes over.
+ * Rounds in a row with no foe hurt and none down (Game.autoIdle counts the party's turns, each of its side a turn a
+ * round): past this the fight is going nowhere - foes out of reach, blows that never land, an ally striking at a wall -
+ * and the player takes over. Rounds, not turns, so a full party is given as long as one alone (discussion #97).
  */
-const MAX_IDLE = 30;
+const MAX_IDLE_ROUNDS = 15;
 /** Keys in a row spent moving the crosshair. */
 let aiming = 0;
 /** Whether the player has been told, this fight, that the field is won and there is treasure on it. */
@@ -105,8 +106,10 @@ function avatarActs(g: Game): boolean {
  * of this fight, the player playing from here, and is there for the next (issue #49) - changed in the Pause menu, it
  * plays again at once (solo.ts setAutoCombat).
  */
-function handBack(g: Game): void {
+function handBack(g: Game, why: string): void {
   g.autoHeld = true;
+  if (g.text.win.x !== 0) g.printChar('\n');
+  g.print(`(Auto: ${why})\n`);
 }
 
 /** How soon after a B in a turn auto combat played a second B turns it off (ms): a double press. */
@@ -195,7 +198,7 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
     // Aiming that goes nowhere (a foe the crosshair cannot be brought to) is given up, and the fight handed back.
     if (++aiming > MAX_AIMING) {
       aiming = 0;
-      handBack(g);
+      handBack(g, "can't aim");
       return K.Escape;
     }
     // A creature on the party's side looses at its snap target (combat.ts snapTarget): a foe along a clear line for
@@ -230,8 +233,17 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
       (c, i) => c.flags !== 0 && (c.flags & (CF.Dead | CF.Invisible)) === CF.Invisible && onMonsterSide(g, i) && !spared(i),
     );
     if (!unseen) return K.Space;
-    handBack(g);
+    handBack(g, 'foe unseen');
     return 0;
+  }
+  // Foes left, every one of them unseen (vanished, to come again): the field is not won - the turn passed, while the
+  // fight is watched for going nowhere as any other is. A dungeon room's would otherwise be taken for won at once.
+  const unseenFoes = g.combat.filter(
+    (c, i) => c.flags !== 0 && (c.flags & (CF.Dead | CF.Invisible)) === CF.Invisible && onMonsterSide(g, i) && !spared(i),
+  );
+  if (foes.length === 0 && unseenFoes.length > 0) {
+    if (idle(g, unseenFoes)) return 0;
+    return K.Space;
   }
   if (foes.length === 0) {
     // With Allies, the field won is the Avatar's to leave - by Leave combat, Loot and Leave, or a room's exit - and the
@@ -239,7 +251,7 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
     if (allies && avatarActs(g)) return K.Space;
     if ((s.combatFlags & 0x80) !== 0) {
       // A dungeon room is left by its exits, which the player chooses: hand the party back.
-      handBack(g);
+      handBack(g, 'room won');
       return 0;
     }
     // Treasure on the field is the player's to open or to leave (a chest may be trapped): the party waits for
@@ -252,19 +264,7 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
     return fieldWon(g) ? K.Escape : K.Space;
   }
   toldOfTreasure = false;
-  // The fight going anywhere: the foes' hit points and number lower than at the last party turn that lowered them.
-  // Where they have not fallen for long - the foes out of reach, or blows that never land, a member's or an ally's -
-  // the fight is handed back, whoever is striking at what.
-  const left = foes.reduce((n, c) => n + 1000 + (c.flags & CF.Player ? s.members[c.who].hp : c.hp), 0);
-  if (left < g.autoProgress) {
-    g.autoProgress = left;
-    g.autoIdle = 0;
-  } else if (++g.autoIdle > MAX_IDLE) {
-    g.autoIdle = 0;
-    g.autoProgress = Infinity;
-    handBack(g);
-    return 0;
-  }
+  if (idle(g, foes)) return 0;
   const f = foes[0];
   const d = reach(f.x, f.y, me.x, me.y);
   // The arms in hand the wrong ones for the fight as it stands: Switch Weapon (switchWeapon.ts), its turn spent.
@@ -272,7 +272,7 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
   // A bow or crossbow with nothing to shoot and no melee arms to switch to (kept in hand with the Modern and Story
   // rules): Attack would only say so, again and again - the player's to choose what this member does.
   if (member && unloaded(g, me.who)) {
-    handBack(g);
+    handBack(g, 'nothing to shoot');
     return 0;
   }
   // A member strikes where Attack would find a foe for one of their hands (combat.ts canStrike: a shot or a throw
@@ -315,6 +315,29 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
   const dx = Math.sign(f.x - me.x);
   const dy = Math.sign(f.y - me.y);
   return Math.abs(f.y - me.y) >= Math.abs(f.x - me.x) && dy ? (dy < 0 ? K.Up : K.Down) : dx < 0 ? K.Left : K.Right;
+}
+
+/**
+ * The fight going nowhere (MAX_IDLE_ROUNDS), handed back if so: the foes' hit points and number, `foes`, lower than at
+ * the party's turn before - a foe hurt or down since. Measured against the turn before, not the fight's lowest, so a
+ * foe come back from vanishing, a copy split off or a daemon gated in does not leave the blows that follow uncounted
+ * till the total is back below where it was (discussion #97).
+ */
+function idle(g: Game, foes: Game['combat']): boolean {
+  const s = g.s;
+  const left = foes.reduce((n, c) => n + 1000 + (c.flags & CF.Player ? s.members[c.who].hp : c.hp), 0);
+  const progress = left < g.autoProgress;
+  g.autoProgress = left;
+  if (progress) {
+    g.autoIdle = 0;
+    return false;
+  }
+  const side = g.combat.filter((c, i) => c.flags !== 0 && (c.flags & CF.Dead) === 0 && !onMonsterSide(g, i)).length;
+  if (++g.autoIdle <= MAX_IDLE_ROUNDS * Math.max(1, side)) return false;
+  g.autoIdle = 0;
+  g.autoProgress = Infinity;
+  handBack(g, 'no progress');
+  return true;
 }
 
 const KLIMB = 0x4b;
