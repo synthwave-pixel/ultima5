@@ -251,13 +251,13 @@ export async function askAdventure(g: GameCore, classicYear = 1988): Promise<voi
     [
       {
         label: 'Modern (recommended)',
-        note: 'Poison, hunger never kill. XP shared. Fights eased.',
+        note: 'Poison, hunger never kill. XP to all. Fights eased.',
       },
       {
         label: `Classic (as in ${classicYear})`,
         note: `As in ${classicYear}: deadly, XP unshared.`,
       },
-      { label: 'Story (relaxed)', note: 'As Modern, never hungry; fights eased more.' },
+      { label: 'Story (relaxed)', note: 'As Modern, never hungry, full XP; fights eased more.' },
     ],
     0,
     true,

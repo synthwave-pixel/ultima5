@@ -5,8 +5,8 @@ import { newGame } from './helpers.ts';
 
 /** Ultima V's own notes, as the Gameplay and Appearance lines say them with no game's words set. */
 const RULES: Record<Rules, string> = {
-  story: 'As Modern, never hungry, fights eased more.',
-  modern: 'Poison, hunger never kill; XP shared; fights eased; a deeper Path.',
+  story: 'As Modern, never hungry, full XP to all, fights eased more.',
+  modern: 'Poison, hunger never kill; XP to all; fights eased; a deeper Path.',
   classic: 'As in 1988, as the Apple II has it: deadly.',
 };
 const INTERFACE = {
