@@ -194,6 +194,13 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
     (c, i) => c.flags !== 0 && (c.flags & CF.Dead) === 0 && (c.flags & CF.Invisible) === 0 && onMonsterSide(g, i) && !spared(i),
   );
   foes.sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
+  /**
+   * A foe on this one's own square: an invisible ghost or a buried corpser walked onto and come back (what cannot be
+   * seen does not block, as in 1988: docs/fixing-1988.md), or a swarm set down together. Nothing strikes its own
+   * square - Attack asks a way, and the crosshair loosed there takes nothing - so it is never aimed at: the member steps
+   * off it, and strikes it from beside.
+   */
+  const here = (c: { x: number; y: number }): boolean => c.x === me.x && c.y === me.y;
   await g.p.sleep(PACE_MS);
   if (s.crosshair !== 0) {
     // Aiming that goes nowhere (a foe the crosshair cannot be brought to) is given up, and the fight handed back.
@@ -206,7 +213,8 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
     // what it throws, spits or breathes, not the nearest foe the aim starts on - which may stand behind a rock that
     // takes the shot, turn after turn. A member at a foe the weapon aimed reaches along a clear line (aimableFoes):
     // the one it struck last while it is one, else the nearest - not where the aim began (issue #40).
-    const pick = member ? memberAim(g, s.combatTurn, spared) : snapTarget(g, s.combatTurn);
+    const aimed = member ? memberAim(g, s.combatTurn, spared) : snapTarget(g, s.combatTurn);
+    const pick = aimed >= 0 && here(g.combat[aimed]) ? -1 : aimed;
     // Loosed only at a foe: not at a creature summoned or charmed to the party's side the crosshair lies on or passes.
     const on = combatantAt(g, s.crossX, s.crossY);
     if (on >= 0 && on !== s.combatTurn && onMonsterSide(g, on) && !spared(on) && (pick < 0 || on === pick)) return K.Enter;
@@ -215,7 +223,7 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
       : s.weapon === 0xff || s.weapon === 0 || keepsLastThrown(g, s.weapon)
         ? 1
         : Math.max(1, g.data.bytes(0x1664, 0x38)[s.weapon] ?? 1);
-    const f = pick >= 0 ? g.combat[pick] : foes.find((c) => reach(c.x, c.y, me.x, me.y) <= range);
+    const f = pick >= 0 ? g.combat[pick] : foes.find((c) => !here(c) && reach(c.x, c.y, me.x, me.y) <= range);
     if (!f) return K.Escape;
     const dx = Math.sign(f.x - s.crossX);
     const dy = Math.sign(f.y - s.crossY);
@@ -268,6 +276,13 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
   }
   toldOfTreasure = false;
   if (idle(g, foes)) return 0;
+  if (foes.some(here)) {
+    const off = [K.Up, K.Right, K.Down, K.Left].find((k) => {
+      const [dx, dy] = STEPS.get(k) ?? [0, 0];
+      return onField(me.x + dx, me.y + dy) && arenaFree(g, actor(g, me.actor).tile, me.x + dx, me.y + dy);
+    });
+    if (off !== undefined) return off;
+  }
   const f = foes[0];
   const d = reach(f.x, f.y, me.x, me.y);
   // The arms in hand the wrong ones for the fight as it stands: Switch Weapon (switchWeapon.ts), its turn spent.
