@@ -290,6 +290,7 @@ describe('the Pause menu, Gameplay and Settings', () => {
       'Snap attacks',
       'Snap targets',
       'Max input',
+      'Quick fights',
     ]);
     expect(appearanceLines(g).map(name)).toEqual(['Back', 'Look', 'Status letters', 'Font', 'Dialog', 'Scanlines', 'Smooth motion']);
     expect(settingLines(g).map(name)).toEqual(['Back', 'Battery saver', 'Export saved game', 'Import saved game', 'Enhanced Edition']);

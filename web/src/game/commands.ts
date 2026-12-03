@@ -49,6 +49,7 @@ export async function processCommand(g: Game, key: number): Promise<number> {
   } finally {
     g.bumpDir = 0;
     g.bumpWho = -1;
+    g.bumpFight = false;
     // A spell chosen from the menu that the command never came to cast (castCommand takes it) is not the next one's.
     g.castPreset = null;
     g.castOn = null;
@@ -80,10 +81,10 @@ async function command(g: Game, key: number): Promise<number> {
         g.say(0xa134); // "Pass\n"
       }
       return 1;
-    case 0x41: // Attack
-      if (s.mapId === 0) return attackOutdoors(g);
+    case 0x41: // Attack - or a creature walked into (Game.bumpFight), a fight that may be quick (quickFights.ts)
+      if (s.mapId === 0) return attackOutdoors(g, g.bumpFight);
       if (s.mapId < 0x21) return attackInTown(g);
-      return attackInDungeon(g);
+      return attackInDungeon(g, g.bumpFight);
     case 0x42: // Board
       return boardCommand(g);
     case 0x43: // Cast

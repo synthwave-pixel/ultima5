@@ -1395,6 +1395,12 @@ export function gameplayLines(g: GameCore): Setting[] {
       note: 'How fast a held key, button or direction repeats.',
       act: () => void (o.maxInput = INPUT_PACE_NAMES[(INPUT_PACE_NAMES.indexOf(o.maxInput) + 1) % INPUT_PACE_NAMES.length]),
     },
+    {
+      // Quick fights (settings.ts quickFights, quickFights.ts).
+      label: `Quick fights: ${onOff(o.quickFights)}`,
+      note: 'Weak wandering monsters fought for you at once.',
+      act: () => void (o.quickFights = !o.quickFights),
+    },
   ];
 }
 

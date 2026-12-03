@@ -193,7 +193,9 @@ async function mayMove(g: Game, dx: number, dy: number): Promise<boolean> {
       ((other >= 0x80 && other !== 0xfc && (other < 0xe8 || other > 0xef)) || (other & 0xfc) === 0x2c) &&
       !(tileAt(g, s.x, s.y) < T.Poison && ((s.partyTile & 0xfc) === 0x28 || (s.partyTile & 0xfe) === 0x14))
     ) {
-      // Bump to act (the port's): walking into a creature attacks it (where Attack would: not from a skiff or carpet on water).
+      // Bump to act (the port's): walking into a creature attacks it (where Attack would: not from a skiff or carpet on water),
+      // a fight that may be a quick one (quickFights.ts).
+      g.bumpFight = true;
       bumpInto(g, 0x41, dx < 0 ? K.Left : dx > 0 ? K.Right : dy < 0 ? K.Up : K.Down);
     } else if ((s.partyTile < 0x20 || s.partyTile >= 0x2c) && bumpOther(g, other, dx, dy)) {
       // Bump to act (the port's): anything else there is to do with it, off the water (bumpAct.ts).
@@ -497,8 +499,8 @@ export async function enterCommand(g: Game): Promise<number> {
   }
 }
 
-/** MAINOUT_06ec: Attack outdoors. */
-export async function attackOutdoors(g: Game): Promise<number> {
+/** MAINOUT_06ec: Attack outdoors; `bumped`, a creature walked into (Game.bumpFight), not the player's Attack. */
+export async function attackOutdoors(g: Game, bumped = false): Promise<number> {
   const s = g.s;
   g.say(0x29fe); // "Attack-"
   if (tileAt(g, s.x, s.y) < T.Poison && ((s.partyTile & 0xfc) === 0x28 || (s.partyTile & 0xfe) === 0x14)) {
@@ -510,7 +512,7 @@ export async function attackOutdoors(g: Game): Promise<number> {
     const y = s.y + s.dy;
     const dir = s.dx;
     const target = actorTileAt(g, x, y, s.level) & 0xfc;
-    if (target === 0x2c || (target !== 0xb4 && target !== 0xe8 && target >= 0x40)) await attackCombat(g, s.dx === 32 ? dir : s.dx);
+    if (target === 0x2c || (target !== 0xb4 && target !== 0xe8 && target >= 0x40)) await attackCombat(g, s.dx === 32 ? dir : s.dx, bumped);
     else g.say(0x2a10); // "Nothing to attack!\n"
   }
   return 0;
@@ -695,7 +697,7 @@ async function creatureReaches(g: Game, i: number): Promise<void> {
       await hullDamage(g);
       return;
     }
-    await attackCombat(g, i);
+    await attackCombat(g, i, true);
   } else {
     await hullDamage(g);
   }

@@ -911,6 +911,7 @@ async function monsterTurn(g: Game): Promise<void> {
       await cue(g, 'Withdraw', () => g.sound.sweep(0x4b0, 2000, 1, 0x28));
       sayName(g, s.combatTurn);
       g.say(0x6d8c); // " escapes!\n"
+      if ((c.flags & CF.Player) === 0) g.foesEscaped++;
       removeCombatant(g, -s.combatTurn - 1);
       if ((c.flags & CF.Player) === 0 && c.who === 0x2f) passOut(g);
     }
@@ -3352,6 +3353,7 @@ export async function specialMap(g: Game, flags: number, a: number, b: number): 
   g.autoIdle = 0;
   g.autoHeld = false;
   g.autoSwitchedAt = '';
+  g.foesEscaped = 0;
   g.combatTable = copyActorTable(g);
   let fight = true;
   if (flags === 0) {
@@ -3440,8 +3442,12 @@ export async function ringVanishes(g: Game, m: number, ring: number): Promise<vo
   unequip(g, m, ring);
 }
 
-/** ULTIMA_6150_Combat: a fight with actor `foe` on an arena chosen by the ground and the foe. */
-export async function attackCombat(g: Game, foe: number): Promise<void> {
+/**
+ * ULTIMA_6150_Combat: a fight with actor `foe` on an arena chosen by the ground and the foe. `wandering`: a creature
+ * walked into or come at the party, not the player's Attack nor a set piece - played out at once, where it may be, as
+ * a quick fight (quickFights.ts): never on the water, nor with pirates or a Shadowlord.
+ */
+export async function attackCombat(g: Game, foe: number, wandering = false): Promise<void> {
   const s = g.s;
   const a = actor(g, foe);
   const kind = a.tile & 0xfc;
@@ -3492,11 +3498,18 @@ export async function attackCombat(g: Game, foe: number): Promise<void> {
       arena = byGround[ground] ?? (s.mapId !== 0 ? 8 : 2);
     }
   }
-  loadArena(g, arena);
-  await specialMap(g, 0, foe, 0);
-  await afterCombat(g, foe);
-  buildLightMap(g);
-  passTime(g, 0);
+  const fight = async (h: Game): Promise<void> => {
+    loadArena(h, arena);
+    await specialMap(h, 0, foe, 0);
+    await afterCombat(h, foe);
+    buildLightMap(h);
+    passTime(h, 0);
+  };
+  if (wandering && !water && kind !== 0xfc && kind !== 0x2c) {
+    const { quickFight } = await import('./quickFights.ts');
+    if (await quickFight(g, fight)) return;
+  }
+  await fight(g);
 }
 
 /** CMDS_0000: camping: the party sleeps (a bard on watch plays), maybe ambushed; rested at last, and perhaps a visitor. False if there was no fight. */
