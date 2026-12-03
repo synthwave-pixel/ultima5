@@ -886,8 +886,46 @@ async function monsterAttacks(g: Game, i: number): Promise<boolean> {
   return true;
 }
 
+/** The corpser's kind (DATA.OVL's creatures). */
+const CORPSER = 0x2d;
+
+/**
+ * A wounded corpser fleeing under the ground, with the Story and Modern rules (the port's): away at once - " escapes!"
+ * as any creature that flees off the field - wherever the party has not closed every way to the field's edge; beneath
+ * the ground it goes where it will, only those standing over it in its way. A party set on the kill rings it round; one
+ * that drove it off need not wait. 1988's corpser, kept by the Classic rules, digs only through grass, and one that fled
+ * to the last of it sat there buried, out of reach and mending, until it was well enough to fight again.
+ */
+function burrowsAway(g: Game, i: number): boolean {
+  const c = g.combat[i];
+  if (c.who !== CORPSER || (c.flags & CF.F2) === 0 || !onMonsterSide(g, i) || !easedRules(g)) return false;
+  const held = (x: number, y: number): boolean =>
+    g.combat.some((o, j) => j !== i && o.flags !== 0 && (o.flags & CF.Dead) === 0 && o.x === x && o.y === y && !onMonsterSide(g, j));
+  const seen = new Set([c.y * 11 + c.x]);
+  const queue = [[c.x, c.y]];
+  for (let k = 0; k < queue.length; k++) {
+    const [x, y] = queue[k];
+    if (x === 0 || y === 0 || x === 10 || y === 10) {
+      g.s.d58a2 = 0x10;
+      return true;
+    }
+    for (const [dx, dy] of [
+      [0, 1],
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+    ]) {
+      const [nx, ny] = [x + dx, y + dy];
+      if (seen.has(ny * 11 + nx) || held(nx, ny)) continue;
+      seen.add(ny * 11 + nx);
+      queue.push([nx, ny]);
+    }
+  }
+  return false;
+}
+
 /** COMBAT_03f4: a monster's (or charmed member's) turn. */
-async function monsterTurn(g: Game): Promise<void> {
+export async function monsterTurn(g: Game): Promise<void> {
   const s = g.s;
   const c = g.combat[s.combatTurn];
   s.weapon = 0;
@@ -905,7 +943,7 @@ async function monsterTurn(g: Game): Promise<void> {
     if (await monsterMagic(g, s.combatTurn)) return;
     if (await monsterAttacks(g, s.combatTurn)) return;
   }
-  if (monsterMove(g, s.combatTurn)) {
+  if (burrowsAway(g, s.combatTurn) || monsterMove(g, s.combatTurn)) {
     if (s.d58a2 & 0x10) {
       g.printChar('\n');
       await cue(g, 'Withdraw', () => g.sound.sweep(0x4b0, 2000, 1, 0x28));
