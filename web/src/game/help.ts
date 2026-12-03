@@ -9,6 +9,7 @@
 import type { GameCore } from './gameCore.ts';
 import type { Page } from './menu.ts';
 import { Colour } from '../ui/colours.ts';
+import { keyLabel } from './keyPlaces.ts';
 
 /** A closed outline's inside filled, a row at a time, in the pen's colour (the controller's body). */
 function fillShape(g: GameCore, points: [number, number][]): void {
@@ -119,6 +120,27 @@ const PICTURE: Page = {
   },
 };
 
+/**
+ * The keyboard as a pad (input.ts asPad), its keys named as the player's keyboard prints them (the Keyboard setting,
+ * keyPlaces.ts): the keys are read by their place, so an AZERTY keyboard's ways are Z Q S D (issue #98).
+ */
+function keyboardPage(g: GameCore): Page {
+  const at = (...codes: string[]): string[] => codes.map((c) => keyLabel(g.options.keyboard, c));
+  return {
+    title: 'The keyboard',
+    lines: [
+      `${at('KeyW', 'KeyA', 'KeyS', 'KeyD').join('')}, arrows: d-pad`,
+      `Enter, ${at('KeyZ').join('')}: A`,
+      `Space, Esc, ${at('KeyX', 'KeyB').join(', ')}: B`,
+      `${at('KeyQ', 'Slash', 'KeyC').join(', ')}: X`,
+      `${at('KeyE', 'Period', 'KeyV', 'KeyY').join(', ')}: Y`,
+      `${at('BracketLeft', 'BracketRight').join(', ')}: LB, RB`,
+      'Esc at the prompt:',
+      '  pause',
+    ],
+  };
+}
+
 const CONTROLLER: Page[] = [
   PICTURE,
   {
@@ -145,19 +167,6 @@ const CONTROLLER: Page[] = [
       '  to ask',
       'On a world map:',
       '  back to the party',
-    ],
-  },
-  {
-    title: 'The keyboard',
-    lines: [
-      'WASD, arrows: d-pad',
-      'Enter, Z: A',
-      'Space, Esc, X, B: B',
-      'Q, /, C: X',
-      'E, ., V, Y: Y',
-      '[, ]: LB, RB',
-      'Esc at the prompt:',
-      '  pause',
     ],
   },
   {
@@ -298,5 +307,8 @@ function partyPage(g: GameCore): Page {
 
 /** The Help pages for the input set and the look in use. */
 export function helpPages(g: GameCore): Page[] {
-  return [...(g.options.input === 'controller' ? CONTROLLER : LETTERS), dungeonPage(g), partyPage(g)];
+  if (g.options.input !== 'controller') return [...LETTERS, dungeonPage(g), partyPage(g)];
+  // The keyboard's page after the buttons', where it always stood.
+  const keys = CONTROLLER.findIndex((p) => p.title === 'In a fight');
+  return [...CONTROLLER.slice(0, keys), keyboardPage(g), ...CONTROLLER.slice(keys), dungeonPage(g), partyPage(g)];
 }

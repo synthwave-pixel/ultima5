@@ -12,6 +12,7 @@ import { signInk, tinted } from './colours.ts';
 import type { Font } from '../data/font.ts';
 import type { Appearance } from '../game/appearance.ts';
 import { K, type Draw, type Effects, type HarpView, type Platform, type Sound } from '../game/io.ts';
+import { padKeyAt } from '../game/keyPlaces.ts';
 import { bitPicture, picture, type Picture } from '../data/images.ts';
 import { TileAnimator, type TileEffects } from './animate.ts';
 import { menuUp } from './pageMenu.ts';
@@ -172,6 +173,22 @@ export function dosKey(e: KeyboardEvent): number {
   return 0;
 }
 
+/**
+ * A keydown as the game is given it (`k`), and what the key typed (`typed`, dosKey's). With `byPlace` (Controller
+ * input) a key of the pad's cluster is given by its place on the keyboard (KeyboardEvent.code, keyPlaces.ts) as the
+ * character a US keyboard types there - an AZERTY keyboard's Z, where a US W is, is 'w', up - so asPad, and all that
+ * reads the keyboard as a pad after it, need know nothing of layouts, and a layout switched mid-game changes nothing
+ * (issue #98). It is done here, as the key comes, rather than where it is read, because the keys a held key repeats
+ * and the turns taken two at a time (dropRepeat, inTwos) are decided here too, on the key given. What the key typed
+ * goes along with it (push, typedAs) for the places the game reads words, names and the Y and N of a question, which
+ * are letters on any keyboard. A Ctrl key is left as it types; Classic input's letters, its commands, always are.
+ */
+export function placedKey(e: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey'>, byPlace: boolean): { k: number; typed: number } {
+  const typed = dosKey(e as KeyboardEvent);
+  const placed = byPlace && !e.ctrlKey ? padKeyAt(e.code) : 0;
+  return { k: placed || typed, typed };
+}
+
 class Silence implements Sound {
   async pulse(): Promise<void> {}
   async noise(): Promise<void> {}
@@ -199,6 +216,15 @@ export class Screen implements Platform {
   /** When each key waiting was pushed (performance.now), in step with `keys`; and when the key last taken was. */
   private readonly keyTimes: number[] = [];
   private takenAt = 0;
+  /** What each key waiting typed (placedKey), in step with `keys`; and the key last taken, and what it typed (typedAs). */
+  private readonly typedKeys: number[] = [];
+  private lastGiven = 0;
+  private lastTyped = 0;
+  /**
+   * Whether the pad's keys are read by their place on the keyboard (placedKey), asked at each: Controller input's
+   * (set from the options, pageHooks.ts).
+   */
+  byPlace: (() => boolean) | null = null;
   private waiter: ((k: number) => void) | null = null;
   /** Called on every key (audio unlocks from a gesture). */
   onKey: (() => void) | null = null;
@@ -433,16 +459,16 @@ export class Screen implements Platform {
       if (e.metaKey || e.altKey) return;
       // Typing in a box of the page's own (a name, a pasted save) is the box's.
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const k = dosKey(e);
+      const { k, typed } = placedKey(e, this.byPlace?.() ?? false);
       if (k === 0) return;
       e.preventDefault();
       // The system's own repeats are not pressed: they only say the key is still down. A held key repeats at the
       // game's pace instead (holds.ts), by the key and not what it types, so a Shift let go first does not leave it
       // held.
       if (e.repeat) return this.holds.seen(`key:${e.code}`);
-      this.push(k, true);
+      this.push(k, true, false, typed);
       // Whether it repeats is asked at each repeat (dropRepeat), as it may change while the key is held.
-      this.holds.hold(`key:${e.code}`, () => void (this.dropRepeat?.(k) || this.push(k, true, true)), keyUpsLost);
+      this.holds.hold(`key:${e.code}`, () => void (this.dropRepeat?.(k) || this.push(k, true, true, typed)), keyUpsLost);
     });
     window.addEventListener('keyup', (e) => this.holds.letGo(`key:${e.code}`));
     // Out of the window, its key-ups go elsewhere.
@@ -1359,9 +1385,10 @@ export class Screen implements Platform {
   /**
    * A key from any source (keyboard, touch, gamepad); `pressed` false for one the page itself sends. `held`, a held
    * key's repeat: let go where one already waits its turn - a phone that steps slower than the repeats come had
-   * walked on, a step for each kept, long after the thumb was lifted.
+   * walked on, a step for each kept, long after the thumb was lifted. `typed`, what a key read by its place typed
+   * (placedKey); anything else typed itself.
    */
-  push(k: number, pressed = true, held = false): void {
+  push(k: number, pressed = true, held = false, typed = k): void {
     // A box of the page's own over the game (the crash box) takes the controller and the touch pad's keys itself.
     if (menuUp()) return;
     if (pressed) {
@@ -1374,11 +1401,16 @@ export class Screen implements Platform {
       const w = this.waiter;
       this.waiter = null;
       this.takenAt = performance.now();
-      w(this.inTwos?.take(k, held, this.takenAt) ?? k);
+      const given = this.inTwos?.take(k, held, this.takenAt) ?? k;
+      this.taken(given, given === k ? typed : given);
+      w(given);
     } else if (this.keys.length < 16 && !(held && this.keys.length > 0)) {
       const now = performance.now();
-      this.keys.push(this.inTwos?.take(k, held, now) ?? k);
+      const given = this.inTwos?.take(k, held, now) ?? k;
+      this.keys.push(given);
       this.keyTimes.push(now);
+      // (A key the turns in twos made another - a way held over for its pair - is that key, typing nothing else.)
+      this.typedKeys.push(given === k ? typed : given);
     }
   }
 
@@ -1653,11 +1685,24 @@ export class Screen implements Platform {
     return this.take() ?? 0;
   }
 
-  /** The first key waiting, and when it was pushed noted (pressedAt). */
+  /** The first key waiting, and when it was pushed noted (pressedAt), and what it typed (typedAs). */
   private take(): number | undefined {
     const k = this.keys.shift();
-    if (k !== undefined) this.takenAt = this.keyTimes.shift() ?? performance.now();
+    if (k !== undefined) {
+      this.takenAt = this.keyTimes.shift() ?? performance.now();
+      this.taken(k, this.typedKeys.shift() ?? k);
+    }
     return k;
+  }
+
+  /** The key given to the game last, and what it typed. */
+  private taken(given: number, typed: number): void {
+    this.lastGiven = given;
+    this.lastTyped = typed;
+  }
+
+  typedAs(k: number): number {
+    return k === this.lastGiven ? this.lastTyped : k;
   }
 
   pressedAt(): number {
@@ -1671,6 +1716,7 @@ export class Screen implements Platform {
   flushKeys(): void {
     this.keys.length = 0;
     this.keyTimes.length = 0;
+    this.typedKeys.length = 0;
   }
 
   /** When the last key or button came (push): the wait's idle rests a while after it (restAfter). */

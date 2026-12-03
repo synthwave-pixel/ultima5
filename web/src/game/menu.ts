@@ -45,6 +45,7 @@ import { Colour } from '../ui/colours.ts';
 import { TITLE_DIALOG, TITLE_WARNING } from './chromeTone.ts';
 import { devMode, enableDevMode } from '../devMode.ts';
 import { desktopModeWay } from '../ui/updates.ts';
+import { KEYBOARD_NAMES, KEYBOARDS, keyLabel } from './keyPlaces.ts';
 
 /** The menus' text window: the map's area, a character in from its edge. */
 const WIN = 3;
@@ -1363,6 +1364,14 @@ export function gameplayLines(g: GameCore): Setting[] {
             note: "Controller: keys act as a pad's buttons. Classic: a key for each command.",
             act: () => void (o.input = o.input === 'controller' ? 'letters' : 'controller'),
           },
+          {
+            // The names of the keys that stand for a pad's (keyPlaces.ts, issue #98): they are read by their place
+            // whatever this says, so it is Controller input's alone.
+            label: `Keyboard: ${KEYBOARD_NAMES[o.keyboard]}`,
+            note: 'How keys are named: as this keyboard prints them (Auto), QWERTY or AZERTY.',
+            enabled: o.input === 'controller',
+            act: () => void (o.keyboard = KEYBOARDS[(KEYBOARDS.indexOf(o.keyboard) + 1) % KEYBOARDS.length]),
+          },
         ]
       : []),
     {
@@ -1378,7 +1387,7 @@ export function gameplayLines(g: GameCore): Setting[] {
     {
       // Snap attacks (settings.ts autoAim, its name once Auto aim).
       label: `Snap attacks: ${onOff(o.autoAim)}`,
-      note: 'X (keyboard Q or C), or walking into a foe, strikes it, no crosshair.',
+      note: `X (keyboard ${keyLabel(o.keyboard, 'KeyQ')} or ${keyLabel(o.keyboard, 'KeyC')}), or walking into a foe, strikes it, no crosshair.`,
       act: () => void (o.autoAim = !o.autoAim),
     },
     {

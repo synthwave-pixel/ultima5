@@ -12,6 +12,7 @@ import type { Suite } from '../audio/sfxKeys.ts';
 import type { Soundtrack } from '../audio/soundtracks.ts';
 import { charKey, chosenCharacter } from './characters.ts';
 import { kept } from './keyStore.ts';
+import { KEYBOARDS, type KeyboardLayout } from './keyPlaces.ts';
 
 /** Auto combat's choices, in the order the Pause menu's line turns through them. */
 export const AUTO_COMBAT = ['off', 'allies', 'all'] as const;
@@ -68,6 +69,12 @@ export interface Options {
   autoAim: boolean;
   /** What the keyboard is: the original's letter commands, or a controller in disguise. */
   input: InputMode;
+  /**
+   * The Keyboard setting (issue #98): how the game names the keys that stand for a pad's in Controller input - as the
+   * browser says the player's keyboard prints them (Auto; the US names where it cannot say), or as a QWERTY or AZERTY
+   * keyboard does. The names alone: the pad's keys are read by their place whatever this says (keyPlaces.ts).
+   */
+  keyboard: KeyboardLayout;
   /** The Pause menu opened at the command prompt when the window loses focus or the page is hidden (the port's). */
   autoPause: boolean;
   /**
@@ -115,7 +122,8 @@ export const DIALOGS: Dialog[] = ['play', 'log'];
 /**
  * Letters (named Classic in Settings): every command is a letter, as in 1988. Controller: the
  * keyboard stands in for a pad - WASD or the arrows to walk, Z or Enter
- * for A, X or B for B, C for X, V or Y for Y - and the letters are not
+ * for A, X or B for B, C for X, V or Y for Y, those keys by their place
+ * on the keyboard whatever its layout prints (keyPlaces.ts) - and the letters are not
  * commands, since everything is reached through the menus.
  */
 export type InputMode = 'letters' | 'controller';
@@ -354,6 +362,7 @@ export const DEFAULTS: Options = {
   rules: 'modern',
   autoAim: true,
   input: 'controller',
+  keyboard: 'auto',
   autoPause: false,
   statusLetters: false,
   font: 'sixtyfour',
@@ -430,6 +439,7 @@ export function normaliseOptions(from: Saved): Partial<Options> {
     if (pcTiles !== undefined && PC_TILES.includes(pcTiles)) saved.tiles = pcTiles;
     if (saved.tiles === undefined || saved.tiles === 'modern-pc') saved.tiles = 'pc-ega';
   }
+  if (saved.keyboard !== undefined && !KEYBOARDS.includes(saved.keyboard)) delete saved.keyboard;
   if (saved.dialog !== undefined && !DIALOGS.includes(saved.dialog)) delete saved.dialog;
   if (saved.batterySaver !== undefined && typeof saved.batterySaver !== 'boolean') delete saved.batterySaver;
   if (saved.snapTargets !== undefined && typeof saved.snapTargets !== 'boolean') delete saved.snapTargets;
