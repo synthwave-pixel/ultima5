@@ -1049,7 +1049,11 @@ other hurt in the game kills as it always did.
   rest of that fight alone, there again for the next - or at once,
   changed in the Pause menu. It never
   walks one of the party off the field while foes stand: a member hemmed
-  in at its edge passes rather than step out of the fight.
+  in at its edge passes rather than step out of the fight. A member
+  sharing a square with a foe - an invisible ghost or buried corpser
+  walked onto and come back there, as in 1988, or a swarm set down
+  together - steps off it and strikes from beside, never aiming at its
+  own square.
 - **Quick fights** (Gameplay, on by default): an ordinary fight with
   wandering monsters - walked into, or come at the party - out in
   Britannia or the Underworld, or in a dungeon's corridor, is fought for
