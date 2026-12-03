@@ -25,7 +25,37 @@ describe('a torch and a light spell, in a fight', () => {
 
   it('burn down as ever out of a fight', () => {
     const g = lit(0x23); // in the dungeon, walking
+    g.s.d58a6 = 0;
     passTime(g, 40);
-    expect([g.s.d58a7, g.s.d58a6]).toEqual([60, 40]);
+    expect(g.s.d58a7).toBe(60);
+    g.s.d58a7 = 0;
+    g.s.d58a6 = 80;
+    passTime(g, 40);
+    expect(g.s.d58a6).toBe(40);
+  });
+});
+
+/**
+ * A torch lit under a light spell is held while the spell lasts (the port's): the spell gives the better light, and in
+ * 1988 the two burned down together, a torch lit beside a spell spent for nothing.
+ */
+describe('a torch beside a light spell', () => {
+  const lit = (torch: number, spell: number) => {
+    const { g } = newGame();
+    journeyOnward(g);
+    Object.assign(g.s, { mapId: 0x23, savedMapId: 0x23, level: 1, hour: 12, minute: 0, d58a7: torch, d58a6: spell });
+    return g;
+  };
+
+  it('is held while the spell lasts', () => {
+    const g = lit(100, 80);
+    passTime(g, 40);
+    expect([g.s.d58a7, g.s.d58a6]).toEqual([100, 40]);
+  });
+
+  it("burns only the time past the spell's end", () => {
+    const g = lit(100, 30);
+    passTime(g, 40);
+    expect([g.s.d58a7, g.s.d58a6]).toEqual([90, 0]);
   });
 });

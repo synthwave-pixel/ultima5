@@ -37,9 +37,13 @@ export function passTime(g: Game, minutes: number): void {
       s.minute += minutes;
       // A torch and a light spell keep their time through a fight, in the field or a dungeon room (the port's,
       // discussion #53): a long fight left a torch lit going in out, or nearly, coming out.
+      // And a torch is held while a light spell lasts (the port's): the spell gives the better light, and in 1988 the
+      // two burned down together - a torch lit beside a spell was spent for nothing. It burns only the time past the
+      // spell's end.
       if (s.mapId <= 0x7f) {
-        s.d58a7 = decrease(s.d58a7, minutes);
-        s.d58a6 = decrease(s.d58a6, minutes);
+        const spell = s.d58a6;
+        s.d58a6 = decrease(spell, minutes);
+        s.d58a7 = decrease(s.d58a7, Math.max(0, minutes - spell));
       }
     }
     if (s.minute > 59) {

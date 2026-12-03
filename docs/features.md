@@ -1007,7 +1007,8 @@ other hurt in the game kills as it always did.
   log: no arms named, nothing for a step or a Pass, and for the rest only
   whose turn it is ("Iolo:") before what they do. A torch and a light
   spell keep their time through any fight, in the field or a dungeon
-  room. One of the party charmed against it is a foe to
+  room; and a torch is held while a light spell lasts, burning only once
+  the spell is spent (in 1988 the two burned down together). One of the party charmed against it is a foe to
   strike with the Classic rules, as in 1988; with the Story or Modern it is
   let alone, auto combat fighting the creatures and waiting while the charm
   wears off - never a blow at the charmed Avatar; but where the one who
