@@ -1200,8 +1200,11 @@ export async function poison(g: Game, i: number, attacker: number): Promise<void
 /**
  * The experience a kill is worth. The original gives it all to whoever
  * struck the blow; with the Story or Modern rules (the port's, from the ultima3
- * port) it is shared among the living members, the odd points left over
- * going to the one who struck.
+ * port) each of the living members has a share of it - half the kill each with
+ * the Modern, the whole of it with the Story, however many they are, the odd
+ * point of a half going to the one who struck. Shared out among them instead,
+ * as it once was, a full party ended the game levels behind a 1988 party's
+ * fighters (discussion #97).
  */
 export function addExp(g: Game, m: number, n: number): void {
   const s = g.s;
@@ -1219,10 +1222,9 @@ export function addExp(g: Game, m: number, n: number): void {
     give(m, n);
     return;
   }
-  const each = Math.floor(n / alive.length);
-  for (const who of alive) give(who, each);
-  const over = n - each * alive.length;
-  if (over > 0) give(m, over);
+  const story = g.options.rules === 'story';
+  const each = story ? n : Math.floor(n / 2);
+  for (const who of alive) give(who, who === m && !story ? n - each : each);
 }
 
 /** COMBAT_194a: `attacker`'s blow lands on `target`: poison, sleep, or damage (and experience). */

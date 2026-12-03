@@ -127,10 +127,10 @@ export type InputMode = 'letters' | 'controller';
  *   the last dagger, spear or axe may be thrown away; armour alone soaks a blow; a sleeper wakes as in 1988 and a charm
  *   holds the fight through; dividing and gating in are unbounded, a summoner gating in 1 turn in 32 (the DOS game's
  *   1 in 8); a pass-out frees every possessed member; the mimic's armour 8 (the DOS game's 3).
- * - Modern: eased. Poison stops at 1 hit point and hunger at half the party's; experience shared; the last dagger or
+ * - Modern: eased. Poison stops at 1 hit point and hunger at half the party's; half a kill's experience to each of the living; the last dagger or
  *   spear kept back; 3 added to armour; sleepers wake readily and charms are thrown off - a daemon cast out of the
  *   one it possessed; what a fight breeds bounded; the heavy hitters' blows half their attack to all of it.
- * - Story: as Modern, and more so - hunger never hurts, and 10 added to armour while the party has food (3, as Modern,
+ * - Story: as Modern, and more so - the whole of a kill's experience to each of the living, hunger never hurts, and 10 added to armour while the party has food (3, as Modern,
  *   once it has none); a fight allowed less breeding.
  */
 export type Rules = 'story' | 'modern' | 'classic';
@@ -181,7 +181,7 @@ export const poisonKills = (o: Pick<Options, 'rules'>): boolean => o.rules === '
 export const starvation = (o: Pick<Options, 'rules'>): 'deadly' | 'damage' | 'harmless' =>
   o.rules === 'classic' ? 'deadly' : o.rules === 'modern' ? 'damage' : 'harmless';
 
-/** A kill's experience shared among the living (the eased rules), rather than all to whoever struck the blow. */
+/** A kill's experience to each of the living (the eased rules: combat.ts addExp), rather than all to whoever struck the blow. */
 export const balancedXp = (o: Pick<Options, 'rules'>): boolean => o.rules !== 'classic';
 
 /**
