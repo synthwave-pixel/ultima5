@@ -1051,6 +1051,7 @@ export async function outdoorsLoop(g: Game): Promise<void> {
     } else {
       if (await moongateTravel(g)) await shrine(g);
       if (s.mapId !== 0) return;
+      await (await import('./cmds.ts')).autoTorch(g); // torches readied, and the night fallen (cmds.ts)
       const key = await nextCommand(g);
       if (key < 0x20) {
         switch (key) {

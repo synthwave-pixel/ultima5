@@ -62,6 +62,7 @@ const THINGS: Record<number, [string, string]> = {
   0x23: ['Pocket watch', 'Tells the time. Worn, shows it where the date is.'],
   0x24: ['Black Badge', "Worn, as Blackthorn's men wear it."],
   0x25: ['Sandalwood box', 'Precious to Lord British.'],
+  0x26: ['Torches', 'Use to ready them: one is lit whenever the party is in the dark.'],
 };
 
 /** A text in lines of the panel's width, broken between words. */

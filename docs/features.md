@@ -885,6 +885,7 @@ set Input to Classic and type it.
 | **Fear and An Corp Xen on the party's own creatures** (summoned, or charmed to its side) | Passed over | Passed over | Put to flight with the foes, as in 1988 |
 | **Sleepers when an ambushed camp's fight is left** | Wake | Wake | Sleep on (out in Britannia, till a towne, a spell or the next camp) |
 | **The old man at an outdoor camp that rested** | Whenever a level is due; else 1 in 4, not within two weeks of his last | As Story | 1 in 4, every camp |
+| **In Lor, or a Light scroll, with a longer light burning** | The longer kept | The longer kept | Cut down to its own (In Lor's 100 minutes, the scroll's 240), as in 1988 |
 | **A potion** | What its colour says | What its colour says | 1 in 16 the sleep potion, whatever its colour, and 1 in 16 any of the eight, as in 1988 - said in the log ("The potion was not what it seemed!") |
 
 The same under all three: armour worn counts (the DOS game's armour did
@@ -896,12 +897,12 @@ other hurt in the game kills as it always did.
 
 - **Items in a useful order.** With the Story and Modern rules, Use's list
   and Ztats' Items page lead with the things carried to be used - magic
-  carpet, spyglass, sextant, pocket watch, Skull Keys - then the quest's
+  carpet, spyglass, sextant, pocket watch, torches (Use's list alone), Skull Keys - then the quest's
   (the regalia, the Black Badge, the plans, the box, the shards and the
   moonstones), then potions and scrolls, which can run long. On a
   controller, what would do nothing where the party stands is greyed below
   the rest, in a fight as anywhere. In a fight Use leaves out what can
-  never work there (the carpet, spyglass, sextant, pocket watch,
+  never work there (the carpet, spyglass, sextant, pocket watch, torches,
   moonstones, shards, box, Amulet and Black Badge; Wind change, View and
   Resurrect scrolls; Awaken and See all potions) and keeps what might
   given the party's state. Ztats, and Use out of a fight, list
@@ -913,6 +914,17 @@ other hurt in the game kills as it always did.
   minutes pass. With the watch held, the command menu's bar on Use item
   shows the other: the time where the date is, or the date to one wearing
   it. Saves keep it worn. All three rule sets.
+- **Torches readied.** Use's list has the party's torches, after the
+  pocket watch, and Use on them readies them or puts them away
+  ("Torches x4 (readied)"). Readied, a torch is lit at the party's turn
+  whenever it is in the dark with nothing alight - "Ignite torch!" said
+  as the command says it: in a dungeon whenever no torch or light spell
+  burns; out of doors, in the Underworld or in a towne once the night has
+  shrunk the light to the squares about the party alone (by 19:50, till
+  the dawn), never while the dusk is still drawing in, so there is time
+  to camp first. With none left the party is told ("None owned!") once
+  and the torches are readied no more. Ignite torch lights one by hand as
+  ever. Saves keep them readied. All three rule sets.
 - **Ready makes room.** Readying an armament puts back what is in its
   way, and - where the member could still not carry it - the other hand's
   weapon or shield too, never the armour or helm. The log says what moved:

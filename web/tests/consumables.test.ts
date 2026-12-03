@@ -36,6 +36,7 @@ describe('scrolls and potions', () => {
     s.scrolls.fill(0);
     s.potions.fill(0);
     s.scrolls[2] = 1; // In Sanct
+    s.torches = 0;
     s.potions[1] = 3; // yellow
     s.shards[0] = 0xff;
     s.skullKeys = 5;

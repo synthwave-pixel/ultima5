@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { K, Pad } from '../src/game/io.ts';
 import { useCommand } from '../src/game/magic.ts';
 import type { Rules } from '../src/game/settings.ts';
-import { itemOrder, useCounts, ztatsCommand } from '../src/game/zstats.ts';
+import { itemOrder, useCounts, USE_ITEMS, ztatsCommand } from '../src/game/zstats.ts';
 import { newGame } from './helpers.ts';
 
 /** What Use's Items list offers, in order, for a party with a scroll, a potion and some tools (discussion #91). */
@@ -38,6 +38,7 @@ const KINDS: [RegExp, string][] = [
   [/potion|heal/i, 'potion'],
   [/carpet|crpt/i, 'carpet'],
   [/watch/i, 'watch'],
+  [/torch/i, 'torches'],
   [/crown/i, 'crown'],
   [/badge/i, 'badge'],
   [/box/i, 'box'],
@@ -49,11 +50,11 @@ describe('the Items list order (discussion #91)', () => {
   for (const input of ['controller', 'letters'] as const) {
     for (const rules of ['modern', 'story'] as const) {
       it(`puts the tools first, then the quest items, potions and scrolls, under ${rules} (${input})`, async () => {
-        expect(kinds(await useList(rules, input))).toEqual(['carpet', 'watch', 'crown', 'badge', 'potion', 'scroll']);
+        expect(kinds(await useList(rules, input))).toEqual(['carpet', 'watch', 'torches', 'crown', 'badge', 'potion', 'scroll']);
       });
     }
     it(`keeps 1988's order under the Classic rules (${input})`, async () => {
-      expect(kinds(await useList('classic', input))).toEqual(['scroll', 'potion', 'carpet', 'crown', 'watch', 'badge']);
+      expect(kinds(await useList('classic', input))).toEqual(['scroll', 'potion', 'carpet', 'crown', 'watch', 'badge', 'torches']);
     });
   }
 
@@ -66,6 +67,7 @@ describe('the Items list order (discussion #91)', () => {
     s.mapId = 0;
     s.scrolls.fill(0);
     s.potions.fill(0);
+    s.torches = 0;
     s.scrolls[5] = 1; // Summon daemon: greyed out of a fight
     s.potions[1] = 1; // Heal
     s.sandalwoodBox = 1; // greyed everywhere
@@ -105,6 +107,7 @@ describe('the Items list order (discussion #91)', () => {
     s.mapId = 0x80; // a fight
     s.scrolls.fill(0);
     s.potions.fill(0);
+    s.torches = 0;
     s.potions[1] = 1;
     s.pocketWatch = 0;
     s.amulet = 1;
@@ -183,6 +186,7 @@ describe('the Items list order (discussion #91)', () => {
     s.mapId = 0x80;
     s.scrolls.fill(0);
     s.potions.fill(0);
+    s.torches = 0;
     s.potions[1] = 1;
     s.crown = 1;
     s.pocketWatch = 1;
@@ -210,7 +214,7 @@ describe('the Items list order (discussion #91)', () => {
   it('lists every item once, in the Story and Modern order', () => {
     const { g } = newGame();
     g.options.rules = 'modern';
-    expect([...(itemOrder(g) ?? [])].sort((a, b) => a - b)).toEqual(Array.from({ length: 0x26 }, (_, i) => i));
+    expect([...(itemOrder(g) ?? [])].sort((a, b) => a - b)).toEqual(Array.from({ length: USE_ITEMS }, (_, i) => i));
   });
 
   for (const [rules, want] of [
