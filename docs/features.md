@@ -890,6 +890,7 @@ set Input to Classic and type it.
 | **Times a creature the fight began with may divide** (a copy one fewer) | 2 | 3 | No bound |
 | **A graze divides a gargoyle or slime** | No | No | Yes |
 | **The mimic's armour** | 3 | 3 | 8 |
+| **A wounded corpser fleeing** | Gets away under the ground at once, unless the party rings it round with no way to the field's edge; ringed, it stays and fights | As Story | Digs only through grass, and buried at the last of it, out of reach, mends till it fights again |
 | **A chest, or loot lying, in a fight** | Walked over, as a body is - by either side; walked into to be opened or taken once no foe stands | Walked over, as Story | In the way, until it is dealt with |
 | **Auto combat and one of the party charmed against it** | Lets them be | Lets them be | Strikes them |
 | **Fear and An Corp Xen on the party's own creatures** (summoned, or charmed to its side) | Passed over | Passed over | Put to flight with the foes, as in 1988 |
