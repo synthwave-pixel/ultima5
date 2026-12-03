@@ -6,7 +6,7 @@ import type { Game } from '../src/game/game.ts';
 import { K } from '../src/game/io.ts';
 import { gameplayLines } from '../src/game/menu.ts';
 import { enterWorld, outdoorsLoop } from '../src/game/outdoors.ts';
-import { mayFightQuickly, quickFight } from '../src/game/quickFights.ts';
+import { judged, mayFightQuickly, partyOf, quickFight } from '../src/game/quickFights.ts';
 import { journeyOnward } from '../src/game/run.ts';
 import { Status } from '../src/game/save.ts';
 import { DEFAULTS, loadOptions, normaliseOptions, saveOptions } from '../src/game/settings.ts';
@@ -275,5 +275,41 @@ describe('a quick fight', () => {
     const before = saved(g);
     expect(await quickFight(g, (h) => arenaFight(h, 2, 1), 5)).toBe(false);
     expect(saved(g)).toEqual(before);
+  });
+});
+
+/** What a trial is judged by (quickFights.ts judged): a won field, nobody fallen, nobody newly brought low. */
+describe('a quick fight judged', () => {
+  /** A field won, the strong party on it, nothing else. */
+  const won = (): Game => {
+    const { g } = newGame();
+    journeyOnward(g);
+    strong(g);
+    for (const c of g.combat) c.flags = 0;
+    g.s.battleWon = 1;
+    return g;
+  };
+
+  it('takes a fight won though a foe ran from it', () => {
+    const g = won();
+    const before = partyOf(g);
+    g.foesEscaped = 1;
+    expect(judged(g, before)).toBeNull();
+  });
+
+  it('refuses a fight that brought a member below a quarter of their hit points', () => {
+    const g = won();
+    const before = partyOf(g);
+    g.s.members[1].hp = 50;
+    expect(judged(g, before)).toBe('a member badly hurt');
+  });
+
+  it('does not hold a member already below a quarter against the fight, if it cost them nothing', () => {
+    const g = won();
+    g.s.members[1].hp = 30;
+    const before = partyOf(g);
+    expect(judged(g, before)).toBeNull();
+    g.s.members[1].hp = 25; // hurt further in it: refused
+    expect(judged(g, before)).toBe('a member badly hurt');
   });
 });

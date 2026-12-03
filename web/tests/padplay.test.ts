@@ -450,6 +450,7 @@ describe('a controller plays', () => {
     s.equipment[0x1e] = 1; // Long Sword
     s.equipment[0x18] = 1; // Mace (the magic axe would be ranged, #95)
     for (let shield = 4; shield <= 8; shield++) s.equipment[shield] = 0;
+    g.options.quickFights = false; // the rat fought on the combat screen, where Switch Weapon is
     p.log = '';
     fly(g, p, [
       (game) => (game.commandPrompt === 'combat' && game.combat[game.s.combatTurn]?.who === 0 ? undefined : Pad.B),

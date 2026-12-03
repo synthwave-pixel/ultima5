@@ -129,13 +129,14 @@ export function mayFightQuickly(g: Game): boolean {
 }
 
 /** The members' state the trial is judged by, and the summary made from. */
-interface Party {
+export interface Party {
   exp: number[];
   dead: boolean[];
+  hp: number[];
 }
-const partyOf = (g: Game): Party => {
+export const partyOf = (g: Game): Party => {
   const m = g.s.members.slice(0, g.s.partySize);
-  return { exp: m.map((p) => p.exp), dead: m.map((p) => p.status === Status.Dead) };
+  return { exp: m.map((p) => p.exp), dead: m.map((p) => p.status === Status.Dead), hp: m.map((p) => p.hp) };
 };
 
 /** The arrows, quarrels and thrown arms the summary counts as spent, with their names. */
@@ -158,15 +159,17 @@ function held(g: Game, item: number): number {
 }
 
 /** Why the trial's fight is turned down, or null to keep it: the rule set out at the head of this file. */
-function judged(h: Game, before: Party): string | null {
+export function judged(h: Game, before: Party): string | null {
   const s = h.s;
   if (h.autoHeld) return 'handed back';
   if (s.battleWon === 0 || !fieldWon(h)) return 'not won';
-  if (h.foesEscaped > 0) return 'a foe escaped';
+  // A foe that ran is not held against it: the field is won all the same, as it is when the player plays it.
   for (let m = 0; m < s.partySize; m++) {
     const p = s.members[m];
     if (p.status === Status.Dead) return before.dead[m] ? 'fallen' : 'a member fell';
-    if (p.hp * 4 < p.maxHp) return 'a member badly hurt';
+    // Brought below a quarter by this fight: one already so low, and no lower for it, does not hold every fight back
+    // until they are healed.
+    if (p.hp * 4 < p.maxHp && p.hp < (before.hp[m] ?? 0)) return 'a member badly hurt';
   }
   return null;
 }

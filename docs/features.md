@@ -1045,9 +1045,9 @@ other hurt in the game kills as it always did.
   Britannia or the Underworld, or in a dungeon's corridor, is fought for
   the player at once. The game is copied, unseen, and the fight played
   out there by auto combat as All plays it, Loot and Leave at its end;
-  where the party won outright - every foe dead, none escaped, no one
-  fallen or left below a quarter of their hit points, auto combat never
-  handing it back - that result is kept, and the message pane says so:
+  where the party won - no foe left on the field (one that ran counts),
+  no one fallen, no one brought below a quarter of their hit points by
+  it, auto combat never handing it back - that result is kept, and the message pane says so:
   "Quick fight: 4 orcs.", the XP earned, what Loot and Leave took, and
   the arrows, quarrels or thrown arms used. Its time, its arrows and its
   wounds are the fight's own: nothing is skipped. Poison is no bar, and
