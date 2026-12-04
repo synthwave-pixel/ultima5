@@ -451,9 +451,13 @@ describes how the Enhanced interface and the Remastered look are drawn.
   torch, no gem, no key - and leaves out what has no meaning where it
   stands. The spells the moment calls for are each a line of it, cast
   without further asking where someone can: a heal while anyone is hurt,
-  a cure while anyone is poisoned, a light in the dark. Search heads the
-  menu when there is something still to be found beside the party, and
-  Ignite torch when a dungeon is dark. What is someone else's, and costs
+  a cure while anyone is poisoned, a light in the dark. Search is always
+  offered in the world and in towns, and heads the menu when there is
+  something still to be found beside the party or under its feet; it
+  asks the way - the d-pad beside, A the party's own square, B none -
+  and where something lies hidden underfoot (the Glass Sword in its ring
+  of peaks) searches there at once, unasked. Ignite torch leads when a
+  dungeon is dark. What is someone else's, and costs
   karma to take, the menu names Steal: crops and a bite from a plate
   (Get), and Steal from chest for a chest in a town, castle, keep or
   dwelling (Open) - the same commands, the word alone telling the player.
