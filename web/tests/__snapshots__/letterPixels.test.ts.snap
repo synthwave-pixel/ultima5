@@ -1,0 +1,338 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`letters drawn pixel for pixel as before > a sign carved from a face of its own (letterMask), at its grain and at half of it 1`] = `
+{
+  "colour0": "84096276",
+  "colour1": "824e9dc5",
+  "colour2": "824e9dc5",
+  "ega0": "3bfbcbab",
+  "ega1": "38c165c5",
+  "ega2": "38c165c5",
+}
+`;
+
+exports[`letters drawn pixel for pixel as before > a sign on the wall, carved, as it is read and as it is drawn read 1`] = `
+[
+  {
+    "colour0": "b463479c",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "b463479c",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "b463479c",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "561c0531",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "afe17846",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "f23aa52a",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "c8ba6612",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+]
+`;
+
+exports[`letters drawn pixel for pixel as before > a sign on the wall, cut in colour, as it is read and as it is drawn read 1`] = `
+[
+  {
+    "colour0": "de53bab7",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "de53bab7",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "de53bab7",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "4146ad51",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "fe83902a",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "e59301ad",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "c8ba6612",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+]
+`;
+
+exports[`letters drawn pixel for pixel as before > a sign on the wall, painted, as it is read and as it is drawn read 1`] = `
+[
+  {
+    "colour0": "1446c62b",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "1446c62b",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "1446c62b",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "230dd1ca",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "bf683499",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "18f87500",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "4d380f41",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "c8ba6612",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+]
+`;
+
+exports[`letters drawn pixel for pixel as before > a tile art's own lettering, 8 by 8 1`] = `
+{
+  "colour0": "21105825",
+  "colour1": "824e9dc5",
+  "colour2": "824e9dc5",
+  "ega0": "d81d9dde",
+  "ega1": "38c165c5",
+  "ega2": "38c165c5",
+}
+`;
+
+exports[`letters drawn pixel for pixel as before > a tile art's own lettering, 16 by 16 1`] = `
+{
+  "colour0": "fc26fee5",
+  "colour1": "824e9dc5",
+  "colour2": "824e9dc5",
+  "ega0": "d81d9dde",
+  "ega1": "38c165c5",
+  "ega2": "38c165c5",
+}
+`;
+
+exports[`letters drawn pixel for pixel as before > a tile art's own lettering, 32 by 32 1`] = `
+{
+  "colour0": "7ed5c515",
+  "colour1": "824e9dc5",
+  "colour2": "824e9dc5",
+  "ega0": "d81d9dde",
+  "ega1": "38c165c5",
+  "ega2": "38c165c5",
+}
+`;
+
+exports[`letters drawn pixel for pixel as before > letters set in a face (letterOf): the colour page keeps only the cell's ground 1`] = `
+{
+  "colour0": "2d94f27a",
+  "colour1": "824e9dc5",
+  "colour2": "824e9dc5",
+  "ega0": "0474f8c1",
+  "ega1": "38c165c5",
+  "ega2": "38c165c5",
+  "letters0": "a1a389f0",
+}
+`;
+
+exports[`letters drawn pixel for pixel as before > pixels, lines and tiles drawn as EGA pixels: in a line ink, giving light, kept out of a mask, part off the screen 1`] = `
+{
+  "colour0": "1244c645",
+  "colour1": "824e9dc5",
+  "colour2": "824e9dc5",
+  "ega0": "c2631e55",
+  "ega1": "38c165c5",
+  "ega2": "38c165c5",
+  "shine0": "eb69685500939085",
+}
+`;
+
+exports[`letters drawn pixel for pixel as before > runes read into their English, at every step of the dissolve 1`] = `
+[
+  {
+    "colour0": "41fe851a",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "0f195657",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "41fe851a",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "0f195657",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "41fe851a",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "0f195657",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "41fe851a",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "0f195657",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "d35dbb3d",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "0f195657",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "53cd7f25",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "0f195657",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "c5434a41",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "0f195657",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "c5434a41",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "0f195657",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+  {
+    "colour0": "064597fa",
+    "colour1": "824e9dc5",
+    "colour2": "824e9dc5",
+    "ega0": "8451d319",
+    "ega1": "38c165c5",
+    "ega2": "38c165c5",
+  },
+]
+`;
+
+exports[`letters drawn pixel for pixel as before > the Classic look: the game font alone 1`] = `
+{
+  "colour0": "cc1be645",
+  "colour1": "824e9dc5",
+  "colour2": "824e9dc5",
+  "ega0": "f848af6b",
+  "ega1": "38c165c5",
+  "ega2": "38c165c5",
+}
+`;
+
+exports[`letters drawn pixel for pixel as before > the game's symbols drawn finely (fineSymbol), and DOS's letters 1`] = `
+{
+  "colour0": "61cf68c8",
+  "colour1": "db724a13",
+  "colour2": "824e9dc5",
+  "ega0": "793397c5",
+  "ega1": "c824fc3a",
+  "ega2": "38c165c5",
+}
+`;
+
+exports[`letters drawn pixel for pixel as before > three thousand letters of every kind, one over another, on all three pages 1`] = `
+{
+  "colour0": "4aa9ea75",
+  "colour1": "93cc0aa0",
+  "colour2": "153ddcfa",
+  "ega0": "38503726",
+  "ega1": "5511ba89",
+  "ega2": "b682ad69",
+}
+`;
