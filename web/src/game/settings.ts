@@ -107,6 +107,13 @@ export interface Options {
    * active member's turn, small arrows round it (framebuffer aim); off, it is struck all the same, unmarked.
    */
   snapTargets: boolean;
+  /**
+   * Quick fights (the port's): an ordinary fight with wandering monsters, out in the open or in a dungeon's corridor,
+   * walked into or attacked by them, played out at once unseen by auto combat - its result kept where the party won
+   * whole, no one fallen nor below a quarter of their hit points, else the fight begun on the combat screen as ever
+   * (quickFights.ts). Off, every fight is the player's.
+   */
+  quickFights: boolean;
 }
 
 export type Dialog = 'play' | 'log';
@@ -362,6 +369,7 @@ export const DEFAULTS: Options = {
   snapTargets: true,
   maxInput: 'medium',
   smoothMotion: true,
+  quickFights: true,
 };
 
 /** What settings kept by an earlier build may carry besides the Options they became. */
@@ -435,6 +443,7 @@ export function normaliseOptions(from: Saved): Partial<Options> {
   if (saved.snapTargets !== undefined && typeof saved.snapTargets !== 'boolean') delete saved.snapTargets;
   if (saved.maxInput !== undefined && !INPUT_PACE_NAMES.includes(saved.maxInput)) delete saved.maxInput;
   if (saved.smoothMotion !== undefined && typeof saved.smoothMotion !== 'boolean') delete saved.smoothMotion;
+  if (saved.quickFights !== undefined && typeof saved.quickFights !== 'boolean') delete saved.quickFights;
   // Settings from when one Scanlines served both looks: a player already in the PC (1988) look keeps what they
   // see; the rest find them on there the first time they switch.
   if (saved.pcScanlines === undefined && saved.tileSet === 'original') saved.pcScanlines = saved.scanlines ?? DEFAULTS.scanlines;

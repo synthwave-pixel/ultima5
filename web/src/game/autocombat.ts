@@ -61,6 +61,18 @@ let aiming = 0;
 let toldOfTreasure = false;
 const MAX_AIMING = 40;
 
+/**
+ * Auto combat's memory between its keys set aside, begun afresh, while a quick fight's trial plays in a game of its own
+ * (quickFights.ts): the function that puts it back, the trial's not left to the real game's next fight.
+ */
+export function autoMemory(): () => void {
+  const kept = { lastPlace, stuck, aiming, toldOfTreasure };
+  lastPlace = '';
+  stuck = aiming = 0;
+  toldOfTreasure = false;
+  return () => void ({ lastPlace, stuck, aiming, toldOfTreasure } = kept);
+}
+
 /** How far apart two squares are for a weapon: the game's own measure (combat.ts distance), as the crosshair is held to. */
 const reach = (x1: number, y1: number, x2: number, y2: number): number => distance(x1, y1, x2, y2);
 /** Beside: next to it, the diagonals too. */

@@ -199,6 +199,7 @@ export async function lootField(g: Game): Promise<boolean> {
   g.viewDirty |= 2;
   updateFrame(g);
   const say = (line: string): void => {
+    g.lootSaid?.push(line); // a quick fight's, said again in the real game (quickFights.ts)
     if (g.text.win.x > 0) g.printChar('\n');
     g.print(`${line}\n`);
   };

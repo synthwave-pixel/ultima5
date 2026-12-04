@@ -34,6 +34,15 @@ export function queueKeys(...keys: number[]): void {
   typed.push(...keys);
 }
 
+/**
+ * The keys queued set aside, none left (a quick fight's trial, quickFights.ts, played in a game of its own, which must
+ * neither take the real game's nor leave it its own): the function that puts them back.
+ */
+export function setAsideTyped(): () => void {
+  const kept = typed.splice(0);
+  return () => void typed.splice(0, typed.length, ...kept);
+}
+
 /** Bump to act: run `command` toward `dir`, as if typed (the direction goes to the command's own prompt only). */
 export function bumpInto(g: Game, command: number, dir: number): void {
   g.bumpDir = dir;
@@ -173,6 +182,8 @@ async function rawKey(g: Game, idle?: () => void, literal = false, command = fal
   pressed = false;
   const queued = typed.shift();
   if (queued !== undefined) return queued;
+  // A key of the player's own: a creature's walking into queued nothing that is still to come (Game.bumpFight).
+  g.bumpFight = false;
   // Anything said for the Dialog setting's box shown before the player answers (merchantSpeech.ts).
   if (g.beforeRead) await g.beforeRead();
   g.learnRead();

@@ -1045,12 +1045,28 @@ other hurt in the game kills as it always did.
   walked onto and come back there, as in 1988, or a swarm set down
   together - steps off it and strikes from beside, never aiming at its
   own square.
+- **Quick fights** (Gameplay, on by default): an ordinary fight with
+  wandering monsters - walked into, or come at the party - out in
+  Britannia or the Underworld, or in a dungeon's corridor, is fought for
+  the player at once. The game is copied, unseen, and the fight played
+  out there by auto combat as All plays it, Loot and Leave at its end;
+  where the party won - no foe left on the field (one that ran counts),
+  no one fallen, no one brought below a quarter of their hit points by
+  it, auto combat never handing it back - that result is kept, and the message pane says so:
+  "Quick fight: 4 orcs.", the XP earned, what Loot and Leave took, and
+  the arrows, quarrels or thrown arms used. Its time, its arrows and its
+  wounds are the fight's own: nothing is skipped. Poison is no bar, and
+  a chest auto combat would not open is left. Otherwise the copy is
+  thrown away and the fight begins on the combat screen as ever. Never
+  for a fight the player chose with Attack, a set piece (the trolls'
+  toll, a Shadowlord), a towne, castle or dwelling, a dungeon room, or a
+  fight at sea, aboard ship or with pirates.
 - **Gameplay** (Pause menu, and Settings at the title): the Interface (Enhanced or Retro), input, Auto Pause, the
-  rules, Snap attacks, Snap targets (small arrows round the foe X would strike) and Max input
+  rules, Snap attacks, Snap targets (small arrows round the foe X would strike), Max input
   (how fast a held key, button or direction repeats - Very slow, Slow, Medium or Fast, the same on a keyboard, a
   gamepad and the touch pad, and only while the game is waiting, so no steps pile up to walk on after the key is let
   go; a fight beginning or ending, a place or level entered or left, or a moongate stops a held key until it is
-  pressed again).
+  pressed again) and Quick fights (weak wandering monsters fought for the player at once: see Auto combat).
 
   <img src="screens/gameplay.jpg" alt="The Gameplay menu, the bar on Rules: Modern and its note at the foot - Poison, hunger never kill; XP shared; fights eased; a deeper Path." width="640">
 

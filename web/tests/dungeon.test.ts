@@ -170,6 +170,7 @@ describe('dungeons', () => {
     g.autoHeld = true;
     g.autoIdle = 99;
     g.autoProgress = 5;
+    g.foesEscaped = 3;
     s.activeMember = 0xff;
     p.keys.push(K.Up);
     await dungeonLoop(g, true).catch((e: Error) => {
@@ -179,6 +180,7 @@ describe('dungeons', () => {
     expect(g.autoHeld).toBe(false);
     expect(g.autoIdle).toBe(0);
     expect(g.autoProgress).toBe(Infinity);
+    expect(g.foesEscaped).toBe(0);
   });
 
   it("leaves no phantom on a dead member's square in a room", async () => {

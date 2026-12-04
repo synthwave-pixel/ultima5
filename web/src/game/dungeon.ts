@@ -995,7 +995,7 @@ async function attacked(g: Game): Promise<void> {
   s.exitDir = 0;
   s.combatFlags = 2;
   corridorMap(g);
-  await specialMap(g, 2, actor(g, 1).b5, 0);
+  await corridorFight(g, true);
   leaveFight(g);
   resetView(g, true);
   newMonster(g, true);
@@ -1121,7 +1121,8 @@ async function move(g: Game, key: number, here: number): Promise<number> {
     } else if ((c > 0xa0 && c < 0xe0) || (dir === -1 && (c === 0xa0 || c === 0xf0))) {
       g.say(0x2d19); // "Blocked!\n"
     } else if (x === actor(g, 1).x && y === actor(g, 1).y && dir === 1) {
-      // Bump to act (the port's): advancing into the creature attacks it.
+      // Bump to act (the port's): advancing into the creature attacks it, a fight that may be a quick one (quickFights.ts).
+      g.bumpFight = true;
       queueKeys(0x41);
       took = 0;
     } else if (x === actor(g, 1).x && y === actor(g, 1).y) {
@@ -1909,8 +1910,21 @@ export async function dungeonExit(g: Game): Promise<void> {
   await Promise.resolve();
 }
 
-/** DUNGEON_1d4a_AttackCmd: attack the creature before the party: a fight in the corridor. */
-export async function attackInDungeon(g: Game): Promise<number> {
+/**
+ * The fight in the corridor, its field made: played out at once where it may be a quick one (`wandering`: the creature
+ * walked into, or come at the party, not the player's Attack; quickFights.ts), else on the combat screen.
+ */
+async function corridorFight(g: Game, wandering: boolean): Promise<void> {
+  const fight = (h: Game): Promise<void> => specialMap(h, 2, actor(h, 1).b5, 0);
+  if (wandering) {
+    const { quickFight } = await import('./quickFights.ts');
+    if (await quickFight(g, fight)) return;
+  }
+  await fight(g);
+}
+
+/** DUNGEON_1d4a_AttackCmd: attack the creature before the party: a fight in the corridor. `bumped`: walked into it. */
+export async function attackInDungeon(g: Game, bumped = false): Promise<number> {
   const s = g.s;
   g.say(0x6caa); // "Attack\n"
   const x = (stepX(g)[s.facing] + s.x) & 7;
@@ -1922,7 +1936,7 @@ export async function attackInDungeon(g: Game): Promise<number> {
   s.combatFlags = 2;
   corridorWalls(g);
   corridorMap(g);
-  await specialMap(g, 2, actor(g, 1).b5, 0);
+  await corridorFight(g, bumped);
   if (s.exitDir === 5) {
     if (s.level !== 0) s.level--;
     else dungeonExitNow(g);
