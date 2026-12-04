@@ -128,6 +128,20 @@ describe('the Quick fights setting', () => {
   });
 });
 
+/** In a dungeon's corridor, open floor all round, the giant rats ahead to the east; Quick fights On. */
+const dungeon = (made: Made): void => {
+  const { g } = made;
+  journeyOnward(g);
+  g.options.quickFights = true;
+  g.s.dungeon.fill(0x00); // open floor all round
+  Object.assign(g.s, { mapId: 0x21, level: 0, x: 1, y: 1, facing: 1, d6602: 5, d58a7: 0xff });
+  const rats = (tileOf(g, /GIANT RATS/) - 0x40) >> 2;
+  // Its picture one of the level's eight (MON0-7.16, as newMonster chooses), the fight with the rats (b5).
+  const picture = Math.max(0, [...g.data.bytes(0x173c, 8)].indexOf(rats));
+  const look = g.data.bytes(0x1744, 8)[picture];
+  Object.assign(actor(g, 1), { tile: picture, anim: picture, x: 2, y: 1, z: 0, b5: rats, b6: look }); // ahead to the east
+};
+
 describe('a quick fight', () => {
   it('resolves a weak wandering monster walked into, with no combat screen: gone, XP earned, said', async () => {
     const made = outdoors(newGame(3), 0);
@@ -234,16 +248,6 @@ describe('a quick fight', () => {
     expect(await fightAt(made, () => attackCombat(g, 1, true))).toBe('combat');
     expect(p.log).not.toMatch(/Quick fight/);
   });
-
-  const dungeon = (made: Made): void => {
-    const { g } = made;
-    journeyOnward(g);
-    g.options.quickFights = true;
-    g.s.dungeon.fill(0x00); // open floor all round
-    Object.assign(g.s, { mapId: 0x21, level: 0, x: 1, y: 1, facing: 1, d6602: 5, d58a7: 0xff });
-    const rats = tileOf(g, /GIANT RATS/);
-    Object.assign(actor(g, 1), { tile: rats, anim: rats, x: 2, y: 1, z: 0, b5: (rats - 0x40) >> 2 }); // ahead to the east
-  };
 
   it('resolves a dungeon corridor fight walked into, but never a dungeon room', async () => {
     const made = newGame(3);
@@ -365,6 +369,25 @@ describe('a quick fight kept, shown', () => {
     const { sounds, tiles } = await shown(made);
     expect(sounds).toEqual([]);
     expect(tiles.filter((t) => t.tint !== undefined && t.tint !== 0).map((t) => t.tint)).toEqual(QUICK_FLASH);
+  });
+
+  it('flashes the creature ahead in a dungeon corridor: its picture drawn all white, red and white', async () => {
+    const made = newGame(3);
+    const { g, p } = made;
+    dungeon(made);
+    strong(g);
+    const tints: number[] = [];
+    p.fx.image = (_res, _i, _x, _y, _flags, style, _name, tint) => {
+      if (style === 'creature' && tint) tints.push(tint);
+    };
+    p.next = () => {
+      if (g.commandPrompt === 'combat') throw new Error('the combat screen');
+      return undefined;
+    };
+    await attackInDungeon(g, true);
+    expect(p.log).toMatch(/Quick fight/);
+    // Both halves of the creature's picture in each colour.
+    expect(tints).toEqual(QUICK_FLASH.flatMap((t) => [t, t]));
   });
 
   it("inverts the creature's square in the Retro look, whose tiles take no tint", async () => {

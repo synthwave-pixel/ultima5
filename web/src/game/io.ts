@@ -283,7 +283,8 @@ export interface Effects {
    * Picture `i` of a picture file. `style` says what it is, for a look that draws it its own way: 'dungeon' for the
    * corridor's walls, 'thing' for what stands in it, 'creature' for a half of its wandering creature, 'scene' for a
    * game's scene that asks to be toned as Remastered's tiles are (the Standard look's, standardPictures.ts toned);
-   * `name` the file's name, for a machine's skin to draw its own (skins.ts).
+   * `name` the file's name, for a machine's skin to draw its own (skins.ts). `tint` (0xRRGGBB) draws all of it in that
+   * colour, its shading kept as light: a creature beaten in a quick fight, flashed (quickFights.ts).
    */
   image(
     res: Uint8Array,
@@ -293,6 +294,7 @@ export interface Effects {
     flags?: number,
     style?: 'dungeon' | 'thing' | 'creature' | 'scene',
     name?: string,
+    tint?: number,
   ): void;
   /**
    * Whether the corridor's view is being drawn (true) or done (false): a machine's skin draws its lines and dots in

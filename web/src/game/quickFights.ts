@@ -352,8 +352,8 @@ export function blowSound(g: Game, m: number): 'swing' | 'shot' {
  * A quick fight won, shown before the creature is gone (the port's): a living member's blow, chosen at random - the
  * swing or the shot of what is in their hand, as a fight sounds it (combat.ts melee, rangedAttack) - and its landing on
  * the creature; and out in the world the creature `foe` itself flashing white, red and white where it stands, all of its
- * figure in each (QUICK_FLASH) - in the Retro look, whose EGA tiles take no tint, its square inverted as often. A
- * dungeon's corridor draws its creature in the view ahead: the sounds alone.
+ * figure in each (QUICK_FLASH) - in the Retro look, whose EGA tiles take no tint, its square inverted as often; in a
+ * dungeon's corridor, its picture in the view ahead (dungeon.ts flashCreature).
  */
 async function showWon(g: Game, foe: number | undefined): Promise<void> {
   const s = g.s;
@@ -363,6 +363,11 @@ async function showWon(g: Game, foe: number | undefined): Promise<void> {
     if (blowSound(g, m) === 'shot') await g.sound.sweep(0x514, 300, 5, 100);
     else await g.sound.sweep(400, 0x2ee, 5, 0x96);
     void g.sound.noise(10, 3000, 2000);
+  }
+  if (g.inDungeon) {
+    const { flashCreature } = await import('./dungeon.ts');
+    await flashCreature(g, QUICK_FLASH, FLASH_MS);
+    return;
   }
   if (foe === undefined || s.mapId !== 0) return;
   const a = actor(g, foe);
