@@ -5,7 +5,7 @@ import { searchCommand } from '../src/game/items.ts';
 import { commandMenu } from '../src/game/offers.ts';
 import { enterWorld } from '../src/game/outdoors.ts';
 import { journeyOnward } from '../src/game/run.ts';
-import { itemsHere } from '../src/game/objectStores.ts';
+import { itemsHere, placeItem } from '../src/game/objectStores.ts';
 import { searchOffer } from '../src/game/targets.ts';
 import { newGame } from './helpers.ts';
 
@@ -77,6 +77,27 @@ describe('Search where the party stands', () => {
     const { said } = await search(made, Pad.B);
     expect(said).not.toMatch(/find|nothing of note/);
     expect(swordFound(made)).toBe(false);
+  });
+});
+
+describe('Search underfoot gives way to the way asked', () => {
+  it('searches the way bumped, not underfoot, when a press bumped a square to search it', async () => {
+    const made = standingAt(SWORD.x, SWORD.y);
+    made.g.bumpDir = K.Right;
+    const { said, asked } = await search(made);
+    expect(asked).toBe(0);
+    expect(said).toMatch(/East/);
+    expect(swordFound(made)).toBe(false);
+  });
+
+  it('asks the way when a body lies underfoot and something is hidden beside', async () => {
+    const made = standingAt(SWORD.x + 1, SWORD.y); // the peak east of the sword
+    const { g } = made;
+    placeItem(g, { tile: 0x1f, x: g.s.x, y: g.s.y, z: g.s.level, amount: 0, b6: 0, b7: 0, unique: false, hidden: -1 });
+    const { said, asked } = await search(made, K.Left);
+    expect(asked).toBe(1);
+    expect(said).toMatch(/West/);
+    expect(swordFound(made)).toBe(true);
   });
 });
 

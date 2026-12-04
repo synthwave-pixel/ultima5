@@ -456,7 +456,7 @@ describes how the Enhanced interface and the Remastered look are drawn.
   found beside the party or under its feet; it
   asks the way - the d-pad beside, A the party's own square, B none -
   and where something lies hidden underfoot (the Glass Sword in its ring
-  of peaks) searches there at once, unasked. Ignite torch leads when a
+  of peaks), and nothing beside, searches there at once, unasked. Ignite torch leads when a
   dungeon is dark. What is someone else's, and costs
   karma to take, the menu names Steal: crops and a bite from a plate
   (Get), and Steal from chest for a chest in a town, castle, keep or

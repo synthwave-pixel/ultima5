@@ -242,8 +242,8 @@ export function somethingBeside(g: Game): boolean {
 
 /**
  * Whether Search would turn something up on the party's own square (the port's): a hidden thing (the Glass Sword in its
- * ring of peaks), a buried moonstone, a reagent at midnight, a chest or a body lying there. Search then looks there at
- * once, no way asked (searchCommand).
+ * ring of peaks), a buried moonstone, a reagent at midnight, a chest or a body lying there: Search is offered. A hidden
+ * thing there, and nothing beside, is searched at once, no way asked (searchCommand).
  */
 export function somethingUnderfoot(g: Game): boolean {
   const s = g.s;
@@ -275,8 +275,8 @@ export async function searchCommand(g: Game): Promise<number> {
     return 1;
   }
   // The way asked - the d-pad beside, A here, B none (the port's: 1988 searched beside the party alone) - unless
-  // something lies hidden underfoot, which is searched at once.
-  if (somethingUnderfoot(g)) {
+  // something lies hidden underfoot and nothing beside, which is searched at once. A bump's way is the way searched.
+  if (g.bumpDir === 0 && somethingAt(g, s.x, s.y) && !somethingBeside(g)) {
     s.dx = s.dy = 0;
     g.print('Here\n');
   } else if (!(await selectDirection(g, true))) return 1;
