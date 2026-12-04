@@ -46,8 +46,9 @@ describe("a dungeon's cells", () => {
     expect(shown[shown.indexOf('Look') + 1]).toBe('Change View');
     expect(shown[shown.length - 1]).toBe('Map');
     const whole = room();
-    whole.g.options.dungeonView = 'full'; // the map large already: no Map to look at it
-    expect((await labels(whole)).labels).not.toContain('Map');
+    whole.g.options.dungeonView = 'full'; // the level's map large already: Map is the maps' page, still last
+    const wholeShown = (await labels(whole)).labels;
+    expect(wholeShown[wholeShown.length - 1]).toBe('Map');
     const retro = room();
     retro.g.options.tileSet = 'original';
     const retroShown = (await labels(retro)).labels;
@@ -56,9 +57,9 @@ describe("a dungeon's cells", () => {
   });
 
   it("switches the dungeon's view with Change View; Map shows the whole level until B, then the view again", async () => {
-    const choose = async (label: string): Promise<{ maps: number; during: string; after: string }> => {
+    const choose = async (label: string, view: 'mini' | 'full' = 'mini'): Promise<{ maps: number; during: string; after: string }> => {
       const { g, p } = room();
-      g.options.dungeonView = 'mini';
+      g.options.dungeonView = view;
       let maps = 0;
       let during = '';
       g.hooks.showMap = async () => void maps++;
@@ -78,6 +79,11 @@ describe("a dungeon's cells", () => {
     };
     expect(await choose('Change View')).toEqual({ maps: 0, during: '', after: 'full' }); // switched, kept, no key asked
     expect(await choose('Map')).toEqual({ maps: 0, during: 'full', after: 'mini' });
+    // With the level's map large already, Map opens the maps' page - every level seen, stepped through (mapView.ts) -
+    // the layout left as it was (issue #97's).
+    const full = await choose('Map', 'full');
+    expect(full.maps).toBe(1);
+    expect(full.after).toBe('full');
   });
 
   it("ends Map's look at the level on A or Enter too, as on B, Escape or Space", async () => {

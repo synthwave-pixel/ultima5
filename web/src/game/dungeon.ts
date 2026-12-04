@@ -129,6 +129,25 @@ function piece(g: Game, n: number, ceiling: number, mirror: number): void {
   }
 }
 
+/** The creature's picture drawn all in this colour (0xRRGGBB), or 0 as it is: flashCreature's. */
+let creatureTint = 0;
+
+/**
+ * The creature ahead flashed (quickFights.ts showWon, a quick fight won in the corridor): the view drawn again in each
+ * of `tints`, its picture all in that colour, a moment each; the fight's end draws the corridor without it.
+ */
+export async function flashCreature(g: Game, tints: readonly number[], ms: number): Promise<void> {
+  try {
+    for (const tint of tints) {
+      creatureTint = tint;
+      refresh(g);
+      await g.p.sleep(ms);
+    }
+  } finally {
+    creatureTint = 0;
+  }
+}
+
 /** DUNGEON_111e: the creature at `depth`, its halves by its animation (D_1744 bits). */
 function drawMonster(g: Game, depth: number): void {
   const s = g.s;
@@ -161,8 +180,9 @@ function drawMonster(g: Game, depth: number): void {
   // 1988's own picture in both looks: the Standard look restyles it as it does the corridor (standardPictures.ts), the
   // maps drawing the creature's figure instead (dungeonMap.ts).
   const name = monsterName(g);
-  g.p.fx.image(res, left * 3 + depth - 1, g.data.swords(0x2e2a, 4)[depth], ys[ceiling * 4 + depth], ceiling, 'creature', name);
-  g.p.fx.image(res, right * 3 + depth - 1, 0x60, ys[ceiling * 4 + depth], ceiling | 2, 'creature', name);
+  const tint = creatureTint || undefined;
+  g.p.fx.image(res, left * 3 + depth - 1, g.data.swords(0x2e2a, 4)[depth], ys[ceiling * 4 + depth], ceiling, 'creature', name, tint);
+  g.p.fx.image(res, right * 3 + depth - 1, 0x60, ys[ceiling * 4 + depth], ceiling | 2, 'creature', name, tint);
   a.b6 = kind + mirrorMode + frame;
 }
 
@@ -1924,10 +1944,9 @@ export async function dungeonExit(g: Game): Promise<void> {
  */
 async function corridorFight(g: Game, wandering: boolean): Promise<void> {
   const fight = (h: Game): Promise<void> => specialMap(h, 2, actor(h, 1).b5, 0);
-  if (wandering) {
-    const { quickFight } = await import('./quickFights.ts');
-    if (await quickFight(g, fight)) return;
-  }
+  const { notQuick, quickFight } = await import('./quickFights.ts');
+  if (!wandering) notQuick('chosen');
+  else if (await quickFight(g, fight)) return;
   await fight(g);
 }
 

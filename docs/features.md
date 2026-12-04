@@ -851,7 +851,9 @@ set Input to Classic and type it.
   each cell drawn once where it really lies, and on those two the level
   repeats round the party as it goes on for ever. While the first-person
   view is the large one, Map shows the whole level the same way, just to
-  look at, until A or B brings the view back. The Retro interface
+  look at, until A or B brings the view back; with the whole level the
+  large one already, Map opens the maps' page, every level seen to step
+  through. The Retro interface
   keeps its map over the first-person view - Off, in the Corner, or the
   Whole view, chosen in Appearance.
 
@@ -1081,9 +1083,10 @@ other hurt in the game kills as it always did.
   no one fallen, no one brought below a quarter of their hit points by
   it, auto combat never handing it back - that result is kept. A
   living member's blow is heard, chosen at random - the swing, or the
-  shot of a bow, sling or thrown arm - and its landing, and out in the
-  world the creature flashes white, red and white where it stood and is
-  gone; the message pane says so:
+  shot of a bow, sling or thrown arm - and its landing, and the creature
+  flashes white, red and white where it stood and is gone - in a
+  dungeon's corridor its picture in the view ahead; the message pane says
+  so:
   "Quick fight: 4 orcs.", the XP earned, what Loot and Leave took, and
   the arrows, quarrels or thrown arms used. Its time, its arrows and its
   wounds are the fight's own: nothing is skipped. Poison is no bar, and

@@ -19,6 +19,7 @@ import { menuUp } from './pageMenu.ts';
 import {
   colourRGBA,
   EgaArt,
+  EGA_RGBA,
   TilesAlone,
   figureBounds,
   Framebuffer,
@@ -1009,9 +1010,11 @@ export class Screen implements Platform {
         const shot = fb.snapshot(0);
         return () => fb.restorePage(0, shot);
       },
-      image: (res, i, x, y, flags = 0, style, name) => {
+      image: (res, i, x, y, flags = 0, style, name, tint) => {
         const v = picture(res, i);
-        if (v) fb.image(v, x, y, flags, this.skinned(name, i) ?? this.styled(res, i, v, style));
+        if (!v) return;
+        const over = this.skinned(name, i) ?? this.styled(res, i, v, style);
+        fb.image(v, x, y, flags, tint ? this.tintedPicture(v, over, tint) : over);
       },
       viewInk: (on) => {
         fb.lineInk = on && this.skin ? this.skin.ink : null;
@@ -1577,6 +1580,21 @@ export class Screen implements Platform {
 
   /** Figures under a light (the dungeon map's stone in its dungeon's), by the figure and the light, made once each. */
   private readonly tintedFigures = new WeakMap<Uint32Array, Map<number, Uint32Array>>();
+
+  /**
+   * A picture all in `tint` (0xRRGGBB), its shading kept as light: the look's own colour pixels where it has them, else
+   * the EGA's - a skin's drawn from the EGA's too, for the moment it lasts.
+   */
+  private tintedPicture(v: Picture, over: ImageOver | undefined, tint: number): ImageOver {
+    if (over?.kind === 'rgba') return { ...over, px: this.tintedFigure(over.px, tint) };
+    const px = new Uint32Array(v.width * v.height);
+    for (let y = 0; y < v.height; y++)
+      for (let x = 0; x < v.width; x++) {
+        const b = v.pixels[y * v.stride + (x >> 1)];
+        px[y * v.width + x] = EGA_RGBA[x & 1 ? b & 15 : b >> 4];
+      }
+    return { kind: 'rgba', px: this.tintedFigure(px, tint), width: v.width, scale: 1 };
+  }
 
   private tintedFigure(px: Uint32Array, tint: number): Uint32Array {
     const byTint = this.tintedFigures.get(px) ?? new Map<number, Uint32Array>();

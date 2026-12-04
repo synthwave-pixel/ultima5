@@ -208,14 +208,37 @@ function xpEarned(g: Game, before: Party): string {
  * fight still to be fought. `bound`, the waits the trial may take (QUICK_BOUND).
  */
 /**
- * Why the last trial was not kept (null: kept, or none tried) - 'a member badly hurt', 'given up: asked' and so on: for
+ * Why the last fight was not a quick one, or null where it was (kept): the trial's refusal - 'a member badly hurt',
+ * 'given up: asked' and so on - or 'not tried: ' and why not - 'off', 'here' (not a place for one), 'chosen' (the
+ * player's Attack), 'at sea', 'pirates', 'set piece', 'not wandering' (a fight begun otherwise: a room, an ambush). For
  * the development build's measures and the simulations (tools/sim/campaign.ts), never said to the player.
  */
 export let lastQuickWhy: string | null = null;
+/** Whether the fight about to be fought on the combat screen has its reason already (quickFight, fightBegun). */
+let reasoned = false;
+
+/**
+ * A fight begun on the combat screen (combat.ts combatLoop): one that never came by quickFight is noted as never tried,
+ * not left with the last fight's reason. Not a trial's own, played in its copy.
+ */
+export function fightBegun(g: Game): void {
+  if (!g.inPlay) return;
+  if (!reasoned) lastQuickWhy = 'not tried: not wandering';
+  reasoned = false;
+}
+
+/** A fight that might have been quick, not tried for `why` (the callers': 'chosen', 'at sea', 'pirates', 'set piece'). */
+export function notQuick(why: string): void {
+  lastQuickWhy = `not tried: ${why}`;
+  reasoned = true;
+}
 
 export async function quickFight(g: Game, fight: Fight, bound = QUICK_BOUND, foe?: number): Promise<boolean> {
   lastQuickWhy = null;
-  if (!mayFightQuickly(g)) return false;
+  if (!mayFightQuickly(g)) {
+    notQuick(g.options.quickFights ? 'here' : 'off');
+    return false;
+  }
   const unseen = new Unseen(bound);
   const h = trialGame(g, unseen);
   const before = partyOf(g);
@@ -237,7 +260,10 @@ export async function quickFight(g: Game, fight: Fight, bound = QUICK_BOUND, foe
     autoBack();
   }
   lastQuickWhy = why;
-  if (why !== null) return false;
+  if (why !== null) {
+    reasoned = true;
+    return false;
+  }
   const foes = foesFought(h);
   await showWon(g, foe);
   commit(g, h);
@@ -352,8 +378,8 @@ export function blowSound(g: Game, m: number): 'swing' | 'shot' {
  * A quick fight won, shown before the creature is gone (the port's): a living member's blow, chosen at random - the
  * swing or the shot of what is in their hand, as a fight sounds it (combat.ts melee, rangedAttack) - and its landing on
  * the creature; and out in the world the creature `foe` itself flashing white, red and white where it stands, all of its
- * figure in each (QUICK_FLASH) - in the Retro look, whose EGA tiles take no tint, its square inverted as often. A
- * dungeon's corridor draws its creature in the view ahead: the sounds alone.
+ * figure in each (QUICK_FLASH) - in the Retro look, whose EGA tiles take no tint, its square inverted as often; in a
+ * dungeon's corridor, its picture in the view ahead (dungeon.ts flashCreature).
  */
 async function showWon(g: Game, foe: number | undefined): Promise<void> {
   const s = g.s;
@@ -363,6 +389,11 @@ async function showWon(g: Game, foe: number | undefined): Promise<void> {
     if (blowSound(g, m) === 'shot') await g.sound.sweep(0x514, 300, 5, 100);
     else await g.sound.sweep(400, 0x2ee, 5, 0x96);
     void g.sound.noise(10, 3000, 2000);
+  }
+  if (g.inDungeon) {
+    const { flashCreature } = await import('./dungeon.ts');
+    await flashCreature(g, QUICK_FLASH, FLASH_MS);
+    return;
   }
   if (foe === undefined || s.mapId !== 0) return;
   const a = actor(g, foe);

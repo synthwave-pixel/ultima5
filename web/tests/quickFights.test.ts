@@ -7,6 +7,7 @@ import { K } from '../src/game/io.ts';
 import { gameplayLines } from '../src/game/menu.ts';
 import { enterWorld, outdoorsLoop } from '../src/game/outdoors.ts';
 import { blowSound, judged, mayFightQuickly, partyOf, QUICK_FLASH, quickFight } from '../src/game/quickFights.ts';
+import * as quick from '../src/game/quickFights.ts';
 import { journeyOnward } from '../src/game/run.ts';
 import { Status } from '../src/game/save.ts';
 import { DEFAULTS, loadOptions, normaliseOptions, saveOptions } from '../src/game/settings.ts';
@@ -128,6 +129,20 @@ describe('the Quick fights setting', () => {
   });
 });
 
+/** In a dungeon's corridor, open floor all round, the giant rats ahead to the east; Quick fights On. */
+const dungeon = (made: Made): void => {
+  const { g } = made;
+  journeyOnward(g);
+  g.options.quickFights = true;
+  g.s.dungeon.fill(0x00); // open floor all round
+  Object.assign(g.s, { mapId: 0x21, level: 0, x: 1, y: 1, facing: 1, d6602: 5, d58a7: 0xff });
+  const rats = (tileOf(g, /GIANT RATS/) - 0x40) >> 2;
+  // Its picture one of the level's eight (MON0-7.16, as newMonster chooses), the fight with the rats (b5).
+  const picture = Math.max(0, [...g.data.bytes(0x173c, 8)].indexOf(rats));
+  const look = g.data.bytes(0x1744, 8)[picture];
+  Object.assign(actor(g, 1), { tile: picture, anim: picture, x: 2, y: 1, z: 0, b5: rats, b6: look }); // ahead to the east
+};
+
 describe('a quick fight', () => {
   it('resolves a weak wandering monster walked into, with no combat screen: gone, XP earned, said', async () => {
     const made = outdoors(newGame(3), 0);
@@ -234,16 +249,6 @@ describe('a quick fight', () => {
     expect(await fightAt(made, () => attackCombat(g, 1, true))).toBe('combat');
     expect(p.log).not.toMatch(/Quick fight/);
   });
-
-  const dungeon = (made: Made): void => {
-    const { g } = made;
-    journeyOnward(g);
-    g.options.quickFights = true;
-    g.s.dungeon.fill(0x00); // open floor all round
-    Object.assign(g.s, { mapId: 0x21, level: 0, x: 1, y: 1, facing: 1, d6602: 5, d58a7: 0xff });
-    const rats = tileOf(g, /GIANT RATS/);
-    Object.assign(actor(g, 1), { tile: rats, anim: rats, x: 2, y: 1, z: 0, b5: (rats - 0x40) >> 2 }); // ahead to the east
-  };
 
   it('resolves a dungeon corridor fight walked into, but never a dungeon room', async () => {
     const made = newGame(3);
@@ -367,6 +372,25 @@ describe('a quick fight kept, shown', () => {
     expect(tiles.filter((t) => t.tint !== undefined && t.tint !== 0).map((t) => t.tint)).toEqual(QUICK_FLASH);
   });
 
+  it('flashes the creature ahead in a dungeon corridor: its picture drawn all white, red and white', async () => {
+    const made = newGame(3);
+    const { g, p } = made;
+    dungeon(made);
+    strong(g);
+    const tints: number[] = [];
+    p.fx.image = (_res, _i, _x, _y, _flags, style, _name, tint) => {
+      if (style === 'creature' && tint) tints.push(tint);
+    };
+    p.next = () => {
+      if (g.commandPrompt === 'combat') throw new Error('the combat screen');
+      return undefined;
+    };
+    await attackInDungeon(g, true);
+    expect(p.log).toMatch(/Quick fight/);
+    // Both halves of the creature's picture in each colour.
+    expect(tints).toEqual(QUICK_FLASH.flatMap((t) => [t, t]));
+  });
+
   it("inverts the creature's square in the Retro look, whose tiles take no tint", async () => {
     const made = outdoors(newGame(3), 0);
     const { g } = made;
@@ -427,5 +451,58 @@ describe('the tip for Quick fights', () => {
     const companion = await raised(1, false);
     expect(companion).toContain('Thou art now level 3');
     expect(companion).not.toMatch(/Tip: Turn on Quick fights/);
+  });
+});
+
+/** Why the last fight was not a quick one (quickFights.ts lastQuickWhy, window.u5.quickWhy): the bot's measure. */
+describe('the reason a fight was not quick', () => {
+  const rats = (made: Made): void => {
+    actor(made.g, 1).tile = actor(made.g, 1).anim = tileOf(made.g, /GIANT RATS/);
+  };
+
+  it('is none for a fight kept', async () => {
+    const made = outdoors(newGame(4), 0);
+    rats(made);
+    strong(made.g);
+    made.p.next = () => undefined;
+    await attackCombat(made.g, 1, true).catch(() => undefined);
+    expect(made.p.log).toMatch(/Quick fight/);
+    expect(quick.lastQuickWhy).toBeNull();
+  });
+
+  it("names the trial's refusal, and keeps it through the fight then played on the combat screen", async () => {
+    const made = outdoors(newGame(3), 0);
+    rats(made);
+    weak(made.g);
+    expect(await fightAt(made, () => attackCombat(made.g, 1, true))).toBe('combat');
+    expect(quick.lastQuickWhy).toMatch(/^(?!not tried)./);
+  });
+
+  it("says a fight never tried was not, rather than the last one's reason", async () => {
+    const made = outdoors(newGame(3), 0);
+    rats(made);
+    weak(made.g);
+    await fightAt(made, () => attackCombat(made.g, 1, true)); // refused
+    const again = outdoors(newGame(3), 0);
+    rats(again);
+    expect(await fightAt(again, () => attackCombat(again.g, 1))).toBe('combat'); // Attack: the player's choice
+    expect(quick.lastQuickWhy).toBe('not tried: chosen');
+  });
+
+  it('says so with the setting Off', async () => {
+    const made = outdoors(newGame(3), 0);
+    rats(made);
+    made.g.options.quickFights = false;
+    await fightAt(made, () => attackCombat(made.g, 1, true));
+    expect(quick.lastQuickWhy).toBe('not tried: off');
+  });
+
+  it('says so for a fight that is never a quick one, a set piece or a room, begun on the combat screen', async () => {
+    const made = outdoors(newGame(3), 0);
+    rats(made);
+    weak(made.g);
+    await fightAt(made, () => attackCombat(made.g, 1, true)); // refused
+    await fightAt(made, () => arenaFight(made.g, 2, 1)); // straight to the combat screen, no trial
+    expect(quick.lastQuickWhy).toMatch(/^not tried/);
   });
 });
