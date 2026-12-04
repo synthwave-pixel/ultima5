@@ -538,10 +538,16 @@ export class Framebuffer {
     this.dirty = true;
   }
 
-  /** A colour page's block for EGA pixel (x, y). */
+  /**
+   * A colour page's block for EGA pixel (x, y): its pixels written one by one - a fill() for each row of four costs
+   * some tens of times as much, and a letter is 64 blocks (letterSpeed.test.ts).
+   */
   private block(page: Uint32Array, x: number, y: number, rgba: number): void {
     const o = y * HI * HI_WIDTH + x * HI;
-    for (let r = 0; r < HI; r++) page.fill(rgba, o + r * HI_WIDTH, o + r * HI_WIDTH + HI);
+    for (let r = 0; r < HI; r++) {
+      const at = o + r * HI_WIDTH;
+      for (let c = 0; c < HI; c++) page[at + c] = rgba;
+    }
   }
 
   /**
@@ -1100,15 +1106,29 @@ export class Framebuffer {
       for (let r = 0; r < side; r++) page.set(cut.subarray(r * side, r * side + side), (y + r) * HI_WIDTH + x);
       return;
     }
+    // Pixel by pixel, written: a fill() or set() for each run of k pixels - a thousand of them a letter at the Standard
+    // look's grain, where k is 1 - costs some tens of times as much (letterSpeed.test.ts).
+    // (A wall at that grain was cut above.)
+    if (k === 1) {
+      for (let gy = 0; gy < size; gy++) {
+        const at = (y + gy) * HI_WIDTH + x;
+        const i = gy * size;
+        if (over) for (let gx = 0; gx < size; gx++) page[at + gx] = over(i + gx) ? on : off;
+        else for (let gx = 0; gx < size; gx++) page[at + gx] = ink[i + gx] ? on : off;
+      }
+      return;
+    }
     for (let gy = 0; gy < size; gy++) {
       for (let gx = 0; gx < size; gx++) {
         const i = gy * size + gx;
         const inked = over ? over(i) : ink[i];
         for (let dy = 0; dy < k; dy++) {
           const at = (y + gy * k + dy) * HI_WIDTH + x + gx * k;
-          if (inked) page.fill(on, at, at + k);
-          else if (wall) page.set(wall.subarray((gy * k + dy) * side + gx * k, (gy * k + dy) * side + gx * k + k), at);
-          else page.fill(off, at, at + k);
+          if (inked) for (let c = 0; c < k; c++) page[at + c] = on;
+          else if (wall) {
+            const from = (gy * k + dy) * side + gx * k;
+            for (let c = 0; c < k; c++) page[at + c] = wall[from + c];
+          } else for (let c = 0; c < k; c++) page[at + c] = off;
         }
       }
     }
