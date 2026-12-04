@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { autoKey } from '../src/game/autocombat.ts';
-import { CF } from '../src/game/game.ts';
+import { CF, thingKey } from '../src/game/game.ts';
 import { K } from '../src/game/io.ts';
 import { journeyOnward } from '../src/game/run.ts';
 import { newGame } from './helpers.ts';
@@ -138,19 +138,33 @@ describe('auto combat on a won field', () => {
     expect(await autoKey(g)).toBe(K.Escape);
   });
 
-  it('waits for the player where a chest lies, says so once, and stays on', async () => {
+  it('loots the field as Loot and Leave does, and leaves it', async () => {
+    const { g } = won();
+    const gold = g.s.gold;
+    Object.assign(actor(g, 3), { tile: 2, x: 4, y: 4, b5: 30 }); // a sack of gold lying there
+    expect(await autoKey(g)).toBe(K.Escape);
+    expect(g.s.gold).toBeGreaterThan(gold);
+    expect(actor(g, 3).tile).not.toBe(2);
+  });
+
+  it('opens a chest on the field, and leaves it', async () => {
+    const { g } = won();
+    Object.assign(actor(g, 3), { tile: 1, x: 4, y: 4, b5: 0 });
+    expect(await autoKey(g)).toBe(K.Escape);
+    expect(actor(g, 3).tile).not.toBe(1);
+  });
+
+  it('waits for the player where a chest cannot be opened without risking a life, says so once, and stays on', async () => {
     const { g, p } = won();
-    actor(g, 3).tile = 1;
+    // Read as trapped, no An Sanct to cast (no mana) and no key to jimmy it with, and nobody a trap could not kill.
+    for (let m = 0; m < g.s.partySize; m++) Object.assign(g.s.members[m], { hp: 20, mp: 0 });
+    g.s.keys = 0;
+    Object.assign(actor(g, 3), { tile: 1, x: 4, y: 4, b5: 0x80 });
+    g.bumped.set(thingKey(g, 4, 4), 'trap');
     expect(await autoKey(g)).toBe(0);
     expect(await autoKey(g)).toBe(0);
     expect(p.log.match(/treasure\s+lies\s+here/g)?.length).toBe(1);
     expect(g.options.autoCombat).toBe('all');
-  });
-
-  it('waits as well for what came out of a chest - a sack of gold, a potion - and not only for chests', async () => {
-    const { g } = won();
-    actor(g, 3).tile = 2;
-    expect(await autoKey(g)).toBe(0);
   });
 });
 

@@ -141,6 +141,46 @@ describe('dungeons', () => {
     }
   });
 
+  it('enters a room as a fresh fight: auto combat no longer held from the last one', async () => {
+    const { g, p } = newGame(5);
+    inDungeon(g, 0);
+    const s = g.s;
+    // A room door on some level, entered from an open square beside it.
+    let found = false;
+    for (let level = 0; level < 8 && !found; level++) {
+      for (let i = 0; i < 64 && !found; i++) {
+        if ((s.dungeon[level * 64 + i] & 0xf0) !== 0xf0) continue;
+        const x = i % 8;
+        const y = i >> 3;
+        for (let f = 0; f < 4 && !found; f++) {
+          const bx = (x - [0, 1, 0, -1][f] + 8) & 7;
+          const by = (y - [-1, 0, 1, 0][f] + 8) & 7;
+          if ((s.dungeon[level * 64 + by * 8 + bx] & 0xf0) < 0x60) {
+            s.level = level;
+            s.x = bx;
+            s.y = by;
+            s.facing = f;
+            found = true;
+          }
+        }
+      }
+    }
+    expect(found).toBe(true);
+    // As a won room leaves them, the party going straight on into the next.
+    g.autoHeld = true;
+    g.autoIdle = 99;
+    g.autoProgress = 5;
+    s.activeMember = 0xff;
+    p.keys.push(K.Up);
+    await dungeonLoop(g, true).catch((e: Error) => {
+      if (!e.message.includes('ran out')) throw e;
+    });
+    expect(p.log).toContain('Entering room...');
+    expect(g.autoHeld).toBe(false);
+    expect(g.autoIdle).toBe(0);
+    expect(g.autoProgress).toBe(Infinity);
+  });
+
   it("leaves no phantom on a dead member's square in a room", async () => {
     // The original sets the party's empty record (a member dead) down on the placement row too, and a monster
     // given that record's actor leaves the square blocked for everyone (a ladder, in Doom). The port does not.

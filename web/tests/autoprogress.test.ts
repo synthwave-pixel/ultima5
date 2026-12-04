@@ -8,7 +8,7 @@ import { T } from '../src/game/tiles.ts';
 import { setTileAt } from '../src/game/world.ts';
 import { newGame } from './helpers.ts';
 
-/** Auto combat hands the fight back when it goes nowhere (autocombat.ts): no foe hurt or down for 30 party turns. */
+/** Auto combat hands the fight back when it goes nowhere (autocombat.ts): no foe hurt or down for 15 rounds. */
 describe("auto combat's patience", () => {
   const fight = () => {
     const { g } = newGame();
@@ -23,7 +23,7 @@ describe("auto combat's patience", () => {
     return g;
   };
 
-  it('hands back after 30 party turns with the foes no worse off, though it strikes every turn', async () => {
+  it('hands back after 15 rounds (one member: 15 turns) with the foes no worse off, though it strikes every turn', async () => {
     const g = fight();
     let turns = 0;
     while (!g.autoHeld && turns < 100) {
@@ -32,8 +32,8 @@ describe("auto combat's patience", () => {
     }
     expect(g.autoHeld).toBe(true);
     expect(g.options.autoCombat).toBe('all'); // held for this fight alone (issue #49)
-    expect(turns).toBeGreaterThan(30);
-    expect(turns).toBeLessThan(40);
+    expect(turns).toBeGreaterThan(15);
+    expect(turns).toBeLessThan(25);
   });
 
   it('keeps on while each turn or so the foe is hurt', async () => {

@@ -5,7 +5,7 @@
  * played for the player, as keys the combat code reads like any other:
  * strike a foe in reach (with the weapon's reach), aim a missile at the
  * nearest in range, else close with the nearest foe, stepping round
- * whatever blocks the way; with the field won, leave it. All plays every
+ * whatever blocks the way; with the field won, loot it (Loot and Leave) and leave it. All plays every
  * such turn, until B is pressed twice in quick succession or Auto combat is
  * changed in the Pause menu (Start, Select, Escape); any other key pressed
  * meanwhile is let go. Allies plays every
@@ -33,6 +33,7 @@ import {
   aimableFoes,
 } from './combat.ts';
 import { autoTitle } from './frame.ts';
+import { lootField, lootOffer } from './loot.ts';
 import { CF, Game } from './game.ts';
 import { K } from './io.ts';
 import { eased } from './settings.ts';
@@ -49,10 +50,11 @@ const PACE_MS = 120;
 let lastPlace = '';
 let stuck = 0;
 /**
- * Party turns in a row with no foe hurt and none down (Game.autoIdle): past this the fight is going nowhere - foes
- * out of reach, blows that never land, an ally striking at a wall - and the player takes over.
+ * Rounds in a row with no foe hurt and none down (Game.autoIdle counts the party's turns, each of its side a turn a
+ * round): past this the fight is going nowhere - foes out of reach, blows that never land, an ally striking at a wall -
+ * and the player takes over. Rounds, not turns, so a full party is given as long as one alone (discussion #97).
  */
-const MAX_IDLE = 30;
+const MAX_IDLE_ROUNDS = 15;
 /** Keys in a row spent moving the crosshair. */
 let aiming = 0;
 /** Whether the player has been told, this fight, that the field is won and there is treasure on it. */
@@ -105,8 +107,10 @@ function avatarActs(g: Game): boolean {
  * of this fight, the player playing from here, and is there for the next (issue #49) - changed in the Pause menu, it
  * plays again at once (solo.ts setAutoCombat).
  */
-function handBack(g: Game): void {
+function handBack(g: Game, why: string): void {
   g.autoHeld = true;
+  if (g.text.win.x !== 0) g.printChar('\n');
+  g.print(`(Auto: ${why})\n`);
 }
 
 /** How soon after a B in a turn auto combat played a second B turns it off (ms): a double press. */
@@ -190,19 +194,27 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
     (c, i) => c.flags !== 0 && (c.flags & CF.Dead) === 0 && (c.flags & CF.Invisible) === 0 && onMonsterSide(g, i) && !spared(i),
   );
   foes.sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
+  /**
+   * A foe on this one's own square: an invisible ghost or a buried corpser walked onto and come back (what cannot be
+   * seen does not block, as in 1988: docs/fixing-1988.md), or a swarm set down together. Nothing strikes its own
+   * square - Attack asks a way, and the crosshair loosed there takes nothing - so it is never aimed at: the member steps
+   * off it, and strikes it from beside.
+   */
+  const here = (c: { x: number; y: number }): boolean => c.x === me.x && c.y === me.y;
   await g.p.sleep(PACE_MS);
   if (s.crosshair !== 0) {
     // Aiming that goes nowhere (a foe the crosshair cannot be brought to) is given up, and the fight handed back.
     if (++aiming > MAX_AIMING) {
       aiming = 0;
-      handBack(g);
+      handBack(g, "can't aim");
       return K.Escape;
     }
     // A creature on the party's side looses at its snap target (combat.ts snapTarget): a foe along a clear line for
     // what it throws, spits or breathes, not the nearest foe the aim starts on - which may stand behind a rock that
     // takes the shot, turn after turn. A member at a foe the weapon aimed reaches along a clear line (aimableFoes):
     // the one it struck last while it is one, else the nearest - not where the aim began (issue #40).
-    const pick = member ? memberAim(g, s.combatTurn, spared) : snapTarget(g, s.combatTurn);
+    const aimed = member ? memberAim(g, s.combatTurn, spared) : snapTarget(g, s.combatTurn);
+    const pick = aimed >= 0 && here(g.combat[aimed]) ? -1 : aimed;
     // Loosed only at a foe: not at a creature summoned or charmed to the party's side the crosshair lies on or passes.
     const on = combatantAt(g, s.crossX, s.crossY);
     if (on >= 0 && on !== s.combatTurn && onMonsterSide(g, on) && !spared(on) && (pick < 0 || on === pick)) return K.Enter;
@@ -211,7 +223,7 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
       : s.weapon === 0xff || s.weapon === 0 || keepsLastThrown(g, s.weapon)
         ? 1
         : Math.max(1, g.data.bytes(0x1664, 0x38)[s.weapon] ?? 1);
-    const f = pick >= 0 ? g.combat[pick] : foes.find((c) => reach(c.x, c.y, me.x, me.y) <= range);
+    const f = pick >= 0 ? g.combat[pick] : foes.find((c) => !here(c) && reach(c.x, c.y, me.x, me.y) <= range);
     if (!f) return K.Escape;
     const dx = Math.sign(f.x - s.crossX);
     const dy = Math.sign(f.y - s.crossY);
@@ -230,8 +242,17 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
       (c, i) => c.flags !== 0 && (c.flags & (CF.Dead | CF.Invisible)) === CF.Invisible && onMonsterSide(g, i) && !spared(i),
     );
     if (!unseen) return K.Space;
-    handBack(g);
+    handBack(g, 'foe unseen');
     return 0;
+  }
+  // Foes left, every one of them unseen (vanished, to come again): the field is not won - the turn passed, while the
+  // fight is watched for going nowhere as any other is. A dungeon room's would otherwise be taken for won at once.
+  const unseenFoes = g.combat.filter(
+    (c, i) => c.flags !== 0 && (c.flags & (CF.Dead | CF.Invisible)) === CF.Invisible && onMonsterSide(g, i) && !spared(i),
+  );
+  if (foes.length === 0 && unseenFoes.length > 0) {
+    if (idle(g, unseenFoes)) return 0;
+    return K.Space;
   }
   if (foes.length === 0) {
     // With Allies, the field won is the Avatar's to leave - by Leave combat, Loot and Leave, or a room's exit - and the
@@ -239,12 +260,14 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
     if (allies && avatarActs(g)) return K.Space;
     if ((s.combatFlags & 0x80) !== 0) {
       // A dungeon room is left by its exits, which the player chooses: hand the party back.
-      handBack(g);
+      handBack(g, 'room won');
       return 0;
     }
-    // Treasure on the field is the player's to open or to leave (a chest may be trapped): the party waits for
-    // them, and auto combat is still on for the next fight.
+    // Treasure on the field is taken as Loot and Leave takes it (loot.ts): each chest made safe and opened by whoever
+    // does it best, everything lying about picked up, and the field left. A chest that cannot be opened without
+    // risking a life is the player's: the party waits for them, and auto combat is still on for the next fight.
     if (fieldWon(g) && treasureLies(g)) {
+      if (!toldOfTreasure && lootOffer(g) === 'show' && (await lootField(g))) return K.Escape;
       if (!toldOfTreasure) g.print('(treasure lies here)\n');
       toldOfTreasure = true;
       return 0;
@@ -252,18 +275,13 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
     return fieldWon(g) ? K.Escape : K.Space;
   }
   toldOfTreasure = false;
-  // The fight going anywhere: the foes' hit points and number lower than at the last party turn that lowered them.
-  // Where they have not fallen for long - the foes out of reach, or blows that never land, a member's or an ally's -
-  // the fight is handed back, whoever is striking at what.
-  const left = foes.reduce((n, c) => n + 1000 + (c.flags & CF.Player ? s.members[c.who].hp : c.hp), 0);
-  if (left < g.autoProgress) {
-    g.autoProgress = left;
-    g.autoIdle = 0;
-  } else if (++g.autoIdle > MAX_IDLE) {
-    g.autoIdle = 0;
-    g.autoProgress = Infinity;
-    handBack(g);
-    return 0;
+  if (idle(g, foes)) return 0;
+  if (foes.some(here)) {
+    const off = [K.Up, K.Right, K.Down, K.Left].find((k) => {
+      const [dx, dy] = STEPS.get(k) ?? [0, 0];
+      return onField(me.x + dx, me.y + dy) && arenaFree(g, actor(g, me.actor).tile, me.x + dx, me.y + dy);
+    });
+    if (off !== undefined) return off;
   }
   const f = foes[0];
   const d = reach(f.x, f.y, me.x, me.y);
@@ -272,7 +290,7 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
   // A bow or crossbow with nothing to shoot and no melee arms to switch to (kept in hand with the Modern and Story
   // rules): Attack would only say so, again and again - the player's to choose what this member does.
   if (member && unloaded(g, me.who)) {
-    handBack(g);
+    handBack(g, 'nothing to shoot');
     return 0;
   }
   // A member strikes where Attack would find a foe for one of their hands (combat.ts canStrike: a shot or a throw
@@ -315,6 +333,29 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
   const dx = Math.sign(f.x - me.x);
   const dy = Math.sign(f.y - me.y);
   return Math.abs(f.y - me.y) >= Math.abs(f.x - me.x) && dy ? (dy < 0 ? K.Up : K.Down) : dx < 0 ? K.Left : K.Right;
+}
+
+/**
+ * The fight going nowhere (MAX_IDLE_ROUNDS), handed back if so: the foes' hit points and number, `foes`, lower than at
+ * the party's turn before - a foe hurt or down since. Measured against the turn before, not the fight's lowest, so a
+ * foe come back from vanishing, a copy split off or a daemon gated in does not leave the blows that follow uncounted
+ * till the total is back below where it was (discussion #97).
+ */
+function idle(g: Game, foes: Game['combat']): boolean {
+  const s = g.s;
+  const left = foes.reduce((n, c) => n + 1000 + (c.flags & CF.Player ? s.members[c.who].hp : c.hp), 0);
+  const progress = left < g.autoProgress;
+  g.autoProgress = left;
+  if (progress) {
+    g.autoIdle = 0;
+    return false;
+  }
+  const side = g.combat.filter((c, i) => c.flags !== 0 && (c.flags & CF.Dead) === 0 && !onMonsterSide(g, i)).length;
+  if (++g.autoIdle <= MAX_IDLE_ROUNDS * Math.max(1, side)) return false;
+  g.autoIdle = 0;
+  g.autoProgress = Infinity;
+  handBack(g, 'no progress');
+  return true;
 }
 
 const KLIMB = 0x4b;

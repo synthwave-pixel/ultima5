@@ -880,6 +880,7 @@ set Input to Classic and type it.
 | **Times a creature the fight began with may divide** (a copy one fewer) | 2 | 3 | No bound |
 | **A graze divides a gargoyle or slime** | No | No | Yes |
 | **The mimic's armour** | 3 | 3 | 8 |
+| **A wounded corpser fleeing** | Gets away under the ground at once, unless the party rings it round with no way to the field's edge; ringed, it stays and fights | As Story | Digs only through grass, and buried at the last of it, out of reach, mends till it fights again |
 | **A chest, or loot lying, in a fight** | Walked over, as a body is - by either side; walked into to be opened or taken once no foe stands | Walked over, as Story | In the way, until it is dealt with |
 | **Auto combat and one of the party charmed against it** | Lets them be | Lets them be | Strikes them |
 | **Fear and An Corp Xen on the party's own creatures** (summoned, or charmed to its side) | Passed over | Passed over | Put to flight with the foes, as in 1988 |
@@ -997,7 +998,11 @@ other hurt in the game kills as it always did.
   but the Avatar, whom the player plays: keys are the player's then, and
   one pressed in an ally's turn is let go; once the field is won the allies pass, and the Avatar leaves it
   (Leave combat, Loot and Leave, a room's exit) - or, with the Avatar
-  fallen, asleep or charmed, the allies leave it as All does. While it
+  fallen, asleep or charmed, the allies leave it as All does. All loots a
+  won field as Loot and Leave does - each chest made safe and opened by
+  whoever does it best, everything lying about picked up - and leaves it;
+  a chest that cannot be opened without risking a life is left for the
+  player, "(treasure lies here)". While it
   plays a turn, in either, "Auto" stands in the middle of the map's top
   border, over the sun and moons a fight out of doors shows there;
   Start, Select or Escape opens the Pause menu, where Auto combat can be
@@ -1022,12 +1027,24 @@ other hurt in the game kills as it always did.
   where Attack would reach a foe, a shot or a throw along a clear line -
   and with the hand Attack asks first, where none reaches a creature (a
   spiked helm swung before the axe at a charmed friend), else it closes
-  in. Fights it goes nowhere in for thirty turns are handed back, and so
-  is a dungeon room once no foe is in sight (its exit the player's to
-  choose): All or Allies is held for the rest of that fight alone, there
-  again for the next - or at once, changed in the Pause menu. It never
+  in. Fights it goes nowhere in for fifteen rounds - no foe hurt or down
+  in all that time, counted round by round so a full party is given as
+  long as one alone, and a blow counted though more foes have come since
+  (a daemon gated in, a copy split off, a foe back from vanishing) - are
+  handed back, and so is a dungeon room once its foes are beaten (its exit
+  the player's to choose); a room whose foes have all vanished is not
+  taken for won, the turn passed till they come again. Each hand-back
+  says why, in brackets in the message pane: "(Auto: no progress)",
+  "(Auto: room won)", "(Auto: nothing to shoot)", "(Auto: can't aim)" or
+  "(Auto: foe unseen)" (discussion #97). All or Allies is held for the
+  rest of that fight alone, there again for the next - or at once,
+  changed in the Pause menu. It never
   walks one of the party off the field while foes stand: a member hemmed
-  in at its edge passes rather than step out of the fight.
+  in at its edge passes rather than step out of the fight. A member
+  sharing a square with a foe - an invisible ghost or buried corpser
+  walked onto and come back there, as in 1988, or a swarm set down
+  together - steps off it and strikes from beside, never aiming at its
+  own square.
 - **Gameplay** (Pause menu, and Settings at the title): the Interface (Enhanced or Retro), input, Auto Pause, the
   rules, Snap attacks, Snap targets (small arrows round the foe X would strike) and Max input
   (how fast a held key, button or direction repeats - Very slow, Slow, Medium or Fast, the same on a keyboard, a
