@@ -229,23 +229,40 @@ function findHidden(g: Game, x: number, y: number): void {
 export function somethingBeside(g: Game): boolean {
   const s = g.s;
   if (g.inDungeon || g.inCombat) return false;
-  const xs = g.data.bytes(0x3e66, 3);
-  const ys = g.data.bytes(0x3e6a, 3);
   for (const [dx, dy] of [
     [0, -1],
     [0, 1],
     [-1, 0],
     [1, 0],
   ]) {
-    const x = (s.x + dx) & 0xff;
-    const y = (s.y + dy) & 0xff;
-    if (hiddenIndex(g, x, y) >= 0 || tileAt(g, x, y) === T.HiddenDoor) return true;
-    for (let i = 0; i < 8; i++)
-      if (s.moonstoneX[i] === x && s.moonstoneY[i] === y && s.moonstoneZ[i] === s.level && s.moonstoneHeld[i] === s.mapId) {
-        if ((g.objects.uncovered & (1 << i)) === 0) return true;
-      }
-    for (let i = 0; i < 3; i++) if (xs[i] === x && ys[i] === y && s.hour === 0 && s.harvestDays[i] !== s.day) return true;
+    if (somethingAt(g, (s.x + dx) & 0xff, (s.y + dy) & 0xff)) return true;
   }
+  return false;
+}
+
+/**
+ * Whether Search would turn something up on the party's own square (the port's): a hidden thing (the Glass Sword in its
+ * ring of peaks), a buried moonstone, a reagent at midnight, a chest or a body lying there. Search then looks there at
+ * once, no way asked (searchCommand).
+ */
+export function somethingUnderfoot(g: Game): boolean {
+  const s = g.s;
+  if (g.inDungeon || g.inCombat) return false;
+  if (somethingAt(g, s.x, s.y)) return true;
+  return !!lyingAt(g, s.x, s.y, s.level, (t) => t === 1 || t === 0x1f, true);
+}
+
+/** Whether a search of square (x, y) finds something: a hidden thing or door, a buried moonstone, a reagent at midnight. */
+function somethingAt(g: Game, x: number, y: number): boolean {
+  const s = g.s;
+  if (hiddenIndex(g, x, y) >= 0 || tileAt(g, x, y) === T.HiddenDoor) return true;
+  for (let i = 0; i < 8; i++)
+    if (s.moonstoneX[i] === x && s.moonstoneY[i] === y && s.moonstoneZ[i] === s.level && s.moonstoneHeld[i] === s.mapId) {
+      if ((g.objects.uncovered & (1 << i)) === 0) return true;
+    }
+  const xs = g.data.bytes(0x3e66, 3);
+  const ys = g.data.bytes(0x3e6a, 3);
+  for (let i = 0; i < 3; i++) if (xs[i] === x && ys[i] === y && s.hour === 0 && s.harvestDays[i] !== s.day) return true;
   return false;
 }
 
@@ -257,7 +274,12 @@ export async function searchCommand(g: Game): Promise<number> {
     await searchInDungeon(g);
     return 1;
   }
-  if (!(await selectDirection(g))) return 1;
+  // The way asked - the d-pad beside, A here, B none (the port's: 1988 searched beside the party alone) - unless
+  // something lies hidden underfoot, which is searched at once.
+  if (somethingUnderfoot(g)) {
+    s.dx = s.dy = 0;
+    g.print('Here\n');
+  } else if (!(await selectDirection(g, true))) return 1;
   const x = s.x + s.dx;
   const y = s.y + s.dy;
   const who = await whoActs(g);

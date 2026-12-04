@@ -13,7 +13,7 @@ import { drawClock, drawVitals } from './frame.ts';
 import { CF, Game } from './game.ts';
 import { besideHarpsichord } from './harpsichord.ts';
 import { HARPSICHORD, K, Pad, SOLO, SOLO_OFF } from './io.ts';
-import { somethingBeside } from './items.ts';
+import { somethingBeside, somethingUnderfoot } from './items.ts';
 import { nextHeld, unloaded, useCounts, USE_ITEMS } from './zstats.ts';
 import { fieldWon, turnMember } from './turn.ts';
 import { holdFullPanel } from './layout.ts';
@@ -265,7 +265,8 @@ export function contextual(g: Game): Item[] {
   // Something still to be found beside the party - a hidden thing, a buried moonstone, a reagent at midnight, a wall
   // with a nick - puts Search at the head of the menu: a small hint (the port's), where 1988 left it to searching
   // everything.
-  if ((where === 'town' || where === 'outdoors') && somethingBeside(g)) out.unshift({ label: 'Search', key: c('S') });
+  if ((where === 'town' || where === 'outdoors') && (somethingBeside(g) || somethingUnderfoot(g)))
+    out.unshift({ label: 'Search', key: c('S') });
   // A fight won is left from the head of the menu: the field stays the party's until then, for its chests.
   // Not where the field cannot be left (Doom's last room): there it would only say so.
   if (where === 'combat' && fieldWon(g) && !(s.combatFlags & 0x80)) {
