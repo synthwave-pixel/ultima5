@@ -583,6 +583,13 @@ describes how the Enhanced interface and the Remastered look are drawn.
   many the party will hold - and going no higher than the party can pay
   for and carry. Classic input asks as 1988 did, a reagent one lot at a
   time.
+- **Selling several at once** at an armoury, under every rule set: with
+  more than three of a thing the dealer buys in the pack, the offer named
+  is for each, and the dealer asks how many instead of Deal? - dialled
+  with a controller (the dial saying what the number sells for and how
+  many will be left), typed by keyboard. No more than the party holds, nor
+  than the gold can take before 9999. Three or fewer are one at a time, as
+  in 1988; ammunition and what has no price are still refused.
 - **At an armoury**, with a controller, the party says first who is
   buying - each shown with what is in their hands and on their back - and
   the wares are a menu for them, each with its price: what they can carry
