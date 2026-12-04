@@ -367,3 +367,30 @@ describe('mixing', () => {
     for (let i = 0; i < 8; i++) expect(s.reagents[i]).toBe(mask & (0x80 >> i) ? 4 : 5);
   });
 });
+
+/** A spell's kill pays as a blow's does (combat.ts addExp): shared among the living with the Modern and Story rules. */
+describe("a spell's kill shared", () => {
+  const quake = async (rules: 'classic' | 'modern') => {
+    const game = fight(RAT);
+    const { g, s } = game;
+    g.options.rules = rules;
+    s.partySize = 3;
+    for (let i = 0; i < 3; i++) Object.assign(s.members[i], { status: Status.Good, exp: 0 });
+    Object.assign(g.combat[6], { hp: 1, dex: 0 });
+    await cast(g, 0x1e); // In Por Vas Ylem: the earthquake
+    return s.members.slice(0, 3).map((m) => m.exp);
+  };
+
+  it('gives each of the living a share of an earthquake kill with the Modern rules', async () => {
+    const [avatar, iolo, shamino] = await quake('modern');
+    expect(avatar).toBeGreaterThan(0);
+    expect(iolo).toBeGreaterThan(0);
+    expect(shamino).toBe(iolo);
+  });
+
+  it('gives it all to the caster with the Classic rules, as in 1988', async () => {
+    const [avatar, iolo, shamino] = await quake('classic');
+    expect(avatar).toBeGreaterThan(0);
+    expect([iolo, shamino]).toEqual([0, 0]);
+  });
+});

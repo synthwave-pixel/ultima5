@@ -14,6 +14,7 @@ import * as modern from './modernKarma.ts';
 import { SETTLEMENTS } from '../data/maps.ts';
 import { actor, actorSlots, actorTileAt, lyingAt } from './actors.ts';
 import {
+  addExp,
   aim,
   arenaFree,
   attackWith,
@@ -772,8 +773,7 @@ async function inPorVasYlem(g: Game, caster: number): Promise<void> {
     if (g.combat[i].flags === 0 || !onMonsterSide(g, i)) continue;
     if (stat(g, i, Q.Dex) <= roll(g)) {
       await hitFlash(g, i, true);
-      const p = s.members[caster];
-      p.exp = upTo(p.exp, await damage(g, i, g.random(1, 0x14)), 9999);
+      addExp(g, caster, await damage(g, i, g.random(1, 0x14)));
       await report(g, i, s.combatTurn);
     }
   }
@@ -1071,8 +1071,6 @@ async function wave(g: Game, pen: number, caster: number, dir: number): Promise<
 
 /** CAST_1f60: a wave spell: 1 sleep, 2 poison, 3 fire, 4 death, on those it reaches. */
 async function waveSpell(g: Game, caster: number, kind: number, pen: number): Promise<void> {
-  const s = g.s;
-  const who = s.members[g.combat[caster].who];
   const dir = await castDirection(g);
   if (dir === 0) return;
   if (!g.soundOff) void g.sound.noise(800, kind === 1 ? 16000 : kind === 2 ? 0x4b00 : 0x5140, 700);
@@ -1099,13 +1097,13 @@ async function waveSpell(g: Game, caster: number, kind: number, pen: number): Pr
           break;
         case 3:
           await hitFlash(g, i, true);
-          who.exp = upTo(who.exp, await damage(g, i, g.rng.upTo(0x1e)), 9999);
+          addExp(g, g.combat[caster].who, await damage(g, i, g.rng.upTo(0x1e)));
           await report(g, i, caster);
           break;
         case 4:
           if (!resists(g, caster, i) && !immune(g, i)) {
             await hitFlash(g, i, true);
-            who.exp = upTo(who.exp, await damage(g, i, 99), 9999);
+            addExp(g, g.combat[caster].who, await damage(g, i, 99));
             await report(g, i, caster);
           }
           break;
