@@ -879,7 +879,7 @@ set Input to Classic and type it.
 |---|---|---|---|
 | **Poison** | Stops at 1 hit point | Stops at 1 hit point | Can kill |
 | **Hunger** | Never hurts, nothing said; the food is eaten all the same | Stops at half the party's hit points | Can kill |
-| **A kill's experience** | All of it to each of the living | Half of it to each of the living | All the striker's |
+| **A kill's experience** | All of it to each of the living | Half of it, rounded up, to each of the living | All the striker's |
 | **The last dagger, spear or throwing axe** | Kept back | Kept back | May be thrown away |
 | **Arrows and quarrels carried** | 999, a purchase adding 99 | 999, a purchase adding 99 | 99, a purchase filling the quiver; more brought from the other rules kept, not added to, until shot down to 99 |
 | **A bow or crossbow with no arrows or quarrels** | Readied all the same, and kept in hand | Readied all the same, and kept in hand | Cannot be readied; the last shot puts it away |

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Status } from '../src/game/save.ts';
 import { newGame } from './helpers.ts';
 
-/** A kill's experience: all to whoever struck (Classic), or to each of the living (Modern half, Story all of it). */
+/** A kill's experience: all to whoever struck (Classic), or to each of the living (Modern half, rounded up; Story all of it). */
 describe('balanced experience', () => {
   const party = (): ReturnType<typeof newGame> => {
     const made = newGame();
@@ -27,11 +27,18 @@ describe('balanced experience', () => {
     expect([0, 1, 2, 3].map((i) => g.s.members[i].exp)).toEqual([5, 5, 5, 0]);
   });
 
-  it('gives the odd point of a half to the one who struck', async () => {
+  it('rounds an odd half up for every one of the living', async () => {
     const { g } = party();
     g.options.rules = 'modern';
-    await award(g, 2, 7); // four alive: 3 each, the striker 4
-    expect([0, 1, 2, 3].map((i) => g.s.members[i].exp)).toEqual([3, 3, 4, 3]);
+    await award(g, 2, 7); // four alive: 4 each
+    expect([0, 1, 2, 3].map((i) => g.s.members[i].exp)).toEqual([4, 4, 4, 4]);
+  });
+
+  it('gives each of the living a point of a one-point kill', async () => {
+    const { g } = party();
+    g.options.rules = 'modern';
+    await award(g, 0, 1);
+    expect([0, 1, 2, 3].map((i) => g.s.members[i].exp)).toEqual([1, 1, 1, 1]);
   });
 
   it('gives each of the living the whole kill with the Story rules', async () => {
