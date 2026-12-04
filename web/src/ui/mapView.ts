@@ -85,6 +85,12 @@ export function placeLevels(
 /** Ultima V's cloth map's picture, where the player has put one beside the page. */
 const CLOTH = 'U5map.jpg';
 
+/** What the map counts the party as knowing, by a mark's key (placeNames.ts knowsPlace): a place heard named. */
+export const mapKnows =
+  (g: Game) =>
+  (key: string): boolean =>
+    knowsPlace(g, key);
+
 /**
  * Show Ultima V's maps until closed: on the place where the party is, or - `focus`, a mark's key ("place:<id>",
  * "shrine:<n>": the journal's View) - on that place, chosen, on whichever world has it, shown though not yet seen.
@@ -160,7 +166,7 @@ export function showMap(
     opensOn: underworld && g.fog.knowsUnderworld ? 1 : 0,
     from: entrance ? { x: entrance.x, y: entrance.y } : { x: g.s.x, y: g.s.y },
     partyName: g.s.members[0].name || 'Avatar',
-    knows: (key) => knowsPlace(g, key),
+    knows: mapKnows(g),
     font: readFont(g.data.files.get('IBM.CH')),
     tiles,
     // A square is a byte, so the map tiles are the first 256 (the actors' tiles above them stand on no square).

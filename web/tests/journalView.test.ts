@@ -4,9 +4,9 @@ import type { Game } from '../src/game/game.ts';
 import { K, Pad } from '../src/game/io.ts';
 import { journalTop, type JournalLine } from '../src/game/journal.ts';
 import { journalScreen } from '../src/game/journalScreen.ts';
-import { knowsPlace } from '../src/game/placeNames.ts';
 import { journeyOnward } from '../src/game/run.ts';
 import { marksFor } from '../src/ui/mapMarks.ts';
+import { mapKnows } from '../src/ui/mapView.ts';
 import { inkOf } from '../src/ui/worldMapView.ts';
 import { focusOf, type Mark } from '../src/ui/worldMarks.ts';
 import { newGame } from './helpers.ts';
@@ -16,11 +16,10 @@ const page = (lines: JournalLine[], name: string): JournalLine[] => lines.find((
 
 /**
  * How Ultima V's map inks mark `m` on Britannia or the Underworld: worldMapView.ts inkOf, as showWorldMap calls it with
- * the world's sight and the `knows` showMap gives it (mapView.ts showMap's `knows:`, placeNames.ts knowsPlace - keep
- * the two alike).
+ * the world's sight and the `knows` showMap gives it (mapView.ts mapKnows).
  */
 const markInk = (g: Game, m: Mark, underworld: boolean, paper: boolean, focus = ''): 'seen' | 'paper' | null =>
-  inkOf(m, g.fog.of(underworld), paper, (key) => knowsPlace(g, key), focus);
+  inkOf(m, g.fog.of(underworld), paper, mapKnows(g), focus);
 
 /**
  * X on a line of the journal that names a place - a shrine, a dungeon, a towne, castle, keep, lighthouse or hut - opens

@@ -328,7 +328,8 @@ function worldPicture(
 function drawLegend(canvas: HTMLCanvasElement, font: Font, text: string, scale: number): void {
   canvas.width = [...text].length * 8 * scale + 12 * scale;
   canvas.height = 8 * scale + 8 * scale;
-  const ctx = canvas.getContext('2d')!;
+  // Read back to letter it, each time the legend changes: kept where the page can read it fast.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
   grad.addColorStop(0, '#6b4726');
   grad.addColorStop(0.45, '#c08a4a');
