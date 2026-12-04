@@ -1046,8 +1046,8 @@ const MAP_NAMES: Record<DungeonMap, string> = { off: 'Off', small: 'Corner', ful
 const RULES_NAMES: Record<Rules, string> = { story: 'Story', modern: 'Modern', classic: 'Classic' };
 /** What each Rules choice is, under its line: Ultima V's words, a game's own first (settingWords). */
 const RULES_NOTES: Record<Rules, string> = {
-  story: 'As Modern, never hungry, fights eased more.',
-  modern: 'Poison, hunger never kill; XP shared; fights eased; a deeper Path.',
+  story: 'As Modern, never hungry, full XP to all, fights eased more.',
+  modern: 'Poison, hunger never kill; XP to all; fights eased; a deeper Path.',
   classic: 'As in 1988, as the Apple II has it: deadly.',
 };
 const INPUT_NAMES: Record<InputMode, string> = { letters: 'Classic', controller: 'Controller' };
