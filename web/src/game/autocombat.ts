@@ -44,6 +44,9 @@ import { THROWN, unloaded } from './zstats.ts';
 import { T } from './tiles.ts';
 import { tileAt } from './world.ts';
 
+/** A corpser's picture while it is under the ground (combat.ts combatantAt). */
+const BURIED_CORPSER = 0xf4;
+
 /** How long each automatic key waits, so the fight can be followed. */
 const PACE_MS = 120;
 
@@ -202,8 +205,12 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
   // Modern let alone - the charm wears off (combat.ts shakeCharm), and a blow could kill the Avatar.
   const spared = (i: number): boolean =>
     eased(g.options) && (g.combat[i].flags & (CF.Player | CF.Charmed | CF.Dead)) === (CF.Player | CF.Charmed);
+  // A corpser under the ground (its picture 0xf4) no blow reaches - Attack finds "Nothing!" there (combat.ts
+  // combatantAt) - so it is no foe to aim at or close with while it is under: unseen, as a foe vanished is.
+  const buried = (i: number): boolean => actor(g, g.combat[i].actor).anim === BURIED_CORPSER;
   const foes = g.combat.filter(
-    (c, i) => c.flags !== 0 && (c.flags & CF.Dead) === 0 && (c.flags & CF.Invisible) === 0 && onMonsterSide(g, i) && !spared(i),
+    (c, i) =>
+      c.flags !== 0 && (c.flags & CF.Dead) === 0 && (c.flags & CF.Invisible) === 0 && !buried(i) && onMonsterSide(g, i) && !spared(i),
   );
   foes.sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
   /**
@@ -257,10 +264,11 @@ export async function autoKey(g: Game, interrupt?: AutoInterrupt): Promise<numbe
     handBack(g, 'foe unseen');
     return 0;
   }
-  // Foes left, every one of them unseen (vanished, to come again): the field is not won - the turn passed, while the
+  // Foes left, every one of them unseen (vanished, to come again, or a corpser under the ground): the field is not won - the turn passed, while the
   // fight is watched for going nowhere as any other is. A dungeon room's would otherwise be taken for won at once.
   const unseenFoes = g.combat.filter(
-    (c, i) => c.flags !== 0 && (c.flags & (CF.Dead | CF.Invisible)) === CF.Invisible && onMonsterSide(g, i) && !spared(i),
+    (c, i) =>
+      c.flags !== 0 && (c.flags & CF.Dead) === 0 && ((c.flags & CF.Invisible) !== 0 || buried(i)) && onMonsterSide(g, i) && !spared(i),
   );
   if (foes.length === 0 && unseenFoes.length > 0) {
     if (idle(g, unseenFoes)) return 0;
