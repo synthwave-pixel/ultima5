@@ -836,11 +836,11 @@ function showForSale(g: Game, top: { v: number }, sel: { v: number }): number {
 
 const hasArms = (g: Game): boolean => g.s.equipment.some((n) => n !== 0);
 
-/** More of a thing than this in the pack, and the dealer asks how many rather than Deal? (sellMany). */
+/** This many of a thing in the pack, or more, and the dealer asks how many rather than Deal? (sellMany). */
 export const SELL_MANY = 3;
 
 /**
- * The port's (discussion #66): with more than SELL_MANY of a thing the dealer buys, the offer just named is for each
+ * The port's (discussion #66): with SELL_MANY or more of a thing the dealer buys, the offer just named is for each
  * of as many as the party sells, asked as the rations and reagents are - dialled with a controller, saying what the
  * number comes to and what will be left; typed by keyboard. No more than the party holds, nor than the gold can take
  * before 9999; none sells nothing. Under every rule set: the price of each is the one the dealer named for one.
@@ -882,7 +882,7 @@ async function sellOne(v: Visit, item: number): Promise<number> {
     v.price = Math.trunc((s.members[v.buyer].int * price * 3) / 100) + 1;
     v.name1 = g.data.table(0x3cce, 0x30)[item] || g.data.table(0x17f6, 0x30)[item];
     sayFile(v, g.data.words(0x3cbe, 8)[g.random(0, 7)]);
-    if (s.equipment[item] > SELL_MANY) {
+    if (s.equipment[item] >= SELL_MANY) {
       await sellMany(v, item);
       drawGold(g);
       return 0;

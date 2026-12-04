@@ -5,9 +5,9 @@ import { merchant } from '../src/game/shops.ts';
 import { newGame, keys } from './helpers.ts';
 
 /**
- * Selling several at once at the arms dealer (shops.ts sellOne, discussion #66): with more than three of a thing the
+ * Selling several at once at the arms dealer (shops.ts sellOne, discussion #66): with three or more of a thing the
  * dealer buys in the pack, the offer asks how many instead of Deal?, on the dial the rations and reagents use (or
- * typed, by keyboard), each at the one price the dealer named. Three or fewer, and what the dealer will not buy,
+ * typed, by keyboard), each at the one price the dealer named. Two or fewer, and what the dealer will not buy,
  * are as in 1988.
  */
 const LONG_SWORD = 0x1e;
@@ -69,7 +69,7 @@ async function sell(item: number, count: number, dial: number[], gold = 100): Pr
 const eachOf = (d: string[]): number => Number(/Each: (\d+)gp/.exec(d[1])![1]);
 
 describe('selling several at once', () => {
-  it('asks how many when more than three are held, each at the price named, saying what it comes to', async () => {
+  it('asks how many when three or more are held, each at the price named, saying what it comes to', async () => {
     const { dials, gold, held, deals } = await sell(LONG_SWORD, 10, [K.Up, K.Up, K.Up, K.Up]);
     expect(deals).toBe(0); // no Deal? asked
     const each = eachOf(dials[0]);
@@ -80,16 +80,16 @@ describe('selling several at once', () => {
     expect(held).toBe(5);
   });
 
-  it('asks Deal? for one at a time with three or fewer, as 1988 does', async () => {
-    const { dials, held, deals } = await sell(LONG_SWORD, 3, []);
+  it('asks Deal? for one at a time with two or fewer, as 1988 does', async () => {
+    const { dials, held, deals } = await sell(LONG_SWORD, 2, []);
     expect(dials).toEqual([]);
     expect(deals).toBe(1);
-    expect(held).toBe(2);
+    expect(held).toBe(1);
   });
 
   it('goes no higher than the number held', async () => {
-    const { dials, held } = await sell(LONG_SWORD, 4, [K.Right, K.Right]);
-    expect(dials.at(-1)![0]).toBe('4');
+    const { dials, held } = await sell(LONG_SWORD, 3, [K.Right, K.Right]);
+    expect(dials.at(-1)![0]).toBe('3');
     expect(held).toBe(0);
   });
 
