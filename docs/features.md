@@ -1232,6 +1232,15 @@ other hurt in the game kills as it always did.
   to the world. Up from a place's top level goes up to the world too: to
   the one it was opened from, or, on the place the party is in, to
   Britannia.
+  In Modern and Story rules a View gem - and In Quas Wis, the View
+  scroll and a crystal ball's vision, which show the same - keeps the
+  shape of what it showed on the map: the mountains and peaks in its
+  window of the world (the Underworld's rock with them), a town's walls,
+  battlements, arrow slits and windows, and the rock round the passages
+  it reached in a dungeon. Nothing else: no ground, water, door, roof or
+  furniture, no place's own square (a gem finds no town, shrine or
+  dungeon), and no hidden door, which stays a gap in the wall it hides
+  in until the party sees it.
 
   <img src="screens/map.jpg" alt="The cloth map: Britannia's coasts in ink on parchment, its places in brown, forests and mountains the party has seen painted over it, and the party's own mark named Avatar" width="640">
 

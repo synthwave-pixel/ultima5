@@ -250,6 +250,40 @@ export function revealView(g: Game): void {
   }
 }
 
+/**
+ * What a View gem keeps on the map in Modern and Story (look.ts viewGem; a crystal ball's vision, In Quas Wis and the
+ * View scroll draw the same): of everything it shows, the mountains and the walls alone - the shape of a place, not what
+ * is in it. In the worlds, mountains and peaks - never a town's, shrine's or dungeon's square, nor the walls and towers of the
+ * castles' pictures round Lord British's and Blackthorn's gates (0x3a-0x3f), which would draw the castle: a gem finds
+ * no place. In a town, its walls - stone and plain, the
+ * battlements along their tops, the arrow slits and windows set in them. Not a door, an archway, a roof, a pillar, a
+ * fence, a torch or a shelf against a wall, nor the ground; and not a hidden door, which the gem draws as the wall it
+ * looks like but the map leaves a gap, for a careful player to wonder at.
+ */
+export const GEM_KEEPS: ReadonlySet<number> = new Set([
+  0x0c, // mountains
+  0x0d, // a peak
+  0x4a, // arrow slit
+  0x4b, // window
+  0x4d, // stone wall
+  0x4f, // wall
+  0x50, // crenellations ne
+  0x51, // crenellations nw
+  0x52, // crenellations se
+  0x53, // crenellations sw
+  0x54, // crenellations e
+  0x55, // crenellations w
+  0x56, // crenellations column
+  0x57, // crenellations row
+]);
+
+/**
+ * A dungeon cell a View gem keeps on the map in Modern and Story (dungeon.ts dungeonView): the rock round the passages
+ * it reaches, a wall with a sign among it. Not a hidden door (0xd_), which the gem draws apart from the rock and the
+ * map leaves a gap; nor anything in the passages.
+ */
+export const gemKeepsCell = (cell: number): boolean => (cell & 0xf0) === 0xb0;
+
 /** A dungeon cell as the save holds it (DUNGEON_0000 cellIndex). */
 const cellAt = (g: Game, x: number, y: number, level: number): number => g.s.dungeon[level * 0x40 + (y & 7) * 8 + (x & 7)];
 

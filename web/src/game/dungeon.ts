@@ -25,7 +25,7 @@ import { borderTitle, clearBorderTitle, commandPrompt, drawBottomLine, drawVital
 import { byCompass, drawDungeonMap, smallView } from './dungeonMap.ts';
 import { kindOf } from './ultima5DungeonMap.ts';
 import { signAhead, signIndex } from './targets.ts';
-import { inTheDark, revealCells } from './fog.ts';
+import { gemKeepsCell, inTheDark, revealCells } from './fog.ts';
 import { Game } from './game.ts';
 import { eased } from './settings.ts';
 import { getChar, getCharYN, getCommandKey, queueKeys, upOrDown, whoActs } from './input.ts';
@@ -1739,7 +1739,7 @@ export async function searchInDungeon(g: Game): Promise<void> {
 }
 
 /** DNGLOOK_0340: one square of the level's map (the view spreads from the party); true to spread on from it. */
-function mapSquare(g: Game, seen: Uint8Array, x: number, y: number): boolean {
+function mapSquare(g: Game, seen: Uint8Array, x: number, y: number, reached: [number, number][]): boolean {
   const s = g.s;
   const t = g.text;
   const d = g.draw;
@@ -1750,6 +1750,7 @@ function mapSquare(g: Game, seen: Uint8Array, x: number, y: number): boolean {
   const cx = (x + s.x - 0xb) & 7;
   const cy = (y + s.y - 0xb) & 7;
   const c = s.dungeon[cellIndex(cx, cy, s.level)];
+  reached.push([cx, cy]);
   t.moveTo(x + 1, y + 1);
   const px = x * 8 + 8;
   const py = y * 8 + 8;
@@ -1855,9 +1856,15 @@ export async function dungeonView(g: Game): Promise<void> {
     [0, 1],
     [1, 1],
   ];
+  const reached: [number, number][] = [];
   for (let q = 0; q < queue.length && q < 0x2000; q++) {
     const [x, y] = queue[q];
-    for (const [dx, dy] of around) if (mapSquare(g, seen, x + dx, y + dy)) queue.push([x + dx, y + dy]);
+    for (const [dx, dy] of around) if (mapSquare(g, seen, x + dx, y + dy, reached)) queue.push([x + dx, y + dy]);
+  }
+  // Modern's and Story's: the rock round what the gem reached kept on the map (fog.ts gemKeepsCell).
+  if (eased(g.options)) {
+    const s = g.s;
+    for (const [cx, cy] of reached) if (gemKeepsCell(s.dungeon[cellIndex(cx, cy, s.level)])) g.fog.markPlace(s.mapId, s.level, cx, cy);
   }
   t.select(2);
   await g.p.waitKey(() => {});
