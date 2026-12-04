@@ -205,7 +205,14 @@ function xpEarned(g: Game, before: Party): string {
  * file): true, the real game now as the copy left it and the message pane told; false, the real game untouched and the
  * fight still to be fought. `bound`, the waits the trial may take (QUICK_BOUND).
  */
+/**
+ * Why the last trial was not kept (null: kept, or none tried) - 'a member badly hurt', 'given up: asked' and so on: for
+ * the development build's measures and the simulations (tools/sim/campaign.ts), never said to the player.
+ */
+export let lastQuickWhy: string | null = null;
+
 export async function quickFight(g: Game, fight: Fight, bound = QUICK_BOUND): Promise<boolean> {
+  lastQuickWhy = null;
   if (!mayFightQuickly(g)) return false;
   const unseen = new Unseen(bound);
   const h = trialGame(g, unseen);
@@ -219,14 +226,15 @@ export async function quickFight(g: Game, fight: Fight, bound = QUICK_BOUND): Pr
   try {
     await fight(h);
     why = judged(h, before);
-  } catch {
+  } catch (e) {
     // Given up (Unseen) - or anything else gone wrong in the copy, which is no reason to stop the real game: the fight
     // is the player's, as ever.
-    why = 'given up';
+    why = `given up: ${e instanceof GivenUp ? e.message : (e as Error).message}`;
   } finally {
     typedBack();
     autoBack();
   }
+  lastQuickWhy = why;
   if (why !== null) return false;
   const foes = foesFought(h);
   commit(g, h);
