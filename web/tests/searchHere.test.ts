@@ -81,17 +81,24 @@ describe('Search where the party stands', () => {
 });
 
 describe('Search offered', () => {
-  it('is in the command menu out in the world and in a town, with nothing to find', async () => {
+  it('is not in the command menu with nothing to find beside the party or underfoot', async () => {
     const made = standingAt(86, 110);
     const { g, p } = made;
-    expect(searchOffer(g)).toBe('show');
+    expect(searchOffer(g)).toBe('hide');
     let labels: string[] = [];
     p.next = () => {
       if (g.menuShown?.title === 'Commands' && labels.length === 0) labels = [...g.menuShown.labels];
       return Pad.B;
     };
     await commandMenu(g).catch(() => undefined);
-    expect(labels).toContain('Search');
+    expect(labels).not.toContain('Search');
+  });
+
+  it('is offered where something is hidden underfoot, though nothing is beside', () => {
+    const made = standingAt(SWORD.x, SWORD.y);
+    expect(searchOffer(made.g)).toBe('show');
+    made.g.s.equipment[GLASS_SWORD] = 1; // one held: the sword is not there again
+    expect(searchOffer(made.g)).toBe('hide');
   });
 
   it('leads the menu where something is hidden underfoot', async () => {
