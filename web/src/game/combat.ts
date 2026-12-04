@@ -3243,6 +3243,8 @@ export async function combatLoop(g: Game): Promise<boolean> {
   const s = g.s;
   let lost = true;
   s.exitDir = 0;
+  // Why it is not a quick one, where nothing has said already (quickFights.ts: the development build's measure).
+  (await import('./quickFights.ts')).fightBegun(g);
   updateFrame(g);
   drawVitals(g);
   g.p.flushKeys();
@@ -3550,10 +3552,10 @@ export async function attackCombat(g: Game, foe: number, wandering = false): Pro
     buildLightMap(h);
     passTime(h, 0);
   };
-  if (wandering && !water && kind !== 0xfc && kind !== 0x2c) {
-    const { quickFight } = await import('./quickFights.ts');
-    if (await quickFight(g, fight, undefined, foe)) return;
-  }
+  const { notQuick, quickFight } = await import('./quickFights.ts');
+  const not = !wandering ? 'chosen' : water ? 'at sea' : kind === 0xfc ? 'set piece' : kind === 0x2c ? 'pirates' : null;
+  if (not) notQuick(not);
+  else if (await quickFight(g, fight, undefined, foe)) return;
   await fight(g);
 }
 

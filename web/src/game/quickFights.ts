@@ -208,14 +208,37 @@ function xpEarned(g: Game, before: Party): string {
  * fight still to be fought. `bound`, the waits the trial may take (QUICK_BOUND).
  */
 /**
- * Why the last trial was not kept (null: kept, or none tried) - 'a member badly hurt', 'given up: asked' and so on: for
+ * Why the last fight was not a quick one, or null where it was (kept): the trial's refusal - 'a member badly hurt',
+ * 'given up: asked' and so on - or 'not tried: ' and why not - 'off', 'here' (not a place for one), 'chosen' (the
+ * player's Attack), 'at sea', 'pirates', 'set piece', 'not wandering' (a fight begun otherwise: a room, an ambush). For
  * the development build's measures and the simulations (tools/sim/campaign.ts), never said to the player.
  */
 export let lastQuickWhy: string | null = null;
+/** Whether the fight about to be fought on the combat screen has its reason already (quickFight, fightBegun). */
+let reasoned = false;
+
+/**
+ * A fight begun on the combat screen (combat.ts combatLoop): one that never came by quickFight is noted as never tried,
+ * not left with the last fight's reason. Not a trial's own, played in its copy.
+ */
+export function fightBegun(g: Game): void {
+  if (!g.inPlay) return;
+  if (!reasoned) lastQuickWhy = 'not tried: not wandering';
+  reasoned = false;
+}
+
+/** A fight that might have been quick, not tried for `why` (the callers': 'chosen', 'at sea', 'pirates', 'set piece'). */
+export function notQuick(why: string): void {
+  lastQuickWhy = `not tried: ${why}`;
+  reasoned = true;
+}
 
 export async function quickFight(g: Game, fight: Fight, bound = QUICK_BOUND, foe?: number): Promise<boolean> {
   lastQuickWhy = null;
-  if (!mayFightQuickly(g)) return false;
+  if (!mayFightQuickly(g)) {
+    notQuick(g.options.quickFights ? 'here' : 'off');
+    return false;
+  }
   const unseen = new Unseen(bound);
   const h = trialGame(g, unseen);
   const before = partyOf(g);
@@ -237,7 +260,10 @@ export async function quickFight(g: Game, fight: Fight, bound = QUICK_BOUND, foe
     autoBack();
   }
   lastQuickWhy = why;
-  if (why !== null) return false;
+  if (why !== null) {
+    reasoned = true;
+    return false;
+  }
   const foes = foesFought(h);
   await showWon(g, foe);
   commit(g, h);

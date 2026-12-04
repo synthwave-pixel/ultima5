@@ -7,6 +7,7 @@ import { K } from '../src/game/io.ts';
 import { gameplayLines } from '../src/game/menu.ts';
 import { enterWorld, outdoorsLoop } from '../src/game/outdoors.ts';
 import { blowSound, judged, mayFightQuickly, partyOf, QUICK_FLASH, quickFight } from '../src/game/quickFights.ts';
+import * as quick from '../src/game/quickFights.ts';
 import { journeyOnward } from '../src/game/run.ts';
 import { Status } from '../src/game/save.ts';
 import { DEFAULTS, loadOptions, normaliseOptions, saveOptions } from '../src/game/settings.ts';
@@ -450,5 +451,58 @@ describe('the tip for Quick fights', () => {
     const companion = await raised(1, false);
     expect(companion).toContain('Thou art now level 3');
     expect(companion).not.toMatch(/Tip: Turn on Quick fights/);
+  });
+});
+
+/** Why the last fight was not a quick one (quickFights.ts lastQuickWhy, window.u5.quickWhy): the bot's measure. */
+describe('the reason a fight was not quick', () => {
+  const rats = (made: Made): void => {
+    actor(made.g, 1).tile = actor(made.g, 1).anim = tileOf(made.g, /GIANT RATS/);
+  };
+
+  it('is none for a fight kept', async () => {
+    const made = outdoors(newGame(4), 0);
+    rats(made);
+    strong(made.g);
+    made.p.next = () => undefined;
+    await attackCombat(made.g, 1, true).catch(() => undefined);
+    expect(made.p.log).toMatch(/Quick fight/);
+    expect(quick.lastQuickWhy).toBeNull();
+  });
+
+  it("names the trial's refusal, and keeps it through the fight then played on the combat screen", async () => {
+    const made = outdoors(newGame(3), 0);
+    rats(made);
+    weak(made.g);
+    expect(await fightAt(made, () => attackCombat(made.g, 1, true))).toBe('combat');
+    expect(quick.lastQuickWhy).toMatch(/^(?!not tried)./);
+  });
+
+  it("says a fight never tried was not, rather than the last one's reason", async () => {
+    const made = outdoors(newGame(3), 0);
+    rats(made);
+    weak(made.g);
+    await fightAt(made, () => attackCombat(made.g, 1, true)); // refused
+    const again = outdoors(newGame(3), 0);
+    rats(again);
+    expect(await fightAt(again, () => attackCombat(again.g, 1))).toBe('combat'); // Attack: the player's choice
+    expect(quick.lastQuickWhy).toBe('not tried: chosen');
+  });
+
+  it('says so with the setting Off', async () => {
+    const made = outdoors(newGame(3), 0);
+    rats(made);
+    made.g.options.quickFights = false;
+    await fightAt(made, () => attackCombat(made.g, 1, true));
+    expect(quick.lastQuickWhy).toBe('not tried: off');
+  });
+
+  it('says so for a fight that is never a quick one, a set piece or a room, begun on the combat screen', async () => {
+    const made = outdoors(newGame(3), 0);
+    rats(made);
+    weak(made.g);
+    await fightAt(made, () => attackCombat(made.g, 1, true)); // refused
+    await fightAt(made, () => arenaFight(made.g, 2, 1)); // straight to the combat screen, no trial
+    expect(quick.lastQuickWhy).toMatch(/^not tried/);
   });
 });

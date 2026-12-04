@@ -1944,10 +1944,9 @@ export async function dungeonExit(g: Game): Promise<void> {
  */
 async function corridorFight(g: Game, wandering: boolean): Promise<void> {
   const fight = (h: Game): Promise<void> => specialMap(h, 2, actor(h, 1).b5, 0);
-  if (wandering) {
-    const { quickFight } = await import('./quickFights.ts');
-    if (await quickFight(g, fight)) return;
-  }
+  const { notQuick, quickFight } = await import('./quickFights.ts');
+  if (!wandering) notQuick('chosen');
+  else if (await quickFight(g, fight)) return;
   await fight(g);
 }
 
