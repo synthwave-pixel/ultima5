@@ -266,6 +266,19 @@ describe('a quick fight', () => {
     expect(mayFightQuickly(g)).toBe(false);
   });
 
+  it("keeps the dungeon's rooms won, on every floor, through a corridor fight kept", async () => {
+    const made = newGame(3);
+    const { g } = made;
+    dungeon(made);
+    strong(g);
+    g.roomsCleared = new Set(['33:0:1', '33:2:4', '35:5:7']);
+    const flags = g.s.d58e0.slice();
+    await attackInDungeon(g, true);
+    expect(made.p.log).toMatch(/Quick fight/);
+    expect([...g.roomsCleared].sort()).toEqual(['33:0:1', '33:2:4', '35:5:7']);
+    expect([...g.s.d58e0]).toEqual([...flags]);
+  });
+
   it('is never made of a corridor fight the player chose with Attack', async () => {
     const made = newGame(3);
     const { g, p } = made;

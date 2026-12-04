@@ -75,4 +75,37 @@ describe('dungeon rooms cleared (#89)', () => {
     expect(h.s.dungeon[5]).toBe(0xf1);
     expect(h.s.dungeon[2 * 64 + 5]).toBe(0xa1);
   });
+
+  it("keeps 1988's flag through a save under the Classic rules: every copy still cleared", () => {
+    const { g } = newGame();
+    g.options.rules = 'classic';
+    twoCopies(g);
+    g.s.level = 0;
+    markCleared(g, 1);
+    const saved = JSON.stringify(serialize(g));
+    const { g: h } = newGame();
+    h.options.rules = 'classic';
+    restore(h, parseSave(saved));
+    twoCopies(h);
+    clearedRooms(h);
+    expect(h.s.dungeon[5]).toBe(0xa1);
+    expect(h.s.dungeon[2 * 64 + 5]).toBe(0xa1);
+  });
+
+  it('keeps a room won in the dungeon as saved from within it: its door a plain one on reload', () => {
+    const { g } = newGame();
+    g.options.rules = 'modern';
+    twoCopies(g);
+    g.s.level = 0;
+    markCleared(g, 1);
+    g.s.dungeon[5] &= 0xaf; // as enterRoom leaves the door behind it
+    const saved = JSON.stringify(serialize(g));
+    const { g: h } = newGame();
+    h.options.rules = 'modern';
+    restore(h, parseSave(saved));
+    clearedRooms(h); // the dungeon taken up again as saved (dungeonLoop)
+    expect(h.s.mapId).toBe(0x23);
+    expect(h.s.dungeon[5]).toBe(0xa1);
+    expect(h.s.dungeon[2 * 64 + 5]).toBe(0xf1);
+  });
 });
