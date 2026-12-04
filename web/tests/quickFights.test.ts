@@ -6,7 +6,7 @@ import type { Game } from '../src/game/game.ts';
 import { K } from '../src/game/io.ts';
 import { gameplayLines } from '../src/game/menu.ts';
 import { enterWorld, outdoorsLoop } from '../src/game/outdoors.ts';
-import { judged, mayFightQuickly, partyOf, quickFight } from '../src/game/quickFights.ts';
+import { blowSound, judged, mayFightQuickly, partyOf, QUICK_FLASH, quickFight } from '../src/game/quickFights.ts';
 import { journeyOnward } from '../src/game/run.ts';
 import { Status } from '../src/game/save.ts';
 import { DEFAULTS, loadOptions, normaliseOptions, saveOptions } from '../src/game/settings.ts';
@@ -47,6 +47,7 @@ function weak(g: Game): void {
 function outdoors(made: Made, tile: number): Made {
   const { g } = made;
   journeyOnward(g);
+  g.options.quickFights = true; // Off by default: these are the fights it would take
   Object.assign(g.s, { mapId: 0, level: 0, x: 86, y: 110, partyTile: 0x1c });
   enterWorld(g);
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setTileAt(g, 86 + dx, 110 + dy, T.Grass);
@@ -91,10 +92,10 @@ async function fightAt(made: Made, fight: () => Promise<unknown>): Promise<strin
 const saved = (g: Game) => ({ ...serialize(g), written: 0 });
 
 describe('the Quick fights setting', () => {
-  it('is On by default, and an older settings file without it is On', () => {
-    expect(DEFAULTS.quickFights).toBe(true);
+  it('is Off by default, and an older settings file without it is Off', () => {
+    expect(DEFAULTS.quickFights).toBe(false);
     expect('quickFights' in normaliseOptions({ autoAim: true })).toBe(false);
-    expect({ ...DEFAULTS, ...normaliseOptions({ autoAim: true }) }.quickFights).toBe(true);
+    expect({ ...DEFAULTS, ...normaliseOptions({ autoAim: true }) }.quickFights).toBe(false);
     expect('quickFights' in normaliseOptions({ quickFights: 'yes' as unknown as boolean })).toBe(false);
   });
 
@@ -102,12 +103,12 @@ describe('the Quick fights setting', () => {
     const { g } = newGame();
     const lines = gameplayLines(g);
     const labels = lines.map((l) => l.label);
-    const at = labels.indexOf('Quick fights: On');
+    const at = labels.indexOf('Quick fights: Off');
     expect(at).toBe(labels.findIndex((l) => l.startsWith('Max input')) + 1);
     expect(lines[at].note).toMatch(/weak wandering monsters/i);
     await lines[at].act!();
-    expect(g.options.quickFights).toBe(false);
-    expect(gameplayLines(g)[at].label).toBe('Quick fights: Off');
+    expect(g.options.quickFights).toBe(true);
+    expect(gameplayLines(g)[at].label).toBe('Quick fights: On');
   });
 
   it('is saved and loaded', () => {
@@ -118,9 +119,9 @@ describe('the Quick fights setting', () => {
       removeItem: (k: string) => void store.delete(k),
     };
     try {
-      expect(loadOptions().quickFights).toBe(true);
-      saveOptions({ ...loadOptions(), quickFights: false });
       expect(loadOptions().quickFights).toBe(false);
+      saveOptions({ ...loadOptions(), quickFights: true });
+      expect(loadOptions().quickFights).toBe(true);
     } finally {
       delete (globalThis as { localStorage?: unknown }).localStorage;
     }
@@ -224,6 +225,7 @@ describe('a quick fight', () => {
     const made = newGame(3);
     const { g, p } = made;
     journeyOnward(g);
+    g.options.quickFights = true;
     await enterTown(g, true);
     strong(g);
     const s = g.s;
@@ -236,6 +238,7 @@ describe('a quick fight', () => {
   const dungeon = (made: Made): void => {
     const { g } = made;
     journeyOnward(g);
+    g.options.quickFights = true;
     g.s.dungeon.fill(0x00); // open floor all round
     Object.assign(g.s, { mapId: 0x21, level: 0, x: 1, y: 1, facing: 1, d6602: 5, d58a7: 0xff });
     const rats = tileOf(g, /GIANT RATS/);
@@ -311,5 +314,114 @@ describe('a quick fight judged', () => {
     expect(judged(g, before)).toBeNull();
     g.s.members[1].hp = 25; // hurt further in it: refused
     expect(judged(g, before)).toBe('a member badly hurt');
+  });
+});
+
+describe('a quick fight kept, shown', () => {
+  /** The sounds made and the tiles drawn, in order, as the fight walked into is kept. */
+  const shown = async (
+    made: Made,
+  ): Promise<{ sounds: string[]; tiles: { tile: number; x: number; y: number; tint?: number | undefined }[] }> => {
+    const { g, p } = made;
+    const sounds: string[] = [];
+    p.sound.sweep = async (...a: number[]) => void sounds.push(`sweep ${a.join(',')}`);
+    p.sound.noise = async (...a: number[]) => void sounds.push(`noise ${a.join(',')}`);
+    const tiles: { tile: number; x: number; y: number; tint?: number | undefined }[] = [];
+    g.draw.tile = (tile, x, y, _ground, _place, tint) => void tiles.push({ tile, x, y, tint });
+    p.next = () => {
+      if (g.commandPrompt === 'combat') throw new Error('the combat screen');
+      return undefined;
+    };
+    await attackCombat(g, 1, true);
+    expect(p.log).toMatch(/Quick fight/);
+    return { sounds, tiles };
+  };
+
+  it("sounds a member's blow and its landing, then flashes the creature white, red and white where it stood", async () => {
+    const made = outdoors(newGame(3), 0);
+    const { g } = made;
+    const rats = tileOf(g, /GIANT RATS/);
+    actor(g, 1).tile = actor(g, 1).anim = rats;
+    strong(g); // every one of them with a sword or an axe in hand
+    const { sounds, tiles } = await shown(made);
+    expect(sounds.slice(-2)).toEqual(['sweep 400,750,5,150', 'noise 10,3000,2000']);
+    // The rat a square east of the party, in the middle of the view: all of it white, red, then white.
+    const flash = tiles.filter((t) => t.tint !== undefined && t.tint !== 0);
+    expect(flash.map((t) => t.tint)).toEqual(QUICK_FLASH);
+    for (const t of flash) expect([t.tile, t.x, t.y]).toEqual([rats, 6, 5]);
+    expect(actor(g, 1).tile).toBe(0); // and gone
+  });
+
+  it('flashes the creature with the sound off, in silence', async () => {
+    const made = outdoors(newGame(3), 0);
+    const { g } = made;
+    actor(g, 1).tile = actor(g, 1).anim = tileOf(g, /GIANT RATS/);
+    strong(g);
+    g.soundOff = true;
+    const { sounds, tiles } = await shown(made);
+    expect(sounds).toEqual([]);
+    expect(tiles.filter((t) => t.tint !== undefined && t.tint !== 0).map((t) => t.tint)).toEqual(QUICK_FLASH);
+  });
+
+  it("inverts the creature's square in the Retro look, whose tiles take no tint", async () => {
+    const made = outdoors(newGame(3), 0);
+    const { g } = made;
+    actor(g, 1).tile = actor(g, 1).anim = tileOf(g, /GIANT RATS/);
+    strong(g);
+    g.options.tileSet = 'original';
+    const inverts: string[] = [];
+    g.draw.invert = (x1, y1, x2, y2) => void inverts.push(`${x1},${y1},${x2},${y2}`);
+    const { tiles } = await shown(made);
+    expect(tiles.some((t) => t.tint !== undefined && t.tint !== 0)).toBe(false);
+    expect(inverts).toEqual(QUICK_FLASH.map(() => '104,88,119,103')); // view cell (6, 5)
+  });
+
+  it("sounds the blow of what is in a member's hand: a swing, or a shot for a bow, a sling or a thrown arm", () => {
+    const { g } = newGame();
+    const m = g.s.members[0];
+    const ranges = g.data.bytes(0x1664, 0x38);
+    const bow = [...ranges].findIndex((r, w) => r > 1 && w !== 0x10 && w !== 0x15 && w !== 0x16 && w !== 0x13);
+    m.equips.set([0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
+    expect(blowSound(g, 0)).toBe('swing'); // bare hands
+    m.equips[2] = 0x29; // a mystic sword
+    expect(blowSound(g, 0)).toBe('swing');
+    m.equips[2] = bow;
+    expect(blowSound(g, 0)).toBe('shot');
+    m.equips[2] = 0xff;
+    m.equips[3] = 0x15; // a spear, in the other hand
+    expect(blowSound(g, 0)).toBe('shot');
+  });
+});
+
+describe('the tip for Quick fights', () => {
+  /** A night's camp at which the old man comes and raises member `who` a level. */
+  const raised = async (who: number, quick: boolean): Promise<string> => {
+    const { g, p } = newGame();
+    journeyOnward(g);
+    Object.assign(g.s, { d588c: 0, hour: 1, minute: 0, partySize: 2 });
+    g.options.rules = 'modern';
+    g.options.quickFights = quick;
+    g.oldManDay = -1;
+    Object.assign(g.s.members[who], { exp: 250, level: 1, status: Status.Good });
+    const dice = g.random.bind(g);
+    g.random = (lo: number, hi: number): number => (lo === 0 && hi === 99 ? 0 : lo === 0 && hi === 0x3f ? 1 : dice(lo, hi));
+    p.next = () => K.Space;
+    const { campOutdoors } = await import('../src/game/combat.ts');
+    await campOutdoors(g, -1, 9);
+    return p.log.replace(/\s+/g, ' ');
+  };
+
+  it('is given each time the Avatar rises a level, with Quick fights Off', async () => {
+    const log = await raised(0, false);
+    expect(log).toContain('Thou art now level 3');
+    expect(log).toMatch(/Tip: Turn on Quick fights/);
+    expect(log.indexOf('Tip:')).toBeGreaterThan(log.indexOf('Thou art now level'));
+  });
+
+  it('is not given with Quick fights On, nor for a companion rising a level', async () => {
+    expect(await raised(0, true)).not.toMatch(/Tip: Turn on Quick fights/);
+    const companion = await raised(1, false);
+    expect(companion).toContain('Thou art now level 3');
+    expect(companion).not.toMatch(/Tip: Turn on Quick fights/);
   });
 });

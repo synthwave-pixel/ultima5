@@ -3552,7 +3552,7 @@ export async function attackCombat(g: Game, foe: number, wandering = false): Pro
   };
   if (wandering && !water && kind !== 0xfc && kind !== 0x2c) {
     const { quickFight } = await import('./quickFights.ts');
-    if (await quickFight(g, fight)) return;
+    if (await quickFight(g, fight, undefined, foe)) return;
   }
   await fight(g);
 }
@@ -3793,6 +3793,8 @@ async function blessings(
       g.say(0x77dc); // "\" "
       if (!(await pause(g))) await getChar(g);
       g.printChar('\n');
+      // The Avatar risen a level, and Quick fights Off (its default): where it is, each time (the port's).
+      if (m === 0 && !g.options.quickFights) g.print('Tip: Turn on Quick fights in Gameplay to defeat weak monsters at once!\n');
     }
     if (p.cls === 0x41 || p.cls === 0x4d) p.mp = p.int;
     else if (p.cls === 0x42) p.mp = p.int >> 1;

@@ -118,7 +118,8 @@ export interface Options {
    * Quick fights (the port's): an ordinary fight with wandering monsters, out in the open or in a dungeon's corridor,
    * walked into or attacked by them, played out at once unseen by auto combat - its result kept where the party won
    * whole, no one fallen nor below a quarter of their hit points, else the fight begun on the combat screen as ever
-   * (quickFights.ts). Off, every fight is the player's.
+   * (quickFights.ts). Off by default, every fight the player's: a tip points to it as the Avatar rises a level
+   * (combat.ts blessings).
    */
   quickFights: boolean;
 }
@@ -378,7 +379,7 @@ export const DEFAULTS: Options = {
   snapTargets: true,
   maxInput: 'medium',
   smoothMotion: true,
-  quickFights: true,
+  quickFights: false,
 };
 
 /** What settings kept by an earlier build may carry besides the Options they became. */
