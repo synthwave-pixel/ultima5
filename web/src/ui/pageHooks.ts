@@ -12,6 +12,7 @@ import { storageKey } from '../brand.ts';
 import { INPUT_PACES } from './holds.ts';
 import type { GameCore } from '../game/gameCore.ts';
 import { asPad } from '../game/input.ts';
+import { learnLayout, type LayoutSource } from '../game/keyPlaces.ts';
 import { LOST_FOCUS, Pad } from '../game/io.ts';
 import { effectsOf, saveOptions, soundtrackOf, type Options } from '../game/settings.ts';
 import { clearInstalled } from '../install/store.ts';
@@ -372,6 +373,12 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
     }
   };
   window.addEventListener('keydown', () => (g.lastSource = 'keyboard'), true);
+  // In Controller input the pad's keys are read by their place on the keyboard, whatever the layout (keyPlaces.ts,
+  // issue #98); and what the keyboard prints on them asked of the browser for their names (the Keyboard setting's
+  // Auto), again each time the window comes back - a layout may have been switched while it was away.
+  screen.byPlace = () => g.options.input === 'controller';
+  void learnLayout(navigator as LayoutSource);
+  window.addEventListener('focus', () => void learnLayout(navigator as LayoutSource));
   // Held, a key that stands for a button does not repeat into a second press (and a second turn); the d-pad's do. The
   // keys that are B (Space, X, B) pass again where B held does (GameCore.passRepeats): asked at each repeat.
   screen.dropRepeat = (k) =>

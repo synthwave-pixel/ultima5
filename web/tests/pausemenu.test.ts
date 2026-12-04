@@ -285,6 +285,7 @@ describe('the Pause menu, Gameplay and Settings', () => {
       'Back',
       'Interface',
       'Input',
+      'Keyboard',
       'Auto Pause',
       'Rules',
       'Snap attacks',

@@ -496,6 +496,13 @@ export interface Platform {
   pollKey(): number;
   /** Wait for a key, calling `idle` about 18 times a second while none comes. */
   waitKey(idle: () => void | Promise<void>): Promise<number>;
+  /**
+   * What key `k` typed, where it is the key `pollKey` or `waitKey` last gave and that was given by its place on the
+   * keyboard rather than what it types (Controller input's pad keys, ui/screen.ts placedKey: an AZERTY keyboard's Z
+   * given as W, up); `k` itself otherwise. For the places words and names are typed (input.ts typedKey). Absent where
+   * every key is what it types (the tests' platform).
+   */
+  typedAs?(k: number): number;
   /** Drop waiting keys (ULTIMA_1b16_ClearKbdBuffer). */
   flushKeys(): void;
   /**

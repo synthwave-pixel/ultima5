@@ -9,7 +9,7 @@
 
 import { TICK_MS } from './effects.ts';
 import type { GameCore } from './gameCore.ts';
-import { asPad, upper } from './input.ts';
+import { asPad, typedKey, upper } from './input.ts';
 import { K, Pad } from './io.ts';
 import { menuSound } from './menu.ts';
 
@@ -200,9 +200,10 @@ export async function askName(g: GameCore, max: number, at: number, start = '', 
   };
   for (;;) {
     show();
-    // Keys as typed (a name's letters are not the pad's), but Enter is A in Controller input, as everywhere else: it
-    // presses the bar - rolling another name where it stands on "Suggest a name" - rather than keeping the name.
-    const typed = await g.p.waitKey(() => g.titleIdle?.());
+    // Keys as typed (a name's letters are not the pad's, nor where the pad's keys lie: typedKey), but Enter is A in
+    // Controller input, as everywhere else: it presses the bar - rolling another name where it stands on "Suggest a
+    // name" - rather than keeping the name.
+    const typed = typedKey(g, await g.p.waitKey(() => g.titleIdle?.()));
     const k = typed === K.Enter && g.options.input === 'controller' ? Pad.A : typed;
     const list = items();
     if (k === K.Up) sel = (sel + list.length - 1) % list.length;

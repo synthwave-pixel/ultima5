@@ -30,6 +30,7 @@ import { readFont } from '../data/font.ts';
 import { readBritannia, readLocations, readUnderworld, SETTLEMENTS, type Location } from '../data/maps.ts';
 import type { Game } from '../game/game.ts';
 import { asPad } from '../game/input.ts';
+import { padKeyAt } from '../game/keyPlaces.ts';
 import { knowsPlace } from '../game/placeNames.ts';
 import { CELL_NAMES, cellKind, dungeonPicture, INTERIOR_PIXELS, townPicture } from './interiorMap.ts';
 import { marksFor } from './mapMarks.ts';
@@ -169,9 +170,9 @@ export function showMap(
     cloth: `${import.meta.env.BASE_URL}${CLOTH}`,
     ...(here ? { here } : {}),
     placeMap,
-    // A keyboard read as a controller is one here too (input.ts asPad): Z names, X the other page, a letter that is no
-    // button nothing.
-    keyOf: (code) => (g.options.input === 'controller' ? asPad(g, code) : code),
+    // A keyboard read as a controller is one here too (input.ts asPad), its keys by their place (keyPlaces.ts): Z
+    // names, X the other page, a letter that is no button nothing.
+    keyOf: (code, place) => (g.options.input === 'controller' ? asPad(g, padKeyAt(place) || code) : code),
     onClose,
   });
 }
