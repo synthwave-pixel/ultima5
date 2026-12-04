@@ -1450,6 +1450,7 @@ export async function dungeonLoop(g: Game, fromOutside: boolean): Promise<void> 
       } else {
         slow = 0;
       }
+      await (await import('./cmds.ts')).autoTorch(g); // torches readied, and the dungeon dark (cmds.ts)
       const key = await dungeonKey(g);
       if (key > -1) took = await dungeonCommand(g, key);
     }

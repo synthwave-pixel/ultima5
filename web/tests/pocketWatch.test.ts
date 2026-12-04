@@ -15,6 +15,7 @@ function withWatch(): ReturnType<typeof newGame> {
   s.scrolls.fill(0);
   s.potions.fill(0);
   s.pocketWatch = 1;
+  s.torches = 0; // (torches are in Use's list too)
   Object.assign(s, { hour: 21, minute: 5, month: 11, day: 30, year: 139 });
   return game;
 }

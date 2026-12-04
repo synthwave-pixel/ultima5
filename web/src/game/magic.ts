@@ -67,7 +67,7 @@ import { Status } from './save.ts';
 import { eased, effectsOf } from './settings.ts';
 import { resurrect } from './shops.ts';
 import { A, T } from './tiles.ts';
-import { itemOrder, listBox, nextHeld, pickItem, useCounts } from './zstats.ts';
+import { itemOrder, listBox, nextHeld, pickItem, TORCHES, useCounts, USE_ITEMS } from './zstats.ts';
 import { buildView, drawView, overlayActors, tileAt, tileCell } from './world.ts';
 import { Colour } from '../ui/colours.ts';
 
@@ -1343,7 +1343,9 @@ export async function castCommand(g: Game): Promise<number> {
       const me = s.combatTurn;
       switch (spell) {
         case 0x00: // In Lor
-          s.d58a6 = 100;
+          // With the Story and Modern rules a longer light still burning is kept (the port's): 1988 cut a Vas Lor down to
+          // In Lor's hundred minutes.
+          s.d58a6 = eased(g.options) ? Math.max(s.d58a6, 100) : 100;
           await castEffect(g, 1);
           break;
         case 0x01: // Grav Por
@@ -1755,7 +1757,7 @@ async function useScroll(g: Game, n: number): Promise<number> {
   g.printChar('\n');
   switch (n) {
     case 0:
-      s.d58a6 = 0xf0;
+      s.d58a6 = eased(g.options) ? Math.max(s.d58a6, 0xf0) : 0xf0; // a longer light kept, as with In Lor
       g.say(0x4673); // "Light!\n"
       await castEffect(g, 0);
       break;
@@ -2051,7 +2053,7 @@ async function useItem(g: Game): Promise<number> {
   const s = g.s;
   let ok = 1;
   const counts = useCounts(g);
-  const first = nextHeld(g, -1, 0x26, counts, 0xff, itemOrder(g));
+  const first = nextHeld(g, -1, USE_ITEMS, counts, 0xff, itemOrder(g));
   if (first === -1) {
     g.say(0x489f); // "No usable items!\n"
     return 1;
@@ -2191,6 +2193,18 @@ async function useItem(g: Game): Promise<number> {
       case 0x25:
         g.say(0x4a70); // "Box\n\nHow?\n"
         break;
+      case TORCHES: {
+        // Readied, or put away (the port's): readied, one is lit whenever the party is in the dark (cmds.ts autoTorch).
+        g.torchReady = !g.torchReady;
+        g.print(g.torchReady ? 'Torches\n\nTorch readied!\n' : 'Torches\n\n');
+        if (!g.torchReady)
+          g.say(0x4895); // "Removed!\n"
+        else {
+          const { autoTorch } = await import('./cmds.ts');
+          await autoTorch(g);
+        }
+        break;
+      }
     }
   }
   if (ok === 0) {

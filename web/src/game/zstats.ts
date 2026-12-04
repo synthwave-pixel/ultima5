@@ -64,7 +64,7 @@ export function nextHeld(g: Game, i: number, n: number, counts: ArrayLike<number
  */
 const run = (from: number, n: number): number[] => Array.from({ length: n }, (_, i) => from + i);
 const MODERN_ITEM_ORDER: readonly number[] = [
-  ...[0x10, 0x20, 0x22, 0x23, 0x11], // carpet, spyglass, sextant, pocket watch, Skull Keys
+  ...[0x10, 0x20, 0x22, 0x23, 0x26, 0x11], // carpet, spyglass, sextant, pocket watch, torches, Skull Keys
   ...[0x12, 0x13, 0x14, 0x24, 0x21, 0x25], // Amulet, Crown, Sceptre, Black Badge, HMS Cape plans, sandalwood box
   ...run(0x1d, 3), // shards
   ...run(0x15, 8), // moonstones
@@ -285,7 +285,17 @@ export function itemCounts(g: Game): Uint8Array {
  * moonstones, shards (only at their flame), spyglass, sextant and box - and the Amulet and Black Badge, for the
  * Underworld's dark and Blackthorn's gate, and the pocket watch, which only tells the time at the cost of a turn.
  */
-const NEVER_IN_A_FIGHT: readonly number[] = [1, 4, 6, 8, 15, 0x10, 0x12, ...run(0x15, 11), 0x20, 0x22, 0x23, 0x24, 0x25];
+const NEVER_IN_A_FIGHT: readonly number[] = [1, 4, 6, 8, 15, 0x10, 0x12, ...run(0x15, 11), 0x20, 0x22, 0x23, 0x24, 0x25, 0x26];
+
+/** Torches' place in Use's list (the port's, after 1988's items): Use readies them (Game.torchReady, cmds.ts autoTorch). */
+export const TORCHES = 0x26;
+/** How many places Use's list has: 1988's items and the torches. */
+export const USE_ITEMS = 0x27;
+
+/** Use's names for its list (DATA.OVL's, and the torches'). */
+export function useItemNames(g: Game): string[] {
+  return [...g.data.table(0x1916, 0x26), 'Torches'];
+}
 
 /**
  * The items Use lists: all the party holds, but in a fight under the Story and Modern rules not what could never work
@@ -293,7 +303,9 @@ const NEVER_IN_A_FIGHT: readonly number[] = [1, 4, 6, 8, 15, 0x10, 0x12, ...run(
  * would not now). Ztats shows them all, and out of a fight Use does.
  */
 export function useCounts(g: Game): Uint8Array {
-  const c = itemCounts(g);
+  const c = new Uint8Array(USE_ITEMS);
+  c.set(itemCounts(g));
+  c[TORCHES] = g.s.torches;
   if (eased(g.options) && g.s.mapId > 0x7f) for (const i of NEVER_IN_A_FIGHT) c[i] = 0;
   return c;
 }
@@ -761,10 +773,10 @@ export async function pickItem(g: Game, first: number, m: number, mode: number):
   const t = g.text;
   if (g.options.input === 'controller') return pickFromMenu(g, m, mode);
   const counts = mode === 0x52 ? armCounts(g) : useCounts(g);
-  const n = mode === 0x52 ? 0x30 : 0x26;
+  const n = mode === 0x52 ? 0x30 : USE_ITEMS;
   const ord = mode === 0x52 ? undefined : itemOrder(g);
   const armNames = shortArmNames(g);
-  const itemNames = g.data.table(0x1916, 0x26);
+  const itemNames = useItemNames(g);
   const marks = g.data.bytes(0x1ae8, 0x30);
   const before = readied(g, m, mode);
   let done = false;
@@ -907,6 +919,7 @@ export function itemLabel(g: Game, i: number, mode: number, m: number, count: nu
   // (plain: colour is kept for a member's state)
   if (i < 0x10) return { label: fit(`Potion: ${POTION_LONG[i - 8]}`, `Potion: ${POTION_EFFECTS[i - 8]}`) };
   if (i > 0x14 && i < 0x1d) return { label: `Moonstone ${i - 0x15}` };
+  if (i === TORCHES) return { label: `Torches${many}${g.torchReady ? ' (readied)' : ''}` };
   const table = g.data.table(0x1916, 0x26)[i]?.trim() ?? '';
   const name = LONG_ITEM_NAMES[table] ?? table;
   // A count of 0xff is the file's mark for a thing simply had (a shard, the spyglass), not a number of them.
@@ -939,7 +952,7 @@ async function pickFromMenu(g: Game, m: number, mode: number): Promise<number> {
   // The counts as the lists show them, each pass afresh: readying one moves them (the ammunition's whole: ammo.ts).
   const countsNow = (): ArrayLike<number> => (mode === 0x52 ? armCounts(g) : useCounts(g));
   let counts = countsNow();
-  const n = mode === 0x52 ? 0x30 : 0x26;
+  const n = mode === 0x52 ? 0x30 : USE_ITEMS;
   const ord = mode === 0x52 ? undefined : itemOrder(g);
   const before = readied(g, m, mode);
   let at = 0;

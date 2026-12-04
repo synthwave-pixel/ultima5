@@ -430,6 +430,29 @@ export async function igniteCommand(g: Game): Promise<number> {
   return 1;
 }
 
+/**
+ * Whether the party is in the dark with nothing alight, as readied torches read it: in a dungeon, whenever no torch or
+ * spell burns; out of doors, in the Underworld or in a towne, once the night has shrunk the light to its least, the
+ * squares about the party alone (time.ts: 2), and not while the dusk is still drawing in - there is time yet to camp.
+ */
+function darkForTorch(g: Game): boolean {
+  const s = g.s;
+  if (s.d58a6 !== 0 || s.d58a7 !== 0) return false;
+  return g.inDungeon || s.light <= 2;
+}
+
+/**
+ * Torches readied (the port's, by Use, as the pocket watch is worn): at the party's turn, in the dark with nothing
+ * alight, a torch is lit as Ignite torch lights one, and said so. With none left the party is told, as Ignite torch
+ * tells it, and the torches are readied no more, so it is told once.
+ */
+export async function autoTorch(g: Game): Promise<void> {
+  if (!g.torchReady || !darkForTorch(g)) return;
+  if (g.s.torches === 0) g.torchReady = false;
+  await igniteCommand(g);
+  passTime(g, 0); // the light it gives, at once
+}
+
 /** CMDS_0ddc: New order: swap two members (the Avatar must lead). */
 export async function newOrderCommand(g: Game): Promise<number> {
   const s = g.s;

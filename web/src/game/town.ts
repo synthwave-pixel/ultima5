@@ -879,6 +879,7 @@ export async function townLoop(g: Game): Promise<void> {
       if (g.a9bc !== 0) g.a9bc = 0;
       else if (await moongateTravel(g)) await shrine(g);
       if (s.mapId === 0) return;
+      await (await import('./cmds.ts')).autoTorch(g); // torches readied, and the night fallen (cmds.ts)
       let prompt = true;
       do {
         key = await readCommand(g, prompt);

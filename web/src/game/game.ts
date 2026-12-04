@@ -262,6 +262,8 @@ export class Game extends GameCore {
   regalia = 0;
   /** The pocket watch worn (the port's own slot, beside the regalia'): the time shown where the date is (frame.ts). */
   watchWorn = false;
+  /** Torches readied (the port's, by Use, as the watch is worn): one lit whenever the party is in the dark (cmds.ts autoTorch). */
+  torchReady = false;
   /**
    * In combat, the foe a member has just walked into - or pointed at, along a line past a friend walked into: the
    * attack that follows is aimed at it (combat.ts). `snap`: the snap target (combat.ts snapTarget), no foe walked

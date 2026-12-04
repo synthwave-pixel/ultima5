@@ -136,6 +136,27 @@ describe('spells cast out of a fight', () => {
     expect([s.d58a6, s.members[0].mp]).toEqual([0xff, 46]);
   });
 
+  it('In Lor keeps a longer light still burning, with the Story and Modern rules', async () => {
+    for (const rules of ['modern', 'story'] as const) {
+      const { g, s } = hut();
+      g.options.rules = rules;
+      s.d58a6 = 200; // the most of a Vas Lor
+      await cast(g, 0); // In Lor
+      expect(s.d58a6).toBe(200);
+      s.d58a6 = 40;
+      await cast(g, 0);
+      expect(s.d58a6).toBe(100);
+    }
+  });
+
+  it('In Lor cuts a longer light down to its own, as in 1988, with the Classic rules', async () => {
+    const { g, s } = hut();
+    g.options.rules = 'classic';
+    s.d58a6 = 200;
+    await cast(g, 0); // In Lor
+    expect(s.d58a6).toBe(100);
+  });
+
   it('Mani Vas heals to the full, as the fifth circle, and leaves the dead dead', async () => {
     const { g, s } = hut();
     s.members[1].hp = 2;

@@ -14,7 +14,7 @@ import { CF, Game } from './game.ts';
 import { besideHarpsichord } from './harpsichord.ts';
 import { HARPSICHORD, K, Pad, SOLO, SOLO_OFF } from './io.ts';
 import { somethingBeside } from './items.ts';
-import { nextHeld, unloaded, useCounts } from './zstats.ts';
+import { nextHeld, unloaded, useCounts, USE_ITEMS } from './zstats.ts';
 import { fieldWon, turnMember } from './turn.ts';
 import { holdFullPanel } from './layout.ts';
 import { drawSwitchCard } from './readyCard.ts';
@@ -324,7 +324,7 @@ function everything(g: Game): Item[] {
     ...offered({ label: 'Get', key: c('G') }, member(getOffer(g))),
     ...offered({ label: 'Steal', key: STEAL }, member(stealOffer(g))),
     ...offered({ label: 'Cast', key: c('C') }, member(has(s.mixtures.some((n) => n !== 0)))),
-    ...offered({ label: 'Use item', key: c('U') }, member(only(nextHeld(g, -1, 0x26, useCounts(g), 0xff) !== -1))),
+    ...offered({ label: 'Use item', key: c('U') }, member(only(nextHeld(g, -1, USE_ITEMS, useCounts(g), 0xff) !== -1))),
     ...offered({ label: 'Ready', key: c('R') }, member('show')),
     { label: 'Ztats', key: c('Z') },
     ...offered({ label: 'Mix reagents', key: c('M') }, combat ? 'hide' : has(s.reagents.some((r) => r !== 0))),
