@@ -1068,14 +1068,18 @@ other hurt in the game kills as it always did.
   walked onto and come back there, as in 1988, or a swarm set down
   together - steps off it and strikes from beside, never aiming at its
   own square.
-- **Quick fights** (Gameplay, on by default): an ordinary fight with
+- **Quick fights** (Gameplay, off by default): an ordinary fight with
   wandering monsters - walked into, or come at the party - out in
   Britannia or the Underworld, or in a dungeon's corridor, is fought for
   the player at once. The game is copied, unseen, and the fight played
   out there by auto combat as All plays it, Loot and Leave at its end;
   where the party won - no foe left on the field (one that ran counts),
   no one fallen, no one brought below a quarter of their hit points by
-  it, auto combat never handing it back - that result is kept, and the message pane says so:
+  it, auto combat never handing it back - that result is kept. A
+  living member's blow is heard, chosen at random - the swing, or the
+  shot of a bow, sling or thrown arm - and its landing, and out in the
+  world the creature flashes white, red and white where it stood and is
+  gone; the message pane says so:
   "Quick fight: 4 orcs.", the XP earned, what Loot and Leave took, and
   the arrows, quarrels or thrown arms used. Its time, its arrows and its
   wounds are the fight's own: nothing is skipped. Poison is no bar, and
@@ -1083,7 +1087,9 @@ other hurt in the game kills as it always did.
   thrown away and the fight begins on the combat screen as ever. Never
   for a fight the player chose with Attack, a set piece (the trolls'
   toll, a Shadowlord), a towne, castle or dwelling, a dungeon room, or a
-  fight at sea, aboard ship or with pirates.
+  fight at sea, aboard ship or with pirates. Each time the Avatar rises
+  a level with it Off, a tip says where it is: "Tip: Turn on Quick
+  fights in Gameplay to defeat weak monsters at once!"
 - **Gameplay** (Pause menu, and Settings at the title): the Interface (Enhanced or Retro), input, Keyboard
   (how Controller input's keys are named: Auto, QWERTY or AZERTY, #98), Auto Pause, the rules, Snap attacks, Snap targets (small arrows round the foe X would strike), Max input
   (how fast a held key, button or direction repeats - Very slow, Slow, Medium or Fast, the same on a keyboard, a

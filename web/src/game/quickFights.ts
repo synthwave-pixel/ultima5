@@ -1,7 +1,7 @@
 /**
  * quickFights.ts
  *
- * Quick fights (the port's, Gameplay's Quick fights, on by default): an ordinary fight with wandering monsters - walked
+ * Quick fights (the port's, Gameplay's Quick fights, off by default): an ordinary fight with wandering monsters - walked
  * into, or come at the party - out in Britannia or the Underworld, or in a dungeon's corridor, is played out at once,
  * unseen, where the party is strong enough that it would only be a chore. The whole game is copied into a second Game
  * of its own, on a platform with no screen, no sound and no time (Unseen), and there the fight is played by auto
@@ -22,6 +22,7 @@
  */
 
 import { ARROWS, QUARRELS, ammoHeld } from './ammo.ts';
+import { actor } from './actors.ts';
 import { autoMemory } from './autocombat.ts';
 import { drawVitals, updateFrame } from './frame.ts';
 import { CF, Game } from './game.ts';
@@ -30,6 +31,7 @@ import { K } from './io.ts';
 import type { Draw, Effects, Platform, Sound } from './io.ts';
 import { Save, Status } from './save.ts';
 import { fieldWon } from './turn.ts';
+import { tileAt } from './world.ts';
 import { restore, serialize } from './ultima5Saves.ts';
 import { Text } from '../ui/text.ts';
 
@@ -211,7 +213,7 @@ function xpEarned(g: Game, before: Party): string {
  */
 export let lastQuickWhy: string | null = null;
 
-export async function quickFight(g: Game, fight: Fight, bound = QUICK_BOUND): Promise<boolean> {
+export async function quickFight(g: Game, fight: Fight, bound = QUICK_BOUND, foe?: number): Promise<boolean> {
   lastQuickWhy = null;
   if (!mayFightQuickly(g)) return false;
   const unseen = new Unseen(bound);
@@ -237,6 +239,7 @@ export async function quickFight(g: Game, fight: Fight, bound = QUICK_BOUND): Pr
   lastQuickWhy = why;
   if (why !== null) return false;
   const foes = foesFought(h);
+  await showWon(g, foe);
   commit(g, h);
   const say = (line: string): void => {
     if (!line) return;
@@ -322,4 +325,61 @@ function commit(g: Game, h: Game): void {
   for (const [k, v] of h.bumped) g.bumped.set(k, v);
   for (const key of ['bb14', 'bb15', 'bb16', 'bb17', 'turnsTaken', 'cheatedFight'] as const)
     (g as unknown as Record<string, unknown>)[key] = h[key];
+}
+
+/** The colours a creature beaten in a quick fight flashes, all of its figure in each, before it is gone (showWon). */
+export const QUICK_FLASH = [0xffffff, 0xff2020, 0xffffff];
+/** How long each colour of the flash is held (ms). */
+const FLASH_MS = 90;
+
+/** Thrown from the hand: a dagger, flaming oil, a spear, a throwing axe (combat.ts THROWN), a shot not a swing. */
+const THROWN = [0x10, 0x13, 0x15, 0x16];
+
+/**
+ * The sound of member `m`'s blow, by the first weapon in their hands (or a spiked helm, as a fight strikes with it):
+ * a shot where it strikes from afar - a bow, a sling, a wand, a thrown arm - else the swing, bare hands too.
+ */
+export function blowSound(g: Game, m: number): 'swing' | 'shot' {
+  const equips = g.s.members[m].equips;
+  const strikes = g.data.bytes(0x15fc, 0x38);
+  const ranges = g.data.bytes(0x1664, 0x38);
+  const weapon = [2, 3, 0].map((h) => equips[h]).find((w) => w !== 0xff && strikes[w] !== 0);
+  if (weapon === undefined) return 'swing';
+  return ranges[weapon] > 0 || THROWN.includes(weapon) ? 'shot' : 'swing';
+}
+
+/**
+ * A quick fight won, shown before the creature is gone (the port's): a living member's blow, chosen at random - the
+ * swing or the shot of what is in their hand, as a fight sounds it (combat.ts melee, rangedAttack) - and its landing on
+ * the creature; and out in the world the creature `foe` itself flashing white, red and white where it stands, all of its
+ * figure in each (QUICK_FLASH) - in the Retro look, whose EGA tiles take no tint, its square inverted as often. A
+ * dungeon's corridor draws its creature in the view ahead: the sounds alone.
+ */
+async function showWon(g: Game, foe: number | undefined): Promise<void> {
+  const s = g.s;
+  const living = s.members.slice(0, s.partySize).flatMap((p, m) => (p.status === Status.Dead ? [] : [m]));
+  if (!g.soundOff && living.length) {
+    const m = living[g.random(0, living.length - 1)];
+    if (blowSound(g, m) === 'shot') await g.sound.sweep(0x514, 300, 5, 100);
+    else await g.sound.sweep(400, 0x2ee, 5, 0x96);
+    void g.sound.noise(10, 3000, 2000);
+  }
+  if (foe === undefined || s.mapId !== 0) return;
+  const a = actor(g, foe);
+  const [x, y] = [((a.x - s.x + 5 + 0x80) & 0xff) - 0x80, ((a.y - s.y + 5 + 0x80) & 0xff) - 0x80];
+  if (a.tile === 0 || x < 0 || x > 10 || y < 0 || y > 10) return;
+  // The Retro look's tiles are the EGA's, drawn as they are, with no tint: the square inverted, as 1988 flashes a hit.
+  if (g.options.tileSet !== 'standard') {
+    const [px, py] = [8 + x * 16, 8 + y * 16];
+    for (let k = 0; k < QUICK_FLASH.length; k++) {
+      g.draw.invert(px, py, px + 15, py + 15);
+      await g.p.sleep(FLASH_MS);
+    }
+    return;
+  }
+  const ground = tileAt(g, a.x, a.y);
+  for (const tint of QUICK_FLASH) {
+    g.draw.tile(a.tile, x, y, ground, undefined, tint);
+    await g.p.sleep(FLASH_MS);
+  }
 }
