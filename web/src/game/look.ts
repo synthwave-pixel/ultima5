@@ -19,6 +19,8 @@ import { Status } from './save.ts';
 import { damageMember, firstActive } from './time.ts';
 import { T } from './tiles.ts';
 import { tileAt } from './world.ts';
+import { GEM_KEEPS } from './fog.ts';
+import { eased } from './settings.ts';
 import { u16 } from '../data/files.ts';
 import { Colour } from '../ui/colours.ts';
 import { leaveVehicle } from './objectStores.ts';
@@ -520,6 +522,19 @@ function viewSymbol(g: Game, tile: number, px: number, py: number): void {
   }
 }
 
+/** The mountains and walls of the gem's view kept on the map (fog.ts GEM_KEEPS): the world's, or the town level's. */
+function keepGemView(g: Game): void {
+  const s = g.s;
+  for (let r = 0; r < 0x20; r++) {
+    for (let c = 0; c < 0x20; c++) {
+      const [x, y] = [s.chunkX + c, s.chunkY + r];
+      if (!GEM_KEEPS.has(tileAt(g, x, y))) continue;
+      if (s.mapId === 0) g.fog.mark(s.level === 0xff, x, y);
+      else g.fog.markPlace(s.mapId, s.level, x, y);
+    }
+  }
+}
+
 /** LOOKOBJ_10fc_ViewCmd: the 32x32 squares around the party drawn small; the party's square flashes until a key. */
 export async function viewGem(g: Game, x: number, y: number): Promise<void> {
   const s = g.s;
@@ -530,6 +545,7 @@ export async function viewGem(g: Game, x: number, y: number): Promise<void> {
   for (let r = 0; r < 0x20; r++) {
     for (let c = 0; c < 0x20; c++) viewSymbol(g, tileAt(g, s.chunkX + c, s.chunkY + r), c * 4 + 0x20, r * 4 + 0x20);
   }
+  if (eased(g.options)) keepGemView(g);
   const px = x * 4 + 0x20;
   const py = y * 4 + 0x20;
   let n = 0;
