@@ -377,9 +377,11 @@ async function showWon(g: Game, foe: number | undefined): Promise<void> {
     }
     return;
   }
+  // Its figure as the map draws a creature (world.ts drawView): among the actor tiles, in the frame it shows.
+  const figure = 0x100 + (a.anim || a.tile);
   const ground = tileAt(g, a.x, a.y);
   for (const tint of QUICK_FLASH) {
-    g.draw.tile(a.tile, x, y, ground, undefined, tint);
+    g.draw.tile(figure, x, y, ground, undefined, tint);
     await g.p.sleep(FLASH_MS);
   }
 }
