@@ -354,9 +354,9 @@ function everything(g: Game): Item[] {
   // the Pause menu, and saving, quitting, Auto combat and the party's order (New order) are there. The journal and the
   // map are here alone.
   list.push({ label: 'Journal', key: 0x100 + 2 });
-  // Map: the maps' page; in the Enhanced dungeon a look at the whole level, while the first-person view is the large
-  // one (with the map large already, there is nothing for it to show).
-  if (!combat && !(dungeonViews(g) && g.options.dungeonView === 'full')) list.push({ label: 'Map', key: 0x100 + 3 });
+  // Map: the maps' page; in the Enhanced dungeon a look at the whole level while the first-person view is the large
+  // one - with the level's map large already, the maps' page, its levels to step through (issue #97's).
+  if (!combat) list.push({ label: 'Map', key: 0x100 + 3 });
   return list;
 }
 
@@ -544,7 +544,7 @@ export async function commandMenu(g: Game): Promise<number> {
       await restoreView(g);
       return 0;
     case 0x103:
-      if (dungeonViews(g)) {
+      if (dungeonViews(g) && g.options.dungeonView !== 'full') {
         await peekAtLevel(g);
         return 0;
       }

@@ -851,7 +851,9 @@ set Input to Classic and type it.
   each cell drawn once where it really lies, and on those two the level
   repeats round the party as it goes on for ever. While the first-person
   view is the large one, Map shows the whole level the same way, just to
-  look at, until A or B brings the view back. The Retro interface
+  look at, until A or B brings the view back; with the whole level the
+  large one already, Map opens the maps' page, every level seen to step
+  through. The Retro interface
   keeps its map over the first-person view - Off, in the Corner, or the
   Whole view, chosen in Appearance.
 
