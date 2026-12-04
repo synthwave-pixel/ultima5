@@ -345,10 +345,14 @@ describe('a quick fight kept, shown', () => {
     strong(g); // every one of them with a sword or an axe in hand
     const { sounds, tiles } = await shown(made);
     expect(sounds.slice(-2)).toEqual(['sweep 400,750,5,150', 'noise 10,3000,2000']);
-    // The rat a square east of the party, in the middle of the view: all of it white, red, then white.
+    // The rat a square east of the party, in the middle of the view, drawn as the map draws a creature - its figure
+    // among the actor tiles (0x100 up), not the map tile of the same number - all of it white, red, then white.
     const flash = tiles.filter((t) => t.tint !== undefined && t.tint !== 0);
     expect(flash.map((t) => t.tint)).toEqual(QUICK_FLASH);
-    for (const t of flash) expect([t.tile, t.x, t.y]).toEqual([rats, 6, 5]);
+    for (const t of flash) {
+      expect(t.tile & ~3).toBe(0x100 + rats);
+      expect([t.x, t.y]).toEqual([6, 5]);
+    }
     expect(actor(g, 1).tile).toBe(0); // and gone
   });
 
