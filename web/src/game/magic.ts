@@ -1474,7 +1474,7 @@ export async function castCommand(g: Game): Promise<number> {
           break;
         case 0x27: // In Quas Wis: view
           await castEffect(g, 7);
-          if (s.mapId < 0x21) await viewGem(g, s.x, s.y);
+          if (s.mapId < 0x21) await viewGem(g, s.x, s.y, 'spell');
           else {
             const { dungeonView } = await import('./dungeon.ts');
             await dungeonView(g);
@@ -1784,7 +1784,7 @@ async function useScroll(g: Game, n: number): Promise<number> {
         g.say(0x46ac); // "Not here!\n"
       } else {
         await castEffect(g, 4);
-        if (s.mapId < 0x21) await viewGem(g, s.x, s.y);
+        if (s.mapId < 0x21) await viewGem(g, s.x, s.y, 'scroll');
         else {
           const { dungeonView } = await import('./dungeon.ts');
           await dungeonView(g);

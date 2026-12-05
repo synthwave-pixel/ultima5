@@ -145,7 +145,7 @@ async function command(g: Game, key: number): Promise<number> {
       g.say(0xa258); // "View a gem!\n"
       if (s.gems !== 0) {
         s.gems--;
-        if (s.mapId < 0x21) await viewGem(g, s.x, s.y);
+        if (s.mapId < 0x21) await viewGem(g, s.x, s.y, 'gem');
         else await dungeonView(g);
         return 1;
       }

@@ -1261,6 +1261,16 @@ other hurt in the game kills as it always did.
   furniture, no place's own square (a gem finds no town, shrine or
   dungeon), and no hidden door, which stays a gap in the wall it hides
   in until the party sees it.
+  The view itself keeps 1988's size and window - the 32 by 32 squares
+  round the party, four pixels a square, in the middle of the map's
+  square - but the Standard look draws each square as its own tile,
+  shrunk, the ground laid under what stands on it as the map view does,
+  and the party as its own figure, blinking. Other looks keep 1988's
+  dots and lines and the square inverted. In Modern and Story rules it
+  also shows who stands there - the creatures, the townsfolk and guards,
+  the ships, horses and carpets left about (a yellow dot in 1988's
+  symbols) - in a frame, named under it: View gem, In Quas Wis, View
+  scroll or Crystal ball. Classic shows the ground alone, as 1988 did.
 
   <img src="screens/map.jpg" alt="The cloth map: Britannia's coasts in ink on parchment, its places in brown, forests and mountains the party has seen painted over it, and the party's own mark named Avatar" width="640">
 

@@ -7,7 +7,7 @@
  * the gem's map of the surroundings.
  */
 
-import { actorTileAt } from './actors.ts';
+import { actorSlots, actorTileAt } from './actors.ts';
 import { drawVitals, updateFrame } from './frame.ts';
 import { Game } from './game.ts';
 import { getChar, selectDirection, selectMember, whoActs, yesNo } from './input.ts';
@@ -18,12 +18,12 @@ import { WISHES } from './words.ts';
 import { Status } from './save.ts';
 import { damageMember, firstActive } from './time.ts';
 import { T } from './tiles.ts';
-import { tileAt } from './world.ts';
+import { groundAmong, isGround, tileAt } from './world.ts';
 import { GEM_KEEPS } from './fog.ts';
 import { eased } from './settings.ts';
 import { u16 } from '../data/files.ts';
 import { Colour } from '../ui/colours.ts';
-import { leaveVehicle } from './objectStores.ts';
+import { leaveVehicle, vehiclesHere } from './objectStores.ts';
 
 /** A NUL-terminated string at a byte offset of a file. */
 function fileString(data: Uint8Array, at: number): string {
@@ -335,7 +335,7 @@ export async function lookCommand(g: Game): Promise<number> {
       return 1;
     }
     g.say(0x750a); // "Strange vision!\n"
-    await viewGem(g, s.x, s.y);
+    await viewGem(g, s.x, s.y, 'ball');
     return 1;
   }
   g.say(0x751c); // "\nThou dost see\n"
@@ -535,25 +535,131 @@ function keepGemView(g: Game): void {
   }
 }
 
-/** LOOKOBJ_10fc_ViewCmd: the 32x32 squares around the party drawn small; the party's square flashes until a key. */
-export async function viewGem(g: Game, x: number, y: number): Promise<void> {
+/** What gave the party its view, named under the picture in Modern and Story. */
+export type Vision = 'gem' | 'spell' | 'scroll' | 'ball';
+const VISION_NAMES: Record<Vision, string> = {
+  gem: 'View gem',
+  spell: 'In Quas Wis',
+  scroll: 'View scroll',
+  ball: 'Crystal ball',
+};
+
+/** The gem's picture: its top left in EGA pixels, and each square's side. */
+const GEM_AT = 0x20;
+const GEM_SQUARE = 4;
+/** The frame round the picture in Modern and Story, half a character out from it, as a box's is. */
+const GEM_FRAME: [number, number, number, number] = [0x1c, 0x1c, 0xa3, 0xa3];
+/** The text row of the name under the frame, and the view's columns it is centred in. */
+const GEM_CAPTION_ROW = 21;
+const VIEW_COLUMNS = [1, 22] as const;
+
+/**
+ * Who stands in the gem's window, by r * 32 + c, as the figure the view would draw (0x100 on): the vehicles left about,
+ * then the creatures and townsfolk over them (world.ts overlayActors' order). Not the party, drawn on its own.
+ */
+function gemFigures(g: Game): Map<number, number> {
   const s = g.s;
+  const out = new Map<number, number>();
+  const add = (x: number, y: number, z: number, figure: number): void => {
+    if (figure === 0 || z !== s.level) return;
+    const c = (x - s.chunkX) & 0xff;
+    const r = (y - s.chunkY) & 0xff;
+    if (c < 0x20 && r < 0x20) out.set(r * 0x20 + c, 0x100 + (figure & 0xff));
+  };
+  for (const v of vehiclesHere(g)) add(v.x, v.y, v.z, v.tile);
+  for (const [, a] of actorSlots(g, 1)) if (a.tile !== 0) add(a.x, a.y, a.z, a.anim);
+  return out;
+}
+
+/**
+ * LOOKOBJ_10fc_ViewCmd: the 32x32 squares around the party drawn small; the party's square flashes until a key. The
+ * Standard look draws each square as its own tile (Draw.icon), four EGA pixels a side, the party as its figure, blinking;
+ * a look with no such art keeps 1988's symbols and the square inverted. Modern and Story show who stands there too -
+ * the creatures, the townsfolk, the ships and horses left about (a yellow dot in 1988's symbols) - and frame the
+ * picture, `vision` named under it.
+ */
+export async function viewGem(g: Game, x: number, y: number, vision: Vision = 'gem'): Promise<void> {
+  const s = g.s;
+  const d = g.draw;
+  const modern = eased(g.options);
   x = (x - s.chunkX) & 0xff;
   y = (y - s.chunkY) & 0xff;
-  g.draw.pen = 0;
-  g.draw.fill(8, 8, 0xb7, 0xb7);
-  for (let r = 0; r < 0x20; r++) {
-    for (let c = 0; c < 0x20; c++) viewSymbol(g, tileAt(g, s.chunkX + c, s.chunkY + r), c * 4 + 0x20, r * 4 + 0x20);
-  }
-  if (eased(g.options)) keepGemView(g);
-  const px = x * 4 + 0x20;
-  const py = y * 4 + 0x20;
-  let n = 0;
-  await g.p.waitKey(() => {
-    if (++n === 4) {
-      n = 0;
-      g.draw.invert(px, py, px + 3, py + 3);
+  d.pen = 0;
+  d.fill(8, 8, 0xb7, 0xb7);
+  const figures = modern ? gemFigures(g) : new Map<number, number>();
+  /** Whether the look draws real tiles: known from the first square drawn. */
+  let real: boolean | undefined;
+  const icon = (tile: number, px: number, py: number): boolean => real !== false && (d.icon?.(tile, px, py, GEM_SQUARE) ?? false);
+  const partyFigure = 0x100 + (s.partyTile & 0xff);
+  /** Square (c, r) drawn: its tile, whoever stands on it, and the party where `party`. */
+  const square = (c: number, r: number, party: boolean): void => {
+    const px = c * GEM_SQUARE + GEM_AT;
+    const py = r * GEM_SQUARE + GEM_AT;
+    const [wx, wy] = [s.chunkX + c, s.chunkY + r];
+    const tile = tileAt(g, wx, wy);
+    if (real !== false) {
+      d.pen = 0;
+      d.fill(px, py, px + GEM_SQUARE - 1, py + GEM_SQUARE - 1);
+      // What stands on the ground (a towne, a sign, a chair) is drawn over the ground round it, as the view draws it.
+      if (!isGround(tile)) {
+        const ground = groundAmong(tile, (dx, dy) => tileAt(g, wx + dx, wy + dy), g.inTown ? 0x44 : T.Grass);
+        const laid = icon(ground, px, py);
+        real ??= laid;
+      }
     }
+    const drawn = icon(tile, px, py);
+    real ??= drawn;
+    if (!drawn) viewSymbol(g, tile, px, py);
+    const figure = party ? partyFigure : figures.get(r * 0x20 + c);
+    if (figure === undefined) return;
+    if (real) icon(figure, px, py);
+    else if (!party) {
+      d.pen = Colour.brightYellow;
+      d.fill(px + 1, py + 1, px + 2, py + 2);
+    }
+  };
+  for (let r = 0; r < 0x20; r++) {
+    for (let c = 0; c < 0x20; c++) square(c, r, c === x && r === y);
+  }
+  if (modern) {
+    d.pen = Colour.blue;
+    const [x1, y1, x2, y2] = GEM_FRAME;
+    d.line(x1, y1, x2, y1);
+    d.line(x1, y2, x2, y2);
+    d.line(x1, y1, x1, y2);
+    d.line(x2, y1, x2, y2);
+    d.chromeBox?.(GEM_FRAME);
+    gemCaption(g, VISION_NAMES[vision]);
+    keepGemView(g);
+  }
+  const px = x * GEM_SQUARE + GEM_AT;
+  const py = y * GEM_SQUARE + GEM_AT;
+  let n = 0;
+  let shown = true;
+  await g.p.waitKey(() => {
+    if (++n !== 4) return;
+    n = 0;
+    if (real) square(x, y, (shown = !shown));
+    else d.invert(px, py, px + GEM_SQUARE - 1, py + GEM_SQUARE - 1);
   });
+  if (modern) d.chromeBox?.(null);
   updateFrame(g);
+}
+
+/** `name` on the gem's caption row, centred under the picture (dungeon.ts sign's window, put back after). */
+function gemCaption(g: Game, name: string): void {
+  const t = g.text;
+  const [first, last] = VIEW_COLUMNS;
+  const left = first + ((last - first + 1 - name.length) >> 1);
+  t.setWindow(0, left, GEM_CAPTION_ROW, 0x27, GEM_CAPTION_ROW);
+  t.select(0);
+  const was = t.advance;
+  t.advance = false;
+  for (let i = 0; i < name.length; i++) {
+    t.moveTo(i, 0);
+    t.printChar(name.charCodeAt(i));
+  }
+  t.advance = was;
+  t.select(2);
+  t.setWindow(0, 0, 0, 0x27, 0x18);
 }
