@@ -356,7 +356,7 @@ export async function lookCommand(g: Game): Promise<number> {
       await lookAtTile(g, tile, x, y);
       // A mirror, out of a fight, in the tiles that draw the Avatar as the player made it: the Appearance screen - for
       // whoever of the party the player chooses to see in it, where there is more than the Avatar (a companion's
-      // colours, companions.ts) - its Done or B leaving them as they were.
+      // figure and colours, companions.ts) - its Done or B leaving them as they were.
       // (The map itself never holds the reflecting mirror, 0x9e - it is only ever the view's, over a 0x9d with someone
       // below it - so tileAt gives the plain one; the reflecting one is kept here for a map given it, as the tests do.)
       if ((tile === T.Mirror || tile === T.Mirror9E) && s.mapId < 0x80 && customisable(g)) {
@@ -371,7 +371,7 @@ export async function lookCommand(g: Game): Promise<number> {
           }
         } else if (m > 0) {
           const { companionLook, figureOf } = await import('./companions.ts');
-          const who = { name: s.members[m].name, base: figureOf(g, m), lady: s.members[m].gender === LADY };
+          const who = { name: s.members[m].name, base: figureOf(g, m), lady: s.members[m].gender === LADY, figures: true };
           const look = await chooseAppearance(g, companionLook(g, m), who);
           if (look) g.companionLooks.set(who.name, look);
         }

@@ -27,7 +27,7 @@
  *   clock:  [tile, ...] - the time drawn on it, as the EGA clock's hands
  */
 
-import { type Appearance, figureBase } from '../game/appearance.ts';
+import { type Appearance, figureBase, figureFrame } from '../game/appearance.ts';
 import type { Dressing, Figure, Place } from '../game/io.ts';
 import { dress, hasRegions, labels } from './avatarRegions.ts';
 import { HI, HI_WIDTH, type TileArt } from './framebuffer.ts';
@@ -450,19 +450,21 @@ export class StandardArt implements TileArt {
   private readonly dressedCells = new Map<string, number>();
 
   /**
-   * The cell of figure frame `tile` dressed as `dress` (avatarRegions.ts dress), from the tiles the art is drawn from;
-   * none for a tile that is no figure the regions know.
+   * The cell of figure frame `tile` dressed as `who` (avatarRegions.ts dress) - in the figure they chose, where they
+   * chose one - from the tiles the art is drawn from; none for a tile that is no figure the regions know.
    */
   private dressedOf(tile: number, who: Dressing): number | undefined {
     const tiles = this.derivedFrom;
-    const base = tile & ~3;
+    // Their trade's figure, or the one they chose at a mirror, in the same step of its walk (appearance.ts figureFrame).
+    const drawn = figureFrame(tile, who.look.figure);
+    const base = drawn & ~3;
     if (!tiles || !hasRegions(base)) return undefined;
     const { skin, hair, main, trim } = who.look;
-    const key = `${tile}:${skin},${hair},${main},${trim}:${who.lady}`;
+    const key = `${drawn}:${skin},${hair},${main},${trim}:${who.lady}`;
     let c = this.dressedCells.get(key);
     if (c === undefined) {
       c = this.addCell();
-      this.putCell(c, dress(original(tiles, tile), indices(tiles, tile), labels(tiles, base, tile - base), who.look, who.lady));
+      this.putCell(c, dress(original(tiles, drawn), indices(tiles, drawn), labels(tiles, base, drawn - base), who.look, who.lady));
       this.dressedCells.set(key, c);
     }
     return c;

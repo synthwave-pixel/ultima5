@@ -295,8 +295,10 @@ describes how the Enhanced interface and the Remastered look are drawn.
   spoken to with (plus a death cue and the stats screen's symbol), so the
   question now says what it does. It is a box of its own: nothing is
   chosen until left or right is pressed, and B goes back to the name.
-- **Make your own Avatar** (Enhanced interface, Remastered look): five figures
-  (fighter, mage, bard, jester, shepherd), eight skin tones, eight hair
+- **Make your own Avatar** (Enhanced interface, Remastered look): eleven
+  figures (fighter, mage, bard, jester, shepherd, druid, tinker, paladin,
+  ranger, robes, knight - the same set as the Ultima IV port, each made
+  from your own copy's figures), eight skin tones, eight hair
   colours and twelve hues, white, grey and black for the clothes and their
   trim, chosen in the
   bedroom of the title's first scene before its mirror, which reflects
@@ -324,13 +326,15 @@ describes how the Enhanced interface and the Remastered look are drawn.
   stood for (Mariah's Honesty blue, Iolo's Compassion yellow, Geoffrey's
   Valour red, Jaana's Justice green, Julia's Sacrifice orange, Dupre's
   Honour purple, Shamino's Spirituality white, Katrina's Humility black),
-  the six since by where they are found or who they are; the people's
-  skin; and a mage's own hair colour, the fighters' helms and the bards'
+  the six since by where they are found or who they are; a skin tone
+  each; and a mage's own hair colour, the fighters' helms and the bards'
   hats kept. They are drawn so in the party, in a fight, and where each
   waits in their town to join, and a woman who walks as a mage (Jaana,
   Mariah) has no beard. At a mirror, choose one of the party to change
-  their skin, hair and colours - not their trade or their sex, which are
-  theirs - kept with the saved game. The fighters' grey plate takes its
+  their figure, skin, hair and colours, kept with the saved game: their
+  figure starts as their trade's ("Trade's") and may be any of the
+  Avatar's eleven - a fighter with a bow as a ranger, say. Their trade and
+  sex stay theirs. The fighters' grey plate takes its
   colour as enamel would, the shield the trim's.
 - **Thine Adventure**: Modern, Classic (as in 1988) or Story, the rules
   (see Difficulty and options), changed afterwards in Gameplay.

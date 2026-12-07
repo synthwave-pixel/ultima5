@@ -64,6 +64,15 @@ export const offeredFigures = (): number[] => [...figures.keys()].filter((k) => 
 /** The first frame figure `k` is drawn from: its own where drawn, else the Fighter's. */
 export const figureBase = (k: number): number => FIGURES[k]?.base ?? FIGURES[0].base!;
 
+/**
+ * The frame a companion walking in `tile` (their trade's figure's frame) is drawn in, wearing `figure`: the same step
+ * of the chosen figure's walk where this game has drawn it, else their trade's own (TRADE_FIGURE, or one it lacks).
+ */
+export function figureFrame(tile: number, figure: number): number {
+  const base = figure >= 0 ? FIGURES[figure]?.base : undefined;
+  return base === undefined ? tile : base + (tile & 3);
+}
+
 /** Skin, lightest to darkest: each [light, mid, shade] (0xRRGGBB), for the step of the EGA colour it replaces. */
 export const SKIN: readonly [number, number, number][] = [
   [0xe8c4a8, 0xd4a684, 0xa87a5c],

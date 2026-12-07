@@ -14,6 +14,7 @@ import { chooseStore, gameFiles, steamNote } from './boot.ts';
 import { loadAppleArt, loadSheetArt, loadSkin, loadStandardArt, loadStandardFont } from './ui/loadArt.ts';
 import { readFont } from './data/font.ts';
 import { lzwDecompress } from './data/lzw.ts';
+import { withSharedFigures } from './ui/sharedFigures.ts';
 import { GameData } from './game/data.ts';
 import { Game } from './game/game.ts';
 import { runGame } from './game/run.ts';
@@ -71,7 +72,8 @@ async function start(): Promise<void> {
   const files = await gameFiles();
   await lettering;
   const data = new GameData(files);
-  const tiles = lzwDecompress(files.get('TILES.16'));
+  // The game's tiles, and after them the figures the games share, made from them (sharedFigures.ts).
+  const tiles = withSharedFigures(lzwDecompress(files.get('TILES.16')));
   // The boot screen stays as it is, and is not drawn again, until the game draws over it.
   await (
     await boot

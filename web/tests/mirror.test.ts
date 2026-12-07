@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_APPEARANCE } from '../src/game/appearance.ts';
+import { DEFAULT_APPEARANCE, FIGURES, TRADE_FIGURE } from '../src/game/appearance.ts';
 import { PRESETS } from '../src/game/companionLooks.ts';
 import { lookCommand } from '../src/game/look.ts';
 import { enterTown } from '../src/game/town.ts';
@@ -110,7 +110,7 @@ describe('a mirror', () => {
     expect(g.appearance.figure).toBe(1);
   });
 
-  it("dresses a companion of the party in the mirror: their colours only, kept apart from the Avatar's", async () => {
+  it("dresses a companion of the party in the mirror, kept apart from the Avatar's: their trade's figure to begin with", async () => {
     const { g, p } = await beforeMirror('modern-pc');
     const shamino = g.s.members[1].name;
     let title = '';
@@ -121,14 +121,29 @@ describe('a mirror', () => {
       avatarDrawn.push(base);
       if (g.menuShown?.title === shamino && !title) [title, first] = [g.menuShown.title, g.menuShown.labels[0]];
     };
-    // Look north; the second of the party; Skin right once; up (round) to Done; A.
-    p.keys.push(K.Up, K.Down, Pad.A, K.Right, K.Up, Pad.A);
+    // Look north; the second of the party; down to Skin, right once; up past Figure (round) to Done; A.
+    p.keys.push(K.Up, K.Down, Pad.A, K.Down, K.Right, K.Up, K.Up, Pad.A);
     await lookCommand(g);
     expect(title).toBe(shamino);
-    expect(first).toMatch(/^Skin/); // no Figure row: the trade is theirs
+    expect(first).toMatch(/^Figure\s.*Trade's/); // the Figure row, their trade's first
+    expect(g.companionLooks.get(shamino)?.figure).toBe(TRADE_FIGURE);
     expect(g.companionLooks.get(shamino)?.skin).toBe(PRESETS[shamino][3] + 1); // his own skin to begin with, a step on
     expect(g.appearance).toEqual(DEFAULT_APPEARANCE);
     expect(avatarDrawn[0]).toBe(0x148); // the fighter he walks as, in the Avatar's place
     expect(avatarDrawn.at(-1)).toBeUndefined(); // and the Avatar the Avatar again
+  });
+
+  it('gives a companion another figure at the mirror, drawn so while chosen and kept', async () => {
+    const { g, p } = await beforeMirror('modern-pc');
+    const shamino = g.s.members[1].name;
+    const avatarDrawn: (number | undefined)[] = [];
+    p.draw.avatar = (_look, _lady, base) => void avatarDrawn.push(base);
+    // Look north; the second of the party; Figure right twice (Trade's, Fighter, Mage); up to Done; A.
+    p.keys.push(K.Up, K.Down, Pad.A, K.Right, K.Right, K.Up, Pad.A);
+    await lookCommand(g);
+    const mage = FIGURES.findIndex((f) => f.name === 'Mage');
+    expect(g.companionLooks.get(shamino)?.figure).toBe(mage);
+    expect(avatarDrawn).toContain(FIGURES[mage].base); // drawn as the mage while chosen
+    expect(g.appearance).toEqual(DEFAULT_APPEARANCE);
   });
 });
