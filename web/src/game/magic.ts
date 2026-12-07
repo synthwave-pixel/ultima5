@@ -1946,7 +1946,7 @@ function useMoonstone(g: Game, n: number): void {
 }
 
 /** CAST_15b4_UseGemShard: held up before a Shadowlord at its flame, the shard destroys it. */
-async function useShard(g: Game, n: number): Promise<void> {
+export async function useShard(g: Game, n: number): Promise<void> {
   const s = g.s;
   g.say(0x4794); // "Gem Shard\n\nThou dost hold above thee the evil Shard of "
   g.say([0x47cc, 0x47d9, 0x47e3][n]); // "Falsehood..." "Hatred..." "Cowardice..."
@@ -1965,11 +1965,16 @@ async function useShard(g: Game, n: number): Promise<void> {
     return;
   }
   await sleepTicks(g, 7);
+  // Its Shadowlord not yet before the flame: 1988 said the shard was cast in all the same, and did nothing - the shard
+  // kept, though the player read that it was gone. The port says the Flame will not take it yet (a player's report).
+  if (actorTileAt(g, s.x, s.y - 1, s.level) !== 0xfc || n !== s.d58cb) {
+    g.print('\n\n...but the Flame will not take it while its Shadowlord is away. The Shard is still thine.\n');
+    return;
+  }
   g.say(0x47fe); // "\n\n...and cast it into the Flame of "
   g.say([0x4822, 0x482a, 0x4831][n]); // "Truth!\n" "Love!\n" "Courage!\n"
   for (let i = 0; i < 3; i++) await shakeScreen(g);
   await sleepTicks(g, 3);
-  if (actorTileAt(g, s.x, s.y - 1, s.level) !== 0xfc || n !== s.d58cb) return;
   const { removeNpc, npcOfActor } = await import('./town.ts');
   removeNpc(g, npcOfActor(g, s.dx));
   for (let i = 0; i < 7; i++) await explosion(g, s.x, s.y - 1);
