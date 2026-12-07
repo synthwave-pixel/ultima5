@@ -15,100 +15,17 @@
  *  - the paladin, the knight (Ultima V's fighter companions') with a plain shield, flat on top and pointed below, for
  *    the round one;
  *  - the ranger, the knight with a bow for the shield and no sword, turned to carry it in his right hand;
- *  - the dress's head, the townsman's, its hair darkened.
- * The gown, and the dress but for that head, are the port's own drawing, in the shared sheet (FIGURE_SHEET_FILE: the
- * Ultima IV port's tools/art/u4newTiles.ts draws it), their regions worked out from their colours (SHEET_REGIONS).
+ *  - the robes, from the mage: his staff, hat and beard taken away, hair to the shoulders, arms at the sides.
+ * Nothing of the art is shipped: every figure is made here.
  */
 
 import { FIGURES } from '../game/appearance.ts';
 import { FIGURE_LIST } from '../game/figures.ts';
-import { EGA_PALETTE } from '../data/ega.ts';
 import { labels, type Region } from './avatarRegions.ts';
 import { indices } from './originals.ts';
 
-/**
- * The shared sheet (public/graphics): one row of sixteen-pixel cells, each figure's four walking frames in turn, in
- * FIGURE_SHEET's order; indexed EGA, clear where nothing is drawn.
- */
-export const FIGURE_SHEET_FILE = 'figures.png';
-/** The figures the sheet draws (their `art` keys), in its order. */
-export const FIGURE_SHEET: readonly string[] = ['gown', 'dress'];
-
 /** One figure's art: its four frames, each its 256 EGA colours and its mask (sixteen rows of sixteen). */
 export type FigureFrames = readonly { px: Uint8Array; mask: string[] }[];
-
-/** The EGA colour nearest (r, g, b). */
-function nearest(r: number, g: number, b: number): number {
-  let best = 0;
-  let least = Infinity;
-  EGA_PALETTE.forEach((c, i) => {
-    const d = ((c >> 16) - r) ** 2 + (((c >> 8) & 0xff) - g) ** 2 + ((c & 0xff) - b) ** 2;
-    if (d < least) [best, least] = [i, d];
-  });
-  return best;
-}
-
-/** The shared sheet (RGBA, `width` wide) read back: each figure's four frames by its `art` key, EGA colours, 0 clear. */
-export function figureSheetFrom(rgba: Uint8Array, width: number): Map<string, Uint8Array[]> {
-  const out = new Map<string, Uint8Array[]>();
-  FIGURE_SHEET.forEach((key, n) => {
-    const frames = [0, 1, 2, 3].map((k) => {
-      const ox = (n * 4 + k) * 16;
-      const px = new Uint8Array(256);
-      for (let i = 0; i < 256; i++) {
-        const o = ((i >> 4) * width + ox + (i & 15)) * 4;
-        px[i] = ox + 16 > width || rgba[o + 3] < 128 ? 0 : nearest(rgba[o], rgba[o + 1], rgba[o + 2]);
-      }
-      return px;
-    });
-    if (frames.some((f) => f.some((v) => v))) out.set(key, frames);
-  });
-  return out;
-}
-
-// --- Regions by colour, for the sheet's figures ------------------------------------------------------------------
-
-/** A box: x0, x1, y0, y1, inclusive. */
-type Box = readonly [number, number, number, number];
-
-/** A region's rule: `colours` are `region` within `box` (the whole square where none); the first a pixel meets is its. */
-interface RegionRule {
-  region: Exclude<Region, '.'>;
-  colours: readonly number[];
-  box?: Box;
-}
-
-/** The sheet's figures' regions by colour (as drawn so), by `art` key. A pixel no rule takes is as drawn. */
-export const SHEET_REGIONS: Readonly<Record<string, readonly RegionRule[]>> = {
-  // The gown: the long yellow hair, the face and hands, the gown, its gold bodice and hem the trim.
-  gown: [
-    { region: 'h', colours: [14], box: [0, 15, 0, 4] },
-    { region: 's', colours: [6] },
-    { region: 'm', colours: [5, 13] },
-    { region: 't', colours: [14] },
-  ],
-  // The dress: the dark hair, the face and arms, the blue dress, the white apron the trim; the shoes as drawn.
-  dress: [
-    { region: 'h', colours: [8], box: [0, 15, 0, 4] },
-    { region: 's', colours: [6] },
-    { region: 'm', colours: [1, 9] },
-    { region: 't', colours: [15] },
-  ],
-};
-
-const inside = (b: Box, x: number, y: number): boolean => x >= b[0] && x <= b[1] && y >= b[2] && y <= b[3];
-
-/** The mask of `px` (256 EGA colours) by the sheet figure `key`'s rules: a region's letter, `.` as drawn, a space clear. */
-export function sheetMask(px: Uint8Array, key: string): string[] {
-  const rules = SHEET_REGIONS[key] ?? [];
-  const at = (i: number): string => {
-    const c = px[i];
-    if (c === 0) return ' ';
-    const r = rules.find((r) => r.colours.includes(c) && (!r.box || inside(r.box, i & 15, i >> 4)));
-    return r?.region ?? '.';
-  };
-  return Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => at(y * 16 + x)).join(''));
-}
 
 // --- What is made from Ultima V's figures ------------------------------------------------------------------------
 
@@ -266,9 +183,73 @@ function druid(f: Frame): void {
   stamp(f, STAFF, 13, 0, () => '.', true);
 }
 
+/**
+ * The mage made one in plain robes, for anyone: the staff and the spell's sparkle taken away, the hands that held them kept;
+ * the pointed hat gone, the hair over the crown and down to the shoulders; the beard gone, the chin skin and the robe
+ * below it, the belt across it.
+ */
+function robesFromMage(f: Frame): void {
+  const { px, lab } = f;
+  const set = (x: number, y: number, c: number, r: Region): void => {
+    [px[y * 16 + x], lab[y * 16 + x]] = [c, r];
+  };
+  for (let i = 0; i < 256; i++) {
+    const [x, y, c] = [i & 15, i >> 4, px[i]];
+    if (c === 0) continue;
+    // The staff (the trim's purple and yellow, right of the body).
+    if (x >= 13 && (c === at('M') || c === at('y') || lab[i] === 't')) set(x, y, 0, '.');
+    // The spell's sparkle top left, the hand in it with it; the staff's glow top right, but for the hand that held it.
+    else if ((x <= 4 || (x >= 12 && c !== at('n'))) && y <= 4) set(x, y, 0, '.');
+    // The hat: gone above the brow.
+    else if (y <= 2 && lab[i] === 'm') set(x, y, 0, '.');
+  }
+  // Her hair: over the crown, and down beside the face to the shoulders.
+  for (const x of [6, 7, 8]) set(x, 2, at('l'), 'h');
+  for (const x of [5, 9]) set(x, 2, at('p'), 'h');
+  for (const [x, y] of [
+    [5, 3],
+    [9, 3],
+    [5, 4],
+    [9, 4],
+    [5, 5],
+    [9, 5],
+  ] as const)
+    set(x, y, y === 5 ? at('p') : at('l'), 'h');
+  // The beard: the chin's skin on its first row, the robe below, the belt where it crosses.
+  for (let i = 0; i < 256; i++) {
+    if (lab[i] !== 'b') continue;
+    const [x, y] = [i & 15, i >> 4];
+    if (y === 5) set(x, y, at('n'), 's');
+    else if (px[y * 16 + x - 1] === at('r') || px[y * 16 + x + 1] === at('r')) set(x, y, at('r'), 't');
+    else set(x, y, x <= 7 ? at('b') : at('B'), 'm');
+  }
+  // The arms at the sides: the sleeves spread wide and the hand raised taken in to the body (columns 5 to 10), the
+  // hands and gaps that showed there the robe's; then a sleeve down each side from the shoulder, a hand at its end.
+  for (let y = 3; y <= 10; y++)
+    for (let x = 0; x < 16; x++) {
+      const i = y * 16 + x;
+      if (x < 5 || x > (y <= 4 ? 9 : 10)) set(x, y, 0, '.');
+      else if (y >= 6 && (lab[i] === 's' || px[i] === 0)) set(x, y, x <= 7 ? at('b') : at('B'), 'm');
+    }
+  // The chin's row clear beside it, so the shoulders sit below the head, not level with the chin.
+  for (const x of [4, 10, 11]) set(x, 5, 0, '.');
+  for (let y = 6; y <= 9; y++) {
+    set(4, y, at('b'), 'm');
+    set(11, y, at('B'), 'm');
+  }
+  set(4, 10, at('n'), 's');
+  set(11, 10, at('n'), 's');
+  // The right shoulder's corner a pixel lower, rounded.
+  set(11, 6, 0, '.');
+  // The belt across the whole of the waist; the mouth, red or dark under the beard, the face's skin.
+  for (let x = 5; x <= 10; x++) set(x, 9, at('r'), 't');
+  set(7, 4, at('n'), 's');
+}
+
 /** Each figure made from one of Ultima V's: that figure (by name), and how its frame `k` is made over. */
 const MADE: Readonly<Record<string, readonly [string, (f: Frame, k: number) => void]>> = {
   druid: ['Bard', druid],
+  robes: ['Mage', robesFromMage],
   tinker: ['Shepherd', (f, k) => stamp(f, ...HAMMER[k], () => '.')],
   paladin: [
     'Knight',
@@ -289,9 +270,6 @@ const MADE: Readonly<Record<string, readonly [string, (f: Frame, k: number) => v
   ],
 };
 
-/** The dress's head: the townsman's (the shepherd's), standing and striding, rows 0 to 4 of columns 6 to 10, hair dark. */
-const HEAD = { from: 'Shepherd', rows: [0, 4], columns: [6, 10], dark: [at('y'), at('r')] } as const;
-
 /** The first walking frame of Ultima V's figure `name` in its tiles. */
 const ultimaV = (name: string): number => FIGURES.find((f) => f.name === name)!.base!;
 
@@ -310,35 +288,12 @@ function made(tiles: Uint8Array, key: string): FigureFrames {
   });
 }
 
-/** The dress's frame `k`: the sheet's drawing, the townsman's head under it, its hair darkened. */
-function dressFrame(tiles: Uint8Array, drawn: Uint8Array, k: number): Uint8Array {
-  const px = drawn.slice();
-  const head = indices(tiles, ultimaV(HEAD.from) + (k & 1));
-  for (let y = HEAD.rows[0]; y <= HEAD.rows[1]; y++)
-    for (let x = HEAD.columns[0]; x <= HEAD.columns[1]; x++) {
-      const i = y * 16 + x;
-      const c = head[i];
-      if (px[i] === 0 && c !== 0) px[i] = (HEAD.dark as readonly number[]).includes(c) ? at('p') : c;
-    }
-  return px;
-}
-
 /**
- * The shared figures' art, by `art` key (game/figures.ts): those made from Ultima V's figures in `tiles` (Ultima V's
- * TILES.16, packed, by its numbers) always; the sheet's (`sheet`, figureSheetFrom) where it has them.
+ * The shared figures' art, by `art` key (game/figures.ts): each made from Ultima V's figures in `tiles` (Ultima V's
+ * TILES.16, packed, by its numbers).
  */
-export function figureArt(tiles: Uint8Array, sheet: ReadonlyMap<string, readonly Uint8Array[]> | null): Map<string, FigureFrames> {
+export function figureArt(tiles: Uint8Array): Map<string, FigureFrames> {
   const out = new Map<string, FigureFrames>();
-  for (const { art } of FIGURE_LIST) {
-    if (art === null) continue;
-    if (MADE[art]) out.set(art, made(tiles, art));
-    const drawn = sheet?.get(art);
-    if (!drawn) continue;
-    const frames = drawn.map((px, k) => (art === 'dress' ? dressFrame(tiles, px, k) : px.slice()));
-    out.set(
-      art,
-      frames.map((px) => ({ px, mask: sheetMask(px, art) })),
-    );
-  }
+  for (const { art } of FIGURE_LIST) if (art !== null && MADE[art]) out.set(art, made(tiles, art));
   return out;
 }

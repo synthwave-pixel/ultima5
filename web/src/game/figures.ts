@@ -2,7 +2,7 @@
  * figures.ts
  *
  * The figures a look may take, the same in every game (the owner's, 2026-12-07: Ultima IV and Ultima V share one set):
- * Ultima V's five the Avatar has always had, then six of the Ultima IV port's, then Ultima V's fighter companions'
+ * Ultima V's five the Avatar has always had, then five of the Ultima IV port's, then Ultima V's fighter companions'
  * figure. The Avatar and every companion may choose any of them. A saved look keeps its figure by its place here, so
  * the list only ever grows at its end: never reorder it, never take one out.
  *
@@ -16,12 +16,12 @@ export interface FigureEntry {
   name: string;
   /**
    * Whether its head is bare - no helm, hat or hood - so a hair colour shows as drawn on whoever wears it as they
-   * begin (companionLooks.ts presetLook): the mage's, the shepherd's, the tinker's and the women's.
+   * begin (companionLooks.ts presetLook): the mage's, the shepherd's, the tinker's and the robes'.
    */
   hairShows: boolean;
   /**
    * Where its art comes from: null for one of Ultima V's own figures (each game draws it from Ultima V's tiles); else
-   * its key in the shared figures' art (ui/figureArt.ts), built from Ultima V's figures and the shared sheet.
+   * its key in the shared figures' art (ui/figureArt.ts), built from Ultima V's figures at load.
    */
   art: string | null;
 }
@@ -36,8 +36,7 @@ export const FIGURE_LIST: readonly FigureEntry[] = [
   { name: 'Tinker', hairShows: true, art: 'tinker' },
   { name: 'Paladin', hairShows: false, art: 'paladin' },
   { name: 'Ranger', hairShows: false, art: 'ranger' },
-  { name: 'Gown', hairShows: true, art: 'gown' },
-  { name: 'Dress', hairShows: true, art: 'dress' },
+  { name: 'Robes', hairShows: true, art: 'robes' },
   { name: 'Knight', hairShows: false, art: null },
 ];
 

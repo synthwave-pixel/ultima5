@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lzwDecompress } from '../src/data/lzw.ts';
 import { FIGURES } from '../src/game/appearance.ts';
 import { FIGURE_LIST } from '../src/game/figures.ts';
-import { FIGURE_SHEET, FIGURE_SHEET_FILE, figureArt, figureSheetFrom } from '../src/ui/figureArt.ts';
+import { figureArt } from '../src/ui/figureArt.ts';
 import { indices } from '../src/ui/originals.ts';
-import { decodePng } from '../tools/png.ts';
 import { gameFiles } from './helpers.ts';
 
 /**
@@ -13,12 +12,9 @@ import { gameFiles } from './helpers.ts';
  * load from Ultima V's figures where it starts from them, the shared sheet holding only the port's own drawing.
  */
 const tiles = lzwDecompress(gameFiles().get('TILES.16'));
-const png = decodePng(new Uint8Array(readFileSync(new URL(`../public/graphics/${FIGURE_SHEET_FILE}`, import.meta.url))));
-const sheet = figureSheetFrom(png.data, png.width);
-const art = figureArt(tiles, sheet);
+const art = figureArt(tiles);
 const base = (name: string): number => FIGURES.find((f) => f.name === name)!.base!;
 const px = (t: Uint8Array, x: number, y: number): number => t[y * 16 + x];
-const EGA = '.bgcrmnlpBGCRMyw';
 
 describe('the shared figures', () => {
   it('lists every figure in one order for good - a look is saved by its place - with whether its hair shows', () => {
@@ -32,15 +28,14 @@ describe('the shared figures', () => {
       ['Tinker', true, 'tinker'],
       ['Paladin', false, 'paladin'],
       ['Ranger', false, 'ranger'],
-      ['Gown', true, 'gown'],
-      ['Dress', true, 'dress'],
+      ['Robes', true, 'robes'],
       ['Knight', false, null],
     ]);
     expect(FIGURES.map((f) => f.name)).toEqual(FIGURE_LIST.map((f) => f.name));
   });
 
   it('makes every shared figure, four frames each, masked where drawn and clear where not', () => {
-    expect([...art.keys()].sort()).toEqual(['dress', 'druid', 'gown', 'paladin', 'ranger', 'tinker']);
+    expect([...art.keys()].sort()).toEqual(['druid', 'paladin', 'ranger', 'robes', 'tinker']);
     for (const [key, frames] of art) {
       expect(frames, key).toHaveLength(4);
       frames.forEach(({ px, mask }, k) => {
@@ -55,10 +50,6 @@ describe('the shared figures', () => {
         ).toBe(true);
       });
     }
-  });
-
-  it('makes those from Ultima V’s figures without the sheet, and the sheet’s only with it', () => {
-    expect([...figureArt(tiles, null).keys()].sort()).toEqual(['druid', 'paladin', 'ranger', 'tinker']);
   });
 
   it('keeps the head and stride of the figure each is made from (the ranger turned about)', () => {
@@ -91,33 +82,23 @@ describe('the shared figures', () => {
     expect(heads).toEqual([[5], [9], [13], [6]]);
   });
 
-  it('gives the dress the townsman’s head, its hair darkened, made at load: the sheet has none of it', () => {
-    const drawn = sheet.get('dress')!;
+  it('makes the robes from the mage: no staff, hat or beard, the hair to the shoulders, the arms at the sides', () => {
     for (let k = 0; k < 4; k++) {
-      const [made, head] = [art.get('dress')![k].px, indices(tiles, base('Shepherd') + (k & 1))];
-      for (let y = 0; y <= 4; y++)
-        for (let x = 6; x <= 10; x++) {
-          const h = px(head, x, y);
-          if (h === 0) continue;
-          expect(px(drawn[k], x, y), `sheet ${k} (${x},${y})`).toBe(0);
-          expect(EGA[px(made, x, y)], `${k} (${x},${y})`).toBe('yr'.includes(EGA[h]) ? 'p' : EGA[h]);
-        }
+      const { px: a, mask } = art.get('robes')![k];
+      const mage = indices(tiles, base('Mage') + k);
+      // Below the hands, the mage's robe and stride as drawn, his staff beside them gone.
+      for (let y = 11; y <= 15; y++)
+        for (let x = 0; x < 16; x++) expect(px(a, x, y), `${k} (${x},${y})`).toBe(x >= 13 ? 0 : px(mage, x, y));
+      // Nothing above the brow but the hair; nothing beside the body to the hands; no beard.
+      for (let y = 0; y <= 1; y++) for (let x = 0; x < 16; x++) expect(px(a, x, y), `${k} (${x},${y})`).toBe(0);
+      for (let y = 2; y <= 10; y++) for (const x of [0, 1, 2, 3, 12, 13, 14, 15]) expect(px(a, x, y), `${k} (${x},${y})`).toBe(0);
+      expect(mask.join(''), `${k}`).not.toContain('b');
+      expect(mask.slice(2, 6).join(''), `${k}`).toContain('h');
     }
   });
 
-  it('ships in the sheet only drawing of its own: no frame much like any of Ultima V’s tiles', () => {
-    expect(FIGURE_SHEET).toEqual(['gown', 'dress']);
-    expect(png.height).toBe(16);
-    for (const [key, frames] of sheet)
-      frames.forEach((f, k) => {
-        const drawn = f.filter((v) => v).length;
-        for (let t = 0; t < 0x200; t++) {
-          const b = indices(tiles, t);
-          // Pixels alike, of the more either draws: a tile all one colour is not like a figure for sharing its colour.
-          const same = [...f.keys()].filter((i) => f[i] && f[i] === b[i]).length;
-          const most = Math.max(drawn, b.filter((v) => v).length);
-          expect(same / most, `${key} ${k} against tile ${t.toString(16)}`).toBeLessThan(0.4);
-        }
-      });
+  it('ships no art of its own: every shared figure is made at load from the player’s Ultima V', () => {
+    expect(existsSync(new URL('../public/graphics/figures.png', import.meta.url))).toBe(false);
+    expect([...art.keys()].sort()).toEqual(FIGURE_LIST.flatMap((f) => (f.art ? [f.art] : [])).sort());
   });
 });

@@ -17,13 +17,15 @@ import {
   HUES,
   offeredFigures,
   PEOPLE_SKIN,
+  placeFigures,
   randomAppearance,
   SKIN,
   type Appearance,
 } from '../game/appearance.ts';
 import { HI_WIDTH } from '../ui/framebuffer.ts';
 import { loadStandardArt } from '../ui/loadArt.ts';
-import { dress, labels, type Region } from '../ui/avatarRegions.ts';
+import { addMask, dress, labels, type Region } from '../ui/avatarRegions.ts';
+import { figureArt } from '../ui/figureArt.ts';
 import { indices, original, PEOPLE_RULES } from '../ui/originals.ts';
 import { CELL } from '../ui/standardArt.ts';
 
@@ -41,9 +43,37 @@ const hueName = (i: number): string => {
   return h === null ? 'as drawn' : typeof h === 'string' ? h : `${h}°`;
 };
 
+/**
+ * `tiles` with the shared figures (figureArt.ts) after Ultima V's 512, four frames each from 0x200, packed as TILES.16
+ * is - so this page draws, labels and dresses them as it does Ultima V's own - their masks given (addMask) and their
+ * places (placeFigures).
+ */
+function withSharedFigures(tiles: Uint8Array): Uint8Array {
+  const made = figureArt(tiles);
+  const out = new Uint8Array(tiles.length + made.size * 4 * 128);
+  out.set(tiles);
+  const bases: Record<string, number> = {};
+  let t = tiles.length / 128;
+  for (const f of FIGURES) {
+    const frames = f.art ? made.get(f.art) : undefined;
+    if (!frames) continue;
+    bases[f.name] = t;
+    addMask(
+      t,
+      frames.map((fr) => fr.mask),
+    );
+    for (const { px } of frames) {
+      for (let i = 0; i < 256; i += 2) out[t * 128 + (i >> 1)] = (px[i] << 4) | px[i + 1];
+      t++;
+    }
+  }
+  placeFigures(bases);
+  return out;
+}
+
 async function start(): Promise<void> {
   const files = await gameFiles();
-  const tiles = lzwDecompress(files.get('TILES.16'));
+  const tiles = withSharedFigures(lzwDecompress(files.get('TILES.16')));
   const art = await loadStandardArt();
   const main = $('page');
   if (!art) {

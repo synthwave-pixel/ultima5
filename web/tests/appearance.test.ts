@@ -66,15 +66,15 @@ describe("the Avatar's appearance", () => {
 
   it("offers a shared figure once the game has drawn it, at its place in the list, Ultima V's unchanged", () => {
     const before = FIGURES.map((f) => ({ ...f }));
-    const gown = FIGURES.findIndex((f) => f.name === 'Gown');
-    expect(offeredFigures()).not.toContain(gown);
-    placeFigures({ Gown: 0x400 });
+    const robes = FIGURES.findIndex((f) => f.name === 'Robes');
+    expect(offeredFigures()).not.toContain(robes);
+    placeFigures({ Robes: 0x400 });
     try {
-      expect(offeredFigures()).toContain(gown);
-      expect(figureBase(gown)).toBe(0x400);
-      expect(FIGURES.filter((f) => f.name !== 'Gown')).toEqual(before.filter((f) => f.name !== 'Gown'));
+      expect(offeredFigures()).toContain(robes);
+      expect(figureBase(robes)).toBe(0x400);
+      expect(FIGURES.filter((f) => f.name !== 'Robes')).toEqual(before.filter((f) => f.name !== 'Robes'));
     } finally {
-      delete (FIGURES[gown] as { base?: number }).base;
+      delete (FIGURES[robes] as { base?: number }).base;
     }
   });
 
