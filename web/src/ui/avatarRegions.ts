@@ -126,7 +126,7 @@ export const RULES: ReadonlyMap<number, Rule[]> = new Map([
  * the trim, the plate the main clothes, tinted, being grey (hued); the sword out to his right, and the yellow of its
  * hilt and his belt, as drawn.
  */
-export const MASKS: ReadonlyMap<number, readonly (readonly string[])[]> = new Map([
+const masks = new Map<number, readonly (readonly string[])[]>([
   [
     0x148,
     [
@@ -205,6 +205,16 @@ export const MASKS: ReadonlyMap<number, readonly (readonly string[])[]> = new Ma
     ],
   ],
 ]);
+
+export const MASKS: ReadonlyMap<number, readonly (readonly string[])[]> = masks;
+
+/**
+ * A game's own figure's regions, painted by hand as MASKS's are: `frames`, its four frames' masks, for the figure whose
+ * first frame is `base` (appearance.ts addFigures). Ultima V's own are kept as they are.
+ */
+export function addMask(base: number, frames: readonly (readonly string[])[]): void {
+  if (!RULES.has(base) && !masks.has(base)) masks.set(base, frames);
+}
 
 /** Whether figure `base` (its first frame) has regions to dress, by rules or by a mask. */
 export const hasRegions = (base: number): boolean => RULES.has(base) || MASKS.has(base);

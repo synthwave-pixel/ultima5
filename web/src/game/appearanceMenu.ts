@@ -135,7 +135,15 @@ const hueName = (v: number): string => {
 };
 
 export const VALUES: readonly ValueRow[] = [
-  { label: 'Figure', field: 'figure', count: FIGURES.length, name: (v) => FIGURES[v].name },
+  // As many as there are when the screen is shown: a game may add its own (appearance.ts addFigures).
+  {
+    label: 'Figure',
+    field: 'figure',
+    get count() {
+      return FIGURES.length;
+    },
+    name: (v) => FIGURES[v].name,
+  },
   { label: 'Skin', field: 'skin', count: SKIN.length, name: (v) => `${v + 1} of ${SKIN.length}` },
   { label: 'Hair', field: 'hair', count: HAIR.length, name: (v) => HAIR[v].name },
   { label: 'Clothes', field: 'main', count: HUES.length, name: hueName },

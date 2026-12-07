@@ -3,7 +3,7 @@
  *
  * The Avatar's appearance (the port's own, as Ultima VI and Ultima Online let the player choose one): a figure of
  * five - the fighter the Avatar is drawn as, the mage, the bard, the jester as a rogue, the townsman as a shepherd -
- * and its skin, hair and clothes recoloured from presets. Appearance only: the Avatar's class stays Avatar. Drawn in
+ * or of any a game adds of its own after them (addFigures), and its skin, hair and clothes recoloured from presets. Appearance only: the Avatar's class stays Avatar. Drawn in
  * the Modern PC tiles alone (standardArt.ts); every other set draws the Avatar as it is, the appearance kept.
  */
 
@@ -22,14 +22,30 @@ export interface Appearance {
   trim: number;
 }
 
-/** The five figures: their first walking frame. */
-export const FIGURES: readonly { name: string; base: number }[] = [
+/** A figure the Avatar may take: its name in the menu, and its first walking frame (the art's tile; four in all). */
+export interface Figure {
+  name: string;
+  base: number;
+}
+
+const figures: Figure[] = [
   { name: 'Fighter', base: 0x14c },
   { name: 'Mage', base: 0x140 },
   { name: 'Bard', base: 0x144 },
   { name: 'Jester', base: 0x158 },
   { name: 'Shepherd', base: 0x150 },
 ];
+
+/** The figures: Ultima V's five, then any a game adds of its own (addFigures). A look is saved by its index here. */
+export const FIGURES: readonly Figure[] = figures;
+
+/**
+ * A game's own figures, added after those there are (their art and regions its own: avatarRegions.ts addMask), each
+ * once by name: call it before a saved look is read, so the look keeps its figure (validAppearance).
+ */
+export function addFigures(more: readonly Figure[]): void {
+  for (const f of more) if (!figures.some((g) => g.name === f.name)) figures.push({ ...f });
+}
 
 /** Skin, lightest to darkest: each [light, mid, shade] (0xRRGGBB), for the step of the EGA colour it replaces. */
 export const SKIN: readonly [number, number, number][] = [
@@ -74,23 +90,29 @@ export const DEFAULT_APPEARANCE: Appearance = { figure: 0, skin: PEOPLE_SKIN, ha
 export const SKIN_STEP: Record<number, number> = { 14: 0, 12: 0, 15: 0, 6: 1, 7: 1, 4: 2, 8: 2 };
 export const HAIR_STEP: Record<number, number> = { 15: 0, 14: 0, 7: 1, 6: 1, 8: 2, 4: 2 };
 
-const RANGES: Record<keyof Appearance, number> = {
+/** Each field's range: the figure's as many as there are now (a game may add its own: addFigures). */
+const ranges = (): Record<keyof Appearance, number> => ({
   figure: FIGURES.length,
   skin: SKIN.length,
   hair: HAIR.length,
   main: HUES.length,
   trim: HUES.length,
-};
+});
 
-/** `x` as an appearance, or the default where it is not a whole one within the ranges (an older save, a damaged one). */
+/**
+ * `x` as an appearance, or the default where it is not a whole one within the ranges (an older save, a damaged one) -
+ * but a figure past those there are (another game's, a newer copy's) the Fighter, the rest of the look kept.
+ */
 export function validAppearance(x: unknown): Appearance {
   if (typeof x !== 'object' || x === null) return { ...DEFAULT_APPEARANCE };
   const a = x as Record<string, unknown>;
-  for (const [k, n] of Object.entries(RANGES)) {
+  for (const [k, n] of Object.entries(ranges())) {
     const v = a[k];
-    if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v >= n) return { ...DEFAULT_APPEARANCE };
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < 0) return { ...DEFAULT_APPEARANCE };
+    if (v >= n && k !== 'figure') return { ...DEFAULT_APPEARANCE };
   }
-  return { figure: a.figure, skin: a.skin, hair: a.hair, main: a.main, trim: a.trim } as Appearance;
+  const figure = (a.figure as number) < FIGURES.length ? a.figure : 0;
+  return { figure, skin: a.skin, hair: a.hair, main: a.main, trim: a.trim } as Appearance;
 }
 
 /** A random appearance ("Surprise me"), by `random` (lo to hi inclusive). */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lzwDecompress } from '../src/data/lzw.ts';
 import { FIGURES, HAIR, SKIN } from '../src/game/appearance.ts';
-import { dress, labels } from '../src/ui/avatarRegions.ts';
+import { addMask, dress, hasRegions, labels } from '../src/ui/avatarRegions.ts';
 import { indices, original } from '../src/ui/originals.ts';
 import { gameFiles } from './helpers.ts';
 
@@ -170,5 +170,20 @@ describe('the Avatar’s regions', () => {
         expect(hsv(px(lady.out, i)).h).toBeGreaterThan(180); // the robe's blue
       }
     }
+  });
+});
+
+describe("a game's own figure, dressed by the mask it adds", () => {
+  it('labels each frame by its mask, see-through where nothing is drawn', () => {
+    const base = 0x400;
+    expect(hasRegions(base)).toBe(false);
+    const frame = Array.from({ length: 16 }, (_, y) =>
+      y < 4 ? 'hhhhhhhhhhhhhhhh' : y < 8 ? 'ssssssssssssssss' : y < 12 ? 'mmmmmmmmmmmmmmmm' : 'tttt            ',
+    );
+    addMask(base, [frame, frame, frame, frame]);
+    expect(hasRegions(base)).toBe(true);
+    const tiles = new Uint8Array((base + 4) * 128).fill(0x77); // light grey everywhere
+    const r = labels(tiles, base, 2);
+    expect([r[0], r[4 * 16], r[8 * 16], r[12 * 16], r[12 * 16 + 8]]).toEqual(['h', 's', 'm', 't', '.']);
   });
 });

@@ -1,6 +1,6 @@
 // web/tests/appearanceMenu.test.ts
 import { describe, expect, it } from 'vitest';
-import { type Appearance, DEFAULT_APPEARANCE, LADY } from '../src/game/appearance.ts';
+import { type Appearance, addFigures, DEFAULT_APPEARANCE, FIGURES, LADY } from '../src/game/appearance.ts';
 import {
   ABOVE,
   chooseAppearance,
@@ -313,6 +313,13 @@ describe('the Appearance screen', () => {
       await chooseLook(g, { ...DEFAULT_APPEARANCE }, ultima5Mirror(g));
       expect([frame[0], frame[2]]).toEqual([...MENU_SIDES]);
     }
+  });
+
+  it("offers a game's own figures, added after the screen's rows were made", () => {
+    addFigures([{ name: 'Paladin', base: 0x400 }]);
+    const figure = VALUES.find((r) => r.field === 'figure')!;
+    expect(figure.count).toBe(FIGURES.length);
+    expect(figure.name(FIGURES.length - 1)).toBe('Paladin');
   });
 
   it('fits every value between its arrows with a space either side', () => {

@@ -6,6 +6,7 @@ import {
   HUES,
   PEOPLE_SKIN,
   SKIN,
+  addFigures,
   customisable,
   randomAppearance,
   validAppearance,
@@ -25,9 +26,26 @@ describe("the Avatar's appearance", () => {
 
   it('takes a damaged or missing appearance as the default, and a good one as it is', () => {
     expect(validAppearance(undefined)).toEqual(DEFAULT_APPEARANCE);
-    expect(validAppearance({ figure: 9, skin: 0, hair: 0, main: 0, trim: 0 })).toEqual(DEFAULT_APPEARANCE);
+    expect(validAppearance({ figure: -1, skin: 0, hair: 0, main: 0, trim: 0 })).toEqual(DEFAULT_APPEARANCE);
+    expect(validAppearance({ figure: 2, skin: 99, hair: 0, main: 0, trim: 0 })).toEqual(DEFAULT_APPEARANCE);
     const a = { figure: 2, skin: 7, hair: 6, main: 12, trim: 1 };
     expect(validAppearance(a)).toEqual(a);
+  });
+
+  it("takes a look naming a figure this copy lacks (another game's, a newer copy's) as the Fighter, the rest kept", () => {
+    expect(validAppearance({ figure: 9, skin: 1, hair: 2, main: 3, trim: 4 })).toEqual({ figure: 0, skin: 1, hair: 2, main: 3, trim: 4 });
+  });
+
+  it("adds a game's own figures after the five, once each, the five unchanged", () => {
+    const five = FIGURES.map((f) => ({ ...f }));
+    addFigures([
+      { name: 'Druid', base: 0x400 },
+      { name: 'Gown', base: 0x404 },
+    ]);
+    addFigures([{ name: 'Druid', base: 0x400 }]);
+    expect(FIGURES.slice(0, 5)).toEqual(five);
+    expect(FIGURES.slice(5).map((f) => f.name)).toEqual(['Druid', 'Gown']);
+    expect(validAppearance({ figure: 6, skin: 1, hair: 2, main: 3, trim: 4 }).figure).toBe(6);
   });
 
   it('rolls an appearance within the ranges', () => {
