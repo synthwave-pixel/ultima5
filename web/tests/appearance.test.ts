@@ -6,8 +6,13 @@ import {
   HUES,
   PEOPLE_SKIN,
   SKIN,
-  addFigures,
+  companionLookFromSave,
+  companionLookToSave,
   customisable,
+  figureBase,
+  offeredFigures,
+  placeFigures,
+  TRADE_FIGURE,
   randomAppearance,
   validAppearance,
 } from '../src/game/appearance.ts';
@@ -15,8 +20,15 @@ import { parseSave, restore, serialize } from '../src/game/ultima5Saves.ts';
 import { newGame } from './helpers.ts';
 
 describe("the Avatar's appearance", () => {
-  it('offers five figures, eight skins, eight hair colours and fifteen colours for the clothes, each besides the default', () => {
-    expect(FIGURES.map((f) => f.base)).toEqual([0x14c, 0x140, 0x144, 0x158, 0x150]);
+  it('offers Ultima V’s five figures and its knight, eight skins, eight hair colours and fifteen colours for the clothes, each besides the default', () => {
+    expect(offeredFigures().map((k) => [FIGURES[k].name, FIGURES[k].base])).toEqual([
+      ['Fighter', 0x14c],
+      ['Mage', 0x140],
+      ['Bard', 0x144],
+      ['Jester', 0x158],
+      ['Shepherd', 0x150],
+      ['Knight', 0x148],
+    ]);
     expect(SKIN).toHaveLength(8);
     expect(HAIR.map((h) => h.name)).toEqual(['default', 'blonde', 'brown', 'brunette', 'black', 'white', 'auburn', 'green', 'purple']);
     expect(HAIR[0].ramp).toBeNull();
@@ -32,26 +44,74 @@ describe("the Avatar's appearance", () => {
     expect(validAppearance(a)).toEqual(a);
   });
 
-  it("takes a look naming a figure this copy lacks (another game's, a newer copy's) as the Fighter, the rest kept", () => {
-    expect(validAppearance({ figure: 9, skin: 1, hair: 2, main: 3, trim: 4 })).toEqual({ figure: 0, skin: 1, hair: 2, main: 3, trim: 4 });
+  it("takes a look naming a figure this copy lacks (a newer copy's) as the Fighter, the rest kept", () => {
+    expect(validAppearance({ figure: 99, skin: 1, hair: 2, main: 3, trim: 4 })).toEqual({ figure: 0, skin: 1, hair: 2, main: 3, trim: 4 });
   });
 
-  it("adds a game's own figures after the five, once each, the five unchanged", () => {
-    const five = FIGURES.map((f) => ({ ...f }));
-    addFigures([
-      { name: 'Druid', base: 0x400 },
-      { name: 'Gown', base: 0x404 },
-    ]);
-    addFigures([{ name: 'Druid', base: 0x400 }]);
-    expect(FIGURES.slice(0, 5)).toEqual(five);
-    expect(FIGURES.slice(5).map((f) => f.name)).toEqual(['Druid', 'Gown']);
-    expect(validAppearance({ figure: 6, skin: 1, hair: 2, main: 3, trim: 4 }).figure).toBe(6);
+  it('keeps a look naming a figure listed but not drawn here, and draws it as the Fighter', () => {
+    const druid = FIGURES.findIndex((f) => f.name === 'Druid');
+    expect(validAppearance({ figure: druid, skin: 1, hair: 2, main: 3, trim: 4 }).figure).toBe(druid);
+    expect(figureBase(druid)).toBe(0x14c);
   });
 
-  it('rolls an appearance within the ranges', () => {
+  it("takes a companion's trade's figure (-1) for a companion's alone, and theirs for anything else wrong", () => {
+    const trade = { figure: TRADE_FIGURE, skin: 1, hair: 2, main: 3, trim: 4 };
+    expect(validAppearance(trade, true)).toEqual(trade);
+    expect(validAppearance(trade)).toEqual(DEFAULT_APPEARANCE);
+    expect(validAppearance({ ...trade, figure: 99 }, true)).toEqual(trade);
+    expect(validAppearance({ ...trade, figure: -2 }, true)).toEqual({ ...DEFAULT_APPEARANCE, figure: TRADE_FIGURE });
+    expect(validAppearance(undefined, true)).toEqual({ ...DEFAULT_APPEARANCE, figure: TRADE_FIGURE });
+    expect(validAppearance({ ...trade, figure: 2 }, true).figure).toBe(2);
+  });
+
+  it("offers a shared figure once the game has drawn it, at its place in the list, Ultima V's unchanged", () => {
+    const before = FIGURES.map((f) => ({ ...f }));
+    const gown = FIGURES.findIndex((f) => f.name === 'Gown');
+    expect(offeredFigures()).not.toContain(gown);
+    placeFigures({ Gown: 0x400 });
+    try {
+      expect(offeredFigures()).toContain(gown);
+      expect(figureBase(gown)).toBe(0x400);
+      expect(FIGURES.filter((f) => f.name !== 'Gown')).toEqual(before.filter((f) => f.name !== 'Gown'));
+    } finally {
+      delete (FIGURES[gown] as { base?: number }).base;
+    }
+  });
+
+  it('rolls an appearance within the ranges, a figure the game offers', () => {
     let n = 0;
-    const a = randomAppearance((lo, hi) => lo + (n++ % (hi - lo + 1)));
-    expect(validAppearance(a)).toEqual(a);
+    for (let i = 0; i < 40; i++) {
+      const a = randomAppearance((lo, hi) => lo + (n++ % (hi - lo + 1)));
+      expect(validAppearance(a)).toEqual(a);
+      expect(offeredFigures()).toContain(a.figure);
+    }
+  });
+
+  it("rolls a companion's figure among their trade's and those offered", () => {
+    const seen = new Set<number>();
+    for (let lo = 0; lo <= offeredFigures().length; lo++) seen.add(randomAppearance((a, b) => Math.min(b, a + lo), true).figure);
+    expect([...seen].sort((a, b) => a - b)).toEqual([TRADE_FIGURE, ...offeredFigures()]);
+  });
+
+  it("reads a companion's look saved before the shared figures as their trade's, and one saved since as chosen", () => {
+    const made = { figure: 0, skin: 1, hair: 2, main: 3, trim: 4 };
+    expect(companionLookFromSave(made)).toEqual({ ...made, figure: TRADE_FIGURE });
+    expect(companionLookFromSave(companionLookToSave(made))).toEqual(made);
+    const trade = { ...made, figure: TRADE_FIGURE };
+    expect(companionLookFromSave(JSON.parse(JSON.stringify(companionLookToSave(trade))))).toEqual(trade);
+  });
+
+  it("keeps a companion's chosen figure through a save, and an old save's companions in their trade's", () => {
+    const { g } = newGame();
+    g.companionLooks.set('Iolo', { figure: 0, skin: 1, hair: 2, main: 3, trim: 4 });
+    g.companionLooks.set('Shamino', { figure: TRADE_FIGURE, skin: 2, hair: 0, main: 5, trim: 6 });
+    const d = parseSave(JSON.stringify(serialize(g)));
+    const { g: h } = newGame();
+    restore(h, d);
+    expect(h.companionLooks).toEqual(g.companionLooks);
+    d.companions = { Iolo: { figure: 0, skin: 1, hair: 2, main: 3, trim: 4 } };
+    restore(h, d);
+    expect(h.companionLooks.get('Iolo')!.figure).toBe(TRADE_FIGURE);
   });
 
   it('is customisable only in the Standard look with the Modern PC tiles', () => {

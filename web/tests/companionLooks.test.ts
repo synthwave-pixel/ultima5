@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HAIR, PEOPLE_SKIN } from '../src/game/appearance.ts';
+import { FIGURES, HAIR, PEOPLE_SKIN, TRADE_FIGURE } from '../src/game/appearance.ts';
 import { PRESETS as kept, preset as keptPreset } from '../src/game/companions.ts';
 import { PRESETS, preset, presetLook } from '../src/game/companionLooks.ts';
 
@@ -97,6 +97,16 @@ describe("the companions' colours, apart", () => {
   });
 
   it('gives a name with no preset the people’s skin and the figure as drawn', () => {
-    expect(presetLook('Nobody', true)).toEqual({ figure: 0, skin: PEOPLE_SKIN, hair: 0, main: 0, trim: 0 });
+    expect(presetLook('Nobody', true)).toEqual({ figure: TRADE_FIGURE, skin: PEOPLE_SKIN, hair: 0, main: 0, trim: 0 });
+  });
+
+  it("dresses every companion as they begin in their trade's figure, their hair as that figure shows it", () => {
+    for (const name of Object.keys(PRESETS)) expect(presetLook(name, true).figure, name).toBe(TRADE_FIGURE);
+    const hairShows = (name: string): boolean => FIGURES.find((f) => f.name === name)!.hairShows;
+    const [M, B, F] = ['M', 'B', 'F'].map((c) => c.charCodeAt(0));
+    expect(preset('Iolo', M)).toEqual(presetLook('Iolo', hairShows('Mage')));
+    expect(preset('Iolo', B)).toEqual(presetLook('Iolo', hairShows('Bard')));
+    expect(preset('Dupre', F)).toEqual(presetLook('Dupre', hairShows('Knight')));
+    expect([hairShows('Mage'), hairShows('Bard'), hairShows('Knight')]).toEqual([true, false, false]);
   });
 });

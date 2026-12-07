@@ -27,7 +27,7 @@
  *   clock:  [tile, ...] - the time drawn on it, as the EGA clock's hands
  */
 
-import { type Appearance, FIGURES } from '../game/appearance.ts';
+import { type Appearance, figureBase } from '../game/appearance.ts';
 import type { Dressing, Figure, Place } from '../game/io.ts';
 import { dress, hasRegions, labels } from './avatarRegions.ts';
 import { HI, HI_WIDTH, type TileArt } from './framebuffer.ts';
@@ -493,7 +493,7 @@ export class StandardArt implements TileArt {
     const tiles = this.derivedFrom;
     this.avatarCells.clear();
     if (!look || !tiles) return;
-    const base = figure ?? FIGURES[look.figure].base;
+    const base = figure ?? figureBase(look.figure);
     const frames = [0, 1, 2, 3].map((f) => dress(original(tiles, base + f), indices(tiles, base + f), labels(tiles, base, f), look, lady));
     const cell = (t: number, px: Uint32Array): void => {
       const c = this.spareFor(t);

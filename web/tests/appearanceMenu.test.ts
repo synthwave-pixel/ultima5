@@ -1,6 +1,6 @@
 // web/tests/appearanceMenu.test.ts
 import { describe, expect, it } from 'vitest';
-import { type Appearance, addFigures, DEFAULT_APPEARANCE, FIGURES, LADY } from '../src/game/appearance.ts';
+import { type Appearance, DEFAULT_APPEARANCE, FIGURES, LADY, offeredFigures, TRADE_FIGURE } from '../src/game/appearance.ts';
 import {
   ABOVE,
   chooseAppearance,
@@ -10,6 +10,9 @@ import {
   MIRROR_SQUARE,
   VALUE_WIDTH,
   VALUES,
+  COMPANION_FIGURE,
+  TRADE_LABEL,
+  turned,
   ultima5Mirror,
   WORLD_SQUARE,
 } from '../src/game/appearanceMenu.ts';
@@ -315,15 +318,48 @@ describe('the Appearance screen', () => {
     }
   });
 
-  it("offers a game's own figures, added after the screen's rows were made", () => {
-    addFigures([{ name: 'Paladin', base: 0x400 }]);
+  it('offers the figures the game has drawn, in the list’s order, and steps round them', () => {
     const figure = VALUES.find((r) => r.field === 'figure')!;
-    expect(figure.count).toBe(FIGURES.length);
-    expect(figure.name(FIGURES.length - 1)).toBe('Paladin');
+    const offered = offeredFigures();
+    expect(figure.count).toBe(offered.length);
+    expect(offered.map((k) => figure.name(k))).toEqual(['Fighter', 'Mage', 'Bard', 'Jester', 'Shepherd', 'Knight']);
+    expect(turned(figure, offered.at(-1)!, 1)).toBe(offered[0]);
+    expect(turned(figure, offered[0], -1)).toBe(offered.at(-1));
+    expect(turned(figure, 4, 1)).toBe(offered[5]); // the shepherd to the knight, past those not drawn
+  });
+
+  it("offers a companion their trade's figure first, then the rest", () => {
+    expect(COMPANION_FIGURE.name(TRADE_FIGURE)).toBe(TRADE_LABEL);
+    expect(COMPANION_FIGURE.choices!()).toEqual([TRADE_FIGURE, ...offeredFigures()]);
+    expect(turned(COMPANION_FIGURE, TRADE_FIGURE, -1)).toBe(offeredFigures().at(-1));
+    expect(TRADE_LABEL.length).toBeLessThanOrEqual(VALUE_WIDTH - 2);
+  });
+
+  it("shows a companion the Figure row only where the game draws them by the one they choose, from their trade's", async () => {
+    for (const figures of [false, true]) {
+      const { g, p } = setup();
+      const drawn: (number | undefined)[] = [];
+      Object.assign(p.draw, { avatar: (_l: Appearance, _lady: boolean, base?: number) => drawn.push(base) });
+      // Right on the first row, then up round to Done.
+      p.keys.push(K.Right, K.Up, K.Enter);
+      const start = { ...DEFAULT_APPEARANCE, figure: TRADE_FIGURE };
+      const look = await chooseLook(g, start, ultima5Mirror(g), { name: 'Iolo', base: 0x144, lady: false, figures });
+      expect(g.menuShown, `${figures}`).toBeNull();
+      if (figures) {
+        expect(look!.figure).toBe(0); // their trade's, then the fighter
+        expect(drawn.slice(0, 2)).toEqual([0x144, 0x14c]);
+      } else {
+        expect(look!.figure).toBe(TRADE_FIGURE);
+        expect(look!.skin).toBe(DEFAULT_APPEARANCE.skin + 1);
+        expect(drawn[0]).toBe(0x144);
+      }
+    }
   });
 
   it('fits every value between its arrows with a space either side', () => {
-    for (const row of VALUES)
-      for (let v = 0; v < row.count; v++) expect(row.name(v).length, `${row.label} ${row.name(v)}`).toBeLessThanOrEqual(VALUE_WIDTH - 2);
+    for (const row of [...VALUES, COMPANION_FIGURE])
+      for (const v of row.choices?.() ?? Array.from({ length: row.count }, (_, k) => k))
+        expect(row.name(v).length, `${row.label} ${row.name(v)}`).toBeLessThanOrEqual(VALUE_WIDTH - 2);
+    for (const f of FIGURES) expect(f.name.length, f.name).toBeLessThanOrEqual(VALUE_WIDTH - 2);
   });
 });

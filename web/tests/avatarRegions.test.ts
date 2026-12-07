@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lzwDecompress } from '../src/data/lzw.ts';
-import { FIGURES, HAIR, SKIN } from '../src/game/appearance.ts';
+import { figureBase, HAIR, offeredFigures, SKIN } from '../src/game/appearance.ts';
 import { addMask, dress, hasRegions, labels } from '../src/ui/avatarRegions.ts';
 import { indices, original } from '../src/ui/originals.ts';
 import { gameFiles } from './helpers.ts';
@@ -19,7 +19,7 @@ describe('the Avatar’s regions', () => {
   };
 
   it('labels only pixels the figure draws, in every frame of every figure', () => {
-    for (const { base } of FIGURES)
+    for (const base of offeredFigures().map(figureBase))
       for (let f = 0; f < 4; f++) {
         const px = indices(tiles, base + f);
         labels(tiles, base, f).forEach((r, i) => {
@@ -29,7 +29,7 @@ describe('the Avatar’s regions', () => {
   });
 
   it('finds a face on every figure, hair on the mage and the shepherd, and clothes on all', () => {
-    for (const { base } of FIGURES)
+    for (const base of offeredFigures().map(figureBase))
       for (let f = 0; f < 4; f++) {
         const r = labels(tiles, base, f);
         expect(r.filter((x) => x === 's').length, `${base.toString(16)}+${f} skin`).toBeGreaterThan(0);

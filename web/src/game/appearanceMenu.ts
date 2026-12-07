@@ -9,7 +9,18 @@
  */
 
 import { readBritannia, tileAt } from '../data/maps.ts';
-import { addressedAsLady, type Appearance, FIGURES, HAIR, HUES, randomAppearance, SKIN } from './appearance.ts';
+import {
+  addressedAsLady,
+  type Appearance,
+  FIGURES,
+  figureBase,
+  HAIR,
+  HUES,
+  offeredFigures,
+  randomAppearance,
+  SKIN,
+  TRADE_FIGURE,
+} from './appearance.ts';
 import type { Game } from './game.ts';
 import type { GameCore } from './gameCore.ts';
 import { asPad } from './input.ts';
@@ -121,12 +132,16 @@ function drawWorld(g: Game): void {
 /** The clothes' hues by name, as HUES has them after the default (0 to 330 degrees, thirty apart). */
 const HUE_NAMES = ['red', 'orange', 'yellow', 'lime', 'green', 'jade', 'teal', 'azure', 'blue', 'violet', 'magenta', 'rose'];
 
-/** A row that has a value: its label, the appearance's field, and the value's name. */
+/**
+ * A row that has a value: its label, the appearance's field, and the value's name; its values 0 to `count` - 1, or
+ * where it has `choices`, those, in their order.
+ */
 interface ValueRow {
   label: string;
   field: keyof Appearance;
   count: number;
   name: (v: number) => string;
+  choices?: () => readonly number[];
 }
 
 const hueName = (v: number): string => {
@@ -135,14 +150,15 @@ const hueName = (v: number): string => {
 };
 
 export const VALUES: readonly ValueRow[] = [
-  // As many as there are when the screen is shown: a game may add its own (appearance.ts addFigures).
+  // Those the game has drawn when the screen is shown (appearance.ts placeFigures).
   {
     label: 'Figure',
     field: 'figure',
     get count() {
-      return FIGURES.length;
+      return offeredFigures().length;
     },
-    name: (v) => FIGURES[v].name,
+    name: (v) => FIGURES[v]?.name ?? FIGURES[0].name,
+    choices: offeredFigures,
   },
   { label: 'Skin', field: 'skin', count: SKIN.length, name: (v) => `${v + 1} of ${SKIN.length}` },
   { label: 'Hair', field: 'hair', count: HAIR.length, name: (v) => HAIR[v].name },
@@ -150,6 +166,28 @@ export const VALUES: readonly ValueRow[] = [
   { label: 'Trim', field: 'trim', count: HUES.length, name: hueName },
 ];
 const COPY_LABEL = 'Copy to clipboard';
+
+/** A companion's first figure, their trade's (TRADE_FIGURE), by name: the default, as they look till a mirror. */
+export const TRADE_LABEL = "Trade's";
+
+/** A companion's Figure row: their trade's figure first, then those the game has drawn. */
+export const COMPANION_FIGURE: ValueRow = {
+  label: 'Figure',
+  field: 'figure',
+  get count() {
+    return offeredFigures().length + 1;
+  },
+  name: (v) => (v === TRADE_FIGURE ? TRADE_LABEL : (FIGURES[v]?.name ?? TRADE_LABEL)),
+  choices: () => [TRADE_FIGURE, ...offeredFigures()],
+};
+
+/** Row `row`'s value after `v`, a step on (`by` 1) or back (-1), round its values. */
+export function turned(row: ValueRow, v: number, by: 1 | -1): number {
+  if (!row.choices) return (v + row.count + by) % row.count;
+  const c = row.choices();
+  const at = c.indexOf(v);
+  return at < 0 ? c[0] : c[(at + c.length + by) % c.length];
+}
 
 /** The rows of a screen with `values` - each a value's, then Surprise me, Copy to clipboard and Done - by their place. */
 function rowsFor(values: readonly ValueRow[]): {
@@ -190,6 +228,15 @@ function centred(s: string, width: number): string {
   return (' '.repeat(Math.max(0, left)) + s).padEnd(width);
 }
 
+/** A companion at a mirror: their name, their trade's figure (its first frame), whether a woman, and whether the game draws them by a figure they choose. */
+export interface MirrorGuest {
+  name: string;
+  base: number;
+  lady: boolean;
+  /** Whether the screen offers them a figure (the Figure row, their trade's first); else their colours only. */
+  figures?: boolean;
+}
+
 /**
  * The Appearance screen, from `start`: the appearance chosen (Done), or null (B, to go back a step: at creation, to
  * how the Avatar is addressed; at a mirror, the appearance as it was). Up and down move the bar, and
@@ -198,30 +245,29 @@ function centred(s: string, width: number): string {
  * figure in the step shown on the clipboard (a PNG, clear about it), saying so on the row until the next key; it walks
  * on when the bar leaves the row.
  *
- * For a companion at a mirror (`who`, companions.ts), the same screen under their name, their trade's figure in the
- * Avatar's place: their colours only - no Figure row, the trade and the sex being theirs - Surprise me keeping the
- * figure. The Avatar is drawn as the player made them again after, whatever is chosen.
+ * For a companion at a mirror (`who`, companions.ts), the same screen under their name, their figure in the Avatar's
+ * place: where the game draws a companion by a figure they choose (`who.figures`), a Figure row of their trade's
+ * (TRADE_FIGURE, the first) and every one the game has drawn, Surprise me rolling among them; else their colours
+ * only, the trade's figure kept. The sex is theirs. The Avatar is drawn as the player made them again after, whatever is
+ * chosen.
  */
-export async function chooseAppearance(
-  g: Game,
-  start: Appearance,
-  who?: { name: string; base: number; lady: boolean },
-): Promise<Appearance | null> {
+export async function chooseAppearance(g: Game, start: Appearance, who?: MirrorGuest): Promise<Appearance | null> {
   return chooseLook(g, start, ultima5Mirror(g), who);
 }
 
 /** The Appearance screen (chooseAppearance) in the scene a game shows its mirror in. */
-export async function chooseLook(
-  g: GameCore,
-  start: Appearance,
-  scene: MirrorScene,
-  who?: { name: string; base: number; lady: boolean },
-): Promise<Appearance | null> {
+export async function chooseLook(g: GameCore, start: Appearance, scene: MirrorScene, who?: MirrorGuest): Promise<Appearance | null> {
   const t = g.text;
   const was = t.current;
   const back = g.p.fx.keepScreen?.();
   const look: Appearance = { ...start };
-  const rows = rowsFor(who ? VALUES.filter((v) => v.field !== 'figure') : VALUES);
+  const rows = rowsFor(
+    !who
+      ? VALUES
+      : who.figures
+        ? VALUES.map((v) => (v.field === 'figure' ? COMPANION_FIGURE : v))
+        : VALUES.filter((v) => v.field !== 'figure'),
+  );
   const title = who ? who.name : 'Appearance';
   let at = 0;
   let step = 0;
@@ -261,7 +307,7 @@ export async function chooseLook(
     };
   };
   const changed = (): void => {
-    if (who) g.draw.avatar?.(look, who.lady, who.base);
+    if (who) g.draw.avatar?.(look, who.lady, look.figure === TRADE_FIGURE ? who.base : figureBase(look.figure));
     else g.draw.avatar?.(look, scene.lady());
     drawRoom();
   };
@@ -307,17 +353,17 @@ export async function chooseLook(
         menuSound(g, 'move');
       } else if (at < rows.surprise && (k === K.Left || k === K.Right || k === Pad.A || k === K.Enter)) {
         const row = rows.values[at];
-        look[row.field] = (look[row.field] + (k === K.Left ? row.count - 1 : 1)) % row.count;
+        look[row.field] = turned(row, look[row.field], k === K.Left ? -1 : 1);
         menuSound(g, 'move');
         changed();
       } else if (at === rows.surprise && (k === Pad.A || k === K.Enter)) {
         // By a roll of its own, not the game's dice, which the actors and the fights share (as the party's walk is). A
-        // companion's figure is their trade's, kept.
+        // companion's figure their trade's among the rest - or kept, where the game draws them by their trade's alone.
         const figure = look.figure;
         Object.assign(
           look,
-          randomAppearance((lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1))),
-          who ? { figure } : {},
+          randomAppearance((lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1)), !!who?.figures),
+          who && !who.figures ? { figure } : {},
         );
         menuSound(g, 'move');
         changed();

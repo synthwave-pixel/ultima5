@@ -17,7 +17,7 @@ import { Game, type Note } from './game.ts';
 import { Save, SAVE_SIZE } from './save.ts';
 import { preset } from './companions.ts';
 import type { Dressing } from './io.ts';
-import { addressedAsLady, type Appearance, LADY, validAppearance } from './appearance.ts';
+import { addressedAsLady, type Appearance, companionLookFromSave, companionLookToSave, LADY, validAppearance } from './appearance.ts';
 import { placeTitle } from './journal.ts';
 import { fromBase64, toBase64, type SaveCodec, type StoredSave } from './saveCodec.ts';
 import { localSave } from './storage.ts';
@@ -83,7 +83,7 @@ export function serialize(g: Game): SaveData {
     words: g.words.encode(),
     tipsShown: [...g.tipsShown],
     appearance: g.appearance,
-    companions: Object.fromEntries(g.companionLooks),
+    companions: Object.fromEntries([...g.companionLooks].map(([name, look]) => [name, companionLookToSave(look)])),
     oldManDay: g.oldManDay,
     ammo: g.ammoExtra,
     path: g.path.encode(),
@@ -155,7 +155,7 @@ export function restore(g: Game, stored: SaveData | StoredSave, fresh = false): 
   g.roomsCleared = new Set(Array.isArray(d.rooms) ? d.rooms.filter((r) => typeof r === 'string' && /^\d+:\d+:\d+$/.test(r)) : []);
   g.appearance = validAppearance(d.appearance);
   const made = typeof d.companions === 'object' && d.companions !== null ? Object.entries(d.companions) : [];
-  g.companionLooks = new Map(made.map(([name, look]) => [name, validAppearance(look)]));
+  g.companionLooks = new Map(made.map(([name, look]) => [name, companionLookFromSave(look)]));
   g.draw.avatar?.(g.appearance, addressedAsLady(g));
 }
 
@@ -176,7 +176,7 @@ export function savedDressing(g: Game, name: string): Dressing {
   const member = members.find((m) => m.name === name);
   const made = saved && typeof saved.companions === 'object' && saved.companions !== null ? saved.companions[name] : undefined;
   return {
-    look: made ? validAppearance(made) : preset(name, member?.cls ?? 0),
+    look: made ? companionLookFromSave(made) : preset(name, member?.cls ?? 0),
     lady: member?.gender === LADY,
   };
 }

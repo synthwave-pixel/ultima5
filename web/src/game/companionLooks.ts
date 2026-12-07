@@ -7,7 +7,7 @@
  * dress its own people in them (the Ultima IV port's party, a companion to each class).
  */
 
-import { type Appearance, HAIR, type Hue, HUES, PEOPLE_SKIN } from './appearance.ts';
+import { type Appearance, FIGURES, HAIR, type Hue, HUES, PEOPLE_SKIN, TRADE_FIGURE } from './appearance.ts';
 
 /** Clothes, trim and hair (the hues by name, appearanceMenu.ts; the hair by HAIR's) and skin (SKIN's, lightest first). */
 export type Preset = [Hue, Hue, string, number];
@@ -37,28 +37,29 @@ export const PRESETS: Readonly<Record<string, Preset>> = {
   Saduj: ['black', H('red'), 'black', 5], // Lord British's castle, Blackthorn's spy
 };
 
-/** The mages' figure (Ultima V's class letter): their hair shows whatever they wear; a fighter's helm or a bard's hat is kept as drawn. */
-const MAGE = 'M'.charCodeAt(0);
-
 /**
- * The companion `name`'s look as they begin: their preset's colours and skin, and their hair where `hairShows` - the
- * figure they walk as shows bare hair (Ultima V's mage; Ultima IV's mage, tinker and shepherd), where a helm, a hat or
- * a hood is kept as drawn.
+ * The companion `name`'s look as they begin: their trade's figure (TRADE_FIGURE), their preset's colours and skin, and
+ * their hair where `hairShows` - the figure they walk as has a bare head (game/figures.ts hairShows), where a helm, a
+ * hat or a hood is kept as drawn.
  */
 export function presetLook(name: string, hairShows: boolean): Appearance {
   const p = PRESETS[name];
   const hue = (h: Hue): number => Math.max(0, HUES.indexOf(h));
-  if (!p) return { figure: 0, skin: PEOPLE_SKIN, hair: 0, main: 0, trim: 0 };
+  if (!p) return { figure: TRADE_FIGURE, skin: PEOPLE_SKIN, hair: 0, main: 0, trim: 0 };
   const hair = hairShows
     ? Math.max(
         0,
         HAIR.findIndex((x) => x.name === p[2]),
       )
     : 0;
-  return { figure: 0, skin: p[3], hair, main: hue(p[0]), trim: hue(p[1]) };
+  return { figure: TRADE_FIGURE, skin: p[3], hair, main: hue(p[0]), trim: hue(p[1]) };
 }
 
-/** The companion's look as they begin, by their class's letter (Ultima V's: a mage 'M'). */
+/** Each of Ultima V's trades' figure (by its class letter): the Avatar's the fighter, a fighter's the knight. */
+const TRADE: Readonly<Record<string, string>> = { A: 'Fighter', M: 'Mage', B: 'Bard', F: 'Knight' };
+
+/** The companion's look as they begin, by their class's letter (Ultima V's), their hair as their trade's figure shows it. */
 export function preset(name: string, cls: number): Appearance {
-  return presetLook(name, cls === MAGE);
+  const figure = FIGURES.find((f) => f.name === TRADE[String.fromCharCode(cls)]);
+  return presetLook(name, figure?.hairShows ?? false);
 }

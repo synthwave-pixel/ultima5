@@ -9,7 +9,18 @@
 
 import { gameFiles } from '../boot.ts';
 import { lzwDecompress } from '../data/lzw.ts';
-import { DEFAULT_APPEARANCE, FIGURES, HAIR, HUES, PEOPLE_SKIN, randomAppearance, SKIN, type Appearance } from '../game/appearance.ts';
+import {
+  DEFAULT_APPEARANCE,
+  FIGURES,
+  figureBase,
+  HAIR,
+  HUES,
+  offeredFigures,
+  PEOPLE_SKIN,
+  randomAppearance,
+  SKIN,
+  type Appearance,
+} from '../game/appearance.ts';
 import { HI_WIDTH } from '../ui/framebuffer.ts';
 import { loadStandardArt } from '../ui/loadArt.ts';
 import { dress, labels, type Region } from '../ui/avatarRegions.ts';
@@ -82,13 +93,15 @@ async function start(): Promise<void> {
   };
   /** Figure `f` in frame 0 as `look`: the original dressed through its regions. */
   const dressed = (f: number, look: Appearance): Uint32Array => {
-    const base = FIGURES[f].base;
+    const base = figureBase(f);
     return dress(original(tiles, base), indices(tiles, base), labels(tiles, base, 0), look);
   };
 
   // Regions: each figure's four frames, the original with its labelled pixels covered in their test colours.
   section('Regions');
-  FIGURES.forEach(({ name, base }) => {
+  // The figures this game has drawn (appearance.ts placeFigures), by their index in FIGURES.
+  const drawn = offeredFigures().map((f) => ({ ...FIGURES[f], base: figureBase(f), f }));
+  drawn.forEach(({ name, base }) => {
     const r = row(`${name} (${base.toString(16)})`);
     for (let frame = 0; frame < 4; frame++) {
       const ctx = cell(r, `frame ${frame}`);
@@ -127,18 +140,18 @@ async function start(): Promise<void> {
 
   // Skins, hair and hues: every figure, frame 0, one choice changed from the default.
   section('Skins');
-  FIGURES.forEach(({ name }, f) => {
+  drawn.forEach(({ name, f }) => {
     const r = row(name);
     SKIN.forEach((_, s) => put(cell(r, `skin ${s + 1}`), dressed(f, { ...DEFAULT_APPEARANCE, skin: s })));
   });
   section('Hair');
-  FIGURES.forEach(({ name }, f) => {
+  drawn.forEach(({ name, f }) => {
     const r = row(name);
     HAIR.forEach((h, k) => put(cell(r, h.name), dressed(f, { ...DEFAULT_APPEARANCE, hair: k })));
   });
   section('Hues: the main clothes, then the trim (the other as drawn)');
   for (const part of ['main', 'trim'] as const)
-    FIGURES.forEach(({ name }, f) => {
+    drawn.forEach(({ name, f }) => {
       const r = row(`${name}: ${part}`);
       HUES.forEach((_, k) => put(cell(r, hueName(k)), dressed(f, { ...DEFAULT_APPEARANCE, [part]: k })));
     });
@@ -151,7 +164,7 @@ async function start(): Promise<void> {
   const look: Appearance = { ...DEFAULT_APPEARANCE };
   const selects = new Map<keyof Appearance, HTMLSelectElement>();
   const choices: [keyof Appearance, string, string[]][] = [
-    ['figure', 'Figure', FIGURES.map((f) => f.name)],
+    ['figure', 'Figure', FIGURES.map((f) => f.name)], // one not drawn here is drawn as the Fighter
     ['skin', 'Skin', SKIN.map((_, i) => String(i + 1))],
     ['hair', 'Hair', HAIR.map((h) => h.name)],
     ['main', 'Clothes', HUES.map((_, i) => hueName(i))],

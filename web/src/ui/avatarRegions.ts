@@ -210,7 +210,8 @@ export const MASKS: ReadonlyMap<number, readonly (readonly string[])[]> = masks;
 
 /**
  * A game's own figure's regions, painted by hand as MASKS's are: `frames`, its four frames' masks, for the figure whose
- * first frame is `base` (appearance.ts addFigures). Ultima V's own are kept as they are.
+ * first frame is `base` (appearance.ts placeFigures; ui/figureArt.ts builds the shared figures' masks). Ultima V's own are
+ * kept as they are.
  */
 export function addMask(base: number, frames: readonly (readonly string[])[]): void {
   if (!RULES.has(base) && !masks.has(base)) masks.set(base, frames);
