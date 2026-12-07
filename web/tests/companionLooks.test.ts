@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIGURES, HAIR, PEOPLE_SKIN, TRADE_FIGURE } from '../src/game/appearance.ts';
 import { PRESETS as kept, preset as keptPreset } from '../src/game/companions.ts';
-import { PRESETS, preset, presetLook } from '../src/game/companionLooks.ts';
+import { COMPANION_FIGURES, PRESETS, preset, presetLook } from '../src/game/companionLooks.ts';
 
 /**
  * The companions' colours (companionLooks.ts), apart from the Ultima V-typed companions.ts so another game can dress
@@ -86,8 +86,11 @@ describe("the companions' colours, apart", () => {
 
   it('dress each companion in their colours, their hair where their figure shows hair (a mage)', () => {
     for (const [name, [mage, other]] of Object.entries(LOOKS)) {
-      expect(parts(preset(name, MAGE)), name).toEqual(mage);
-      expect(parts(preset(name, FIGHTER)), name).toEqual(other);
+      // Ultima IV's eight by their own figure, whatever their trade; the rest by their trade's.
+      const own = COMPANION_FIGURES[name];
+      const bare = own ? FIGURES.find((f) => f.name === own)!.hairShows : undefined;
+      expect(parts(preset(name, MAGE)), name).toEqual(bare === undefined ? mage : bare ? mage : other);
+      expect(parts(preset(name, FIGHTER)), name).toEqual(bare === undefined ? other : bare ? mage : other);
       expect(preset(name, MAGE).skin).toBe(PRESETS[name][3]);
       expect(preset(name, FIGHTER).skin).toBe(PRESETS[name][3]);
       expect(presetLook(name, true)).toEqual(preset(name, MAGE));
@@ -100,13 +103,41 @@ describe("the companions' colours, apart", () => {
     expect(presetLook('Nobody', true)).toEqual({ figure: TRADE_FIGURE, skin: PEOPLE_SKIN, hair: 0, main: 0, trim: 0 });
   });
 
-  it("dresses every companion as they begin in their trade's figure, their hair as that figure shows it", () => {
-    for (const name of Object.keys(PRESETS)) expect(presetLook(name, true).figure, name).toBe(TRADE_FIGURE);
+  it("dresses Ultima IV's eight as they begin in the figure of their Ultima IV class, the rest in their trade's", () => {
+    const figure = (name: string): number => FIGURES.findIndex((f) => f.name === name);
+    const classes: Record<string, string> = {
+      Mariah: 'Mage',
+      Iolo: 'Bard',
+      Geoffrey: 'Fighter',
+      Jaana: 'Druid',
+      Julia: 'Tinker',
+      Dupre: 'Paladin',
+      Shamino: 'Ranger',
+      Katrina: 'Shepherd',
+    };
+    expect(COMPANION_FIGURES).toEqual(classes);
+    for (const name of Object.keys(PRESETS)) {
+      const look = presetLook(name, false);
+      expect(look.figure, name).toBe(classes[name] ? figure(classes[name]) : TRADE_FIGURE);
+    }
+  });
+
+  it("shows their hair as their own figure shows it, else as their trade's does", () => {
     const hairShows = (name: string): boolean => FIGURES.find((f) => f.name === name)!.hairShows;
+    const preset0 = (name: string): number =>
+      Math.max(
+        0,
+        HAIR.findIndex((h) => h.name === PRESETS[name][2]),
+      );
+    // Their own figure decides, whatever the trade's would: Katrina the shepherd's bare head, Shamino the ranger's helm.
+    expect(presetLook('Katrina', false).hair).toBe(preset0('Katrina'));
+    expect(presetLook('Shamino', true).hair).toBe(0);
+    expect(presetLook('Mariah', false).hair).toBe(preset0('Mariah'));
+    // The rest by their trade's figure: a fighter's plate keeps its helm, a mage's head is bare.
     const [M, B, F] = ['M', 'B', 'F'].map((c) => c.charCodeAt(0));
-    expect(preset('Iolo', M)).toEqual(presetLook('Iolo', hairShows('Mage')));
-    expect(preset('Iolo', B)).toEqual(presetLook('Iolo', hairShows('Bard')));
-    expect(preset('Dupre', F)).toEqual(presetLook('Dupre', hairShows('Knight')));
-    expect([hairShows('Mage'), hairShows('Bard'), hairShows('Knight')]).toEqual([true, false, false]);
+    expect(preset('Gwenno', M)).toEqual(presetLook('Gwenno', hairShows('Mage')));
+    expect(preset('Gwenno', B)).toEqual(presetLook('Gwenno', hairShows('Bard')));
+    expect(preset('Sentri', F)).toEqual(presetLook('Sentri', hairShows('Fighter')));
+    expect([hairShows('Mage'), hairShows('Bard'), hairShows('Fighter')]).toEqual([true, false, false]);
   });
 });

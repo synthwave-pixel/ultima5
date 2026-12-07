@@ -165,7 +165,7 @@ async function start(): Promise<void> {
   const look: Appearance = { ...DEFAULT_APPEARANCE };
   const selects = new Map<keyof Appearance, HTMLSelectElement>();
   const choices: [keyof Appearance, string, string[]][] = [
-    ['figure', 'Figure', FIGURES.map((f) => f.name)], // one not drawn here is drawn as the Fighter
+    ['figure', 'Figure', FIGURES.map((f) => f.name)], // one not drawn here is drawn as the Paladin
     ['skin', 'Skin', SKIN.map((_, i) => String(i + 1))],
     ['hair', 'Hair', HAIR.map((h) => h.name)],
     ['main', 'Clothes', HUES.map((_, i) => hueName(i))],

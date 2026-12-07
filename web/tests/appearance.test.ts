@@ -20,14 +20,14 @@ import { parseSave, restore, serialize } from '../src/game/ultima5Saves.ts';
 import { newGame } from './helpers.ts';
 
 describe("the Avatar's appearance", () => {
-  it('offers Ultima V’s five figures and its knight, eight skins, eight hair colours and fifteen colours for the clothes, each besides the default', () => {
+  it('offers Ultima V’s five figures and its fighter, eight skins, eight hair colours and fifteen colours for the clothes, each besides the default', () => {
     expect(offeredFigures().map((k) => [FIGURES[k].name, FIGURES[k].base])).toEqual([
-      ['Fighter', 0x14c],
+      ['Paladin', 0x14c],
       ['Mage', 0x140],
       ['Bard', 0x144],
       ['Jester', 0x158],
       ['Shepherd', 0x150],
-      ['Knight', 0x148],
+      ['Fighter', 0x148],
     ]);
     expect(SKIN).toHaveLength(8);
     expect(HAIR.map((h) => h.name)).toEqual(['default', 'blonde', 'brown', 'brunette', 'black', 'white', 'auburn', 'green', 'purple']);

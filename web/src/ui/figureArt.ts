@@ -11,10 +11,10 @@
  * numbers):
  *  - the druid, from the bard: his lute taken away, his hat a hood, his legs closed in a robe to the ankle, its hem the
  *    trim, and a staff with a snake about it in his right hand;
- *  - the tinker, the townsman (the shepherd) with a hammer, swung through his walk as the fighter swings his sword;
- *  - the paladin, the knight (Ultima V's fighter companions') with a plain shield, flat on top and pointed below, for
+ *  - the tinker, the townsman (the shepherd) with a hammer, swung through his walk as the paladin swings his sword;
+ *  - the knight, the fighter (Ultima V's fighter companions') with a plain shield, flat on top and pointed below, for
  *    the round one;
- *  - the ranger, the knight with a bow for the shield and no sword, turned to carry it in his right hand;
+ *  - the ranger, the fighter with a bow for the shield and no sword, turned to carry it in his right hand;
  *  - the robes, from the mage: his staff, hat and beard taken away, hair to the shoulders, arms at the sides.
  * Nothing of the art is shipped: every figure is made here.
  */
@@ -74,9 +74,9 @@ function clear(f: Frame, r: Region): void {
   });
 }
 
-/** The paladin's shield: flat on top, pointed below, plain plate, lit from the left. */
+/** The knight's shield: flat on top, pointed below, plain plate, lit from the left. */
 const SHIELD = ['wwwwww', 'wlllll', 'wllllp', 'wllllp', 'wllllp', ' wllp ', ' wlpp ', '  pp  '];
-/** Where it sits in each frame: the round one's place (the knight's walk takes it a pixel right in his second). */
+/** Where it sits in each frame: the round one's place (the fighter's walk takes it a pixel right in his second). */
 const SHIELD_AT: readonly (readonly [number, number])[] = [
   [0, 4],
   [1, 4],
@@ -102,7 +102,7 @@ const HAMMER: readonly (readonly [readonly string[], number, number])[] = [
 ];
 
 /**
- * The knight's sword, by frame, taken from the ranger: its blade, guard and pommel. In his second frame he carries it
+ * The fighter's sword, by frame, taken from the ranger: its blade, guard and pommel. In his second frame he carries it
  * across his body, over his belt: there the belt is drawn in its place (BELT).
  */
 const SWORD: readonly (readonly (readonly [number, number])[])[] = [
@@ -251,15 +251,15 @@ const MADE: Readonly<Record<string, readonly [string, (f: Frame, k: number) => v
   druid: ['Bard', druid],
   robes: ['Mage', robesFromMage],
   tinker: ['Shepherd', (f, k) => stamp(f, ...HAMMER[k], () => '.')],
-  paladin: [
-    'Knight',
+  knight: [
+    'Fighter',
     (f, k) => {
       clear(f, 't');
       stamp(f, SHIELD, ...SHIELD_AT[k], () => 't');
     },
   ],
   ranger: [
-    'Knight',
+    'Fighter',
     (f, k) => {
       clear(f, 't');
       for (const [x, y] of SWORD[k]) [f.px[y * 16 + x], f.lab[y * 16 + x]] = [0, '.'];

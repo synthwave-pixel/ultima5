@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_APPEARANCE, FIGURES, TRADE_FIGURE } from '../src/game/appearance.ts';
+import { DEFAULT_APPEARANCE, FIGURES, figureBase } from '../src/game/appearance.ts';
+import { lzwDecompress } from '../src/data/lzw.ts';
+import { withSharedFigures } from '../src/ui/sharedFigures.ts';
 import { PRESETS } from '../src/game/companionLooks.ts';
 import { lookCommand } from '../src/game/look.ts';
 import { enterTown } from '../src/game/town.ts';
 import { drawView, setTileAt } from '../src/game/world.ts';
 import { K, Pad } from '../src/game/io.ts';
-import { newGame } from './helpers.ts';
+import { gameFiles, newGame } from './helpers.ts';
+
+// The shared figures placed, as the game places them at load (sharedFigures.ts).
+withSharedFigures(lzwDecompress(gameFiles().get('TILES.16')));
 
 describe('a mirror', () => {
   const beforeMirror = async (tiles: 'modern-pc' | 'apple2', tile9 = 0x9d) => {
@@ -110,7 +115,7 @@ describe('a mirror', () => {
     expect(g.appearance.figure).toBe(1);
   });
 
-  it("dresses a companion of the party in the mirror, kept apart from the Avatar's: their trade's figure to begin with", async () => {
+  it("dresses a companion of the party in the mirror, kept apart from the Avatar's: his Ultima IV class's figure to begin with", async () => {
     const { g, p } = await beforeMirror('modern-pc');
     const shamino = g.s.members[1].name;
     let title = '';
@@ -124,12 +129,13 @@ describe('a mirror', () => {
     // Look north; the second of the party; down to Skin, right once; up past Figure (round) to Done; A.
     p.keys.push(K.Up, K.Down, Pad.A, K.Down, K.Right, K.Up, K.Up, Pad.A);
     await lookCommand(g);
+    const ranger = FIGURES.findIndex((f) => f.name === 'Ranger');
     expect(title).toBe(shamino);
-    expect(first).toMatch(/^Figure\s.*Trade's/); // the Figure row, their trade's first
-    expect(g.companionLooks.get(shamino)?.figure).toBe(TRADE_FIGURE);
+    expect(first).toMatch(/^Figure\s.*Ranger/); // the Figure row, his Ultima IV class's figure to begin with
+    expect(g.companionLooks.get(shamino)?.figure).toBe(ranger);
     expect(g.companionLooks.get(shamino)?.skin).toBe(PRESETS[shamino][3] + 1); // his own skin to begin with, a step on
     expect(g.appearance).toEqual(DEFAULT_APPEARANCE);
-    expect(avatarDrawn[0]).toBe(0x148); // the fighter he walks as, in the Avatar's place
+    expect(avatarDrawn[0]).toBe(figureBase(ranger)); // the ranger he walks as, in the Avatar's place
     expect(avatarDrawn.at(-1)).toBeUndefined(); // and the Avatar the Avatar again
   });
 
@@ -138,12 +144,12 @@ describe('a mirror', () => {
     const shamino = g.s.members[1].name;
     const avatarDrawn: (number | undefined)[] = [];
     p.draw.avatar = (_look, _lady, base) => void avatarDrawn.push(base);
-    // Look north; the second of the party; Figure right twice (Trade's, Fighter, Mage); up to Done; A.
+    // Look north; the second of the party; Figure right twice (Ranger, Robes, Fighter); up to Done; A.
     p.keys.push(K.Up, K.Down, Pad.A, K.Right, K.Right, K.Up, Pad.A);
     await lookCommand(g);
-    const mage = FIGURES.findIndex((f) => f.name === 'Mage');
-    expect(g.companionLooks.get(shamino)?.figure).toBe(mage);
-    expect(avatarDrawn).toContain(FIGURES[mage].base); // drawn as the mage while chosen
+    const fighter = FIGURES.findIndex((f) => f.name === 'Fighter');
+    expect(g.companionLooks.get(shamino)?.figure).toBe(fighter);
+    expect(avatarDrawn).toContain(FIGURES[fighter].base); // drawn as the fighter while chosen
     expect(g.appearance).toEqual(DEFAULT_APPEARANCE);
   });
 });

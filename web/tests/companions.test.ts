@@ -52,8 +52,11 @@ describe("the companions' looks", () => {
     expect(HUES[companionLook(g, member(g, 'Mariah')).main]).toBe(240);
     expect(HUES[companionLook(g, member(g, 'Shamino')).main]).toBe('white');
     expect(HUES[companionLook(g, member(g, 'Katrina')).main]).toBe('black');
-    // A mage's hair is theirs; a fighter keeps his helm and a bard her hat, as drawn.
-    expect(HAIR[companionLook(g, member(g, 'Jaana')).hair].name).toBe('auburn');
+    // Hair shows where their figure's head is bare: Mariah the mage's, Katrina the shepherd's; Jaana's druid's hood,
+    // Dupre's paladin's helm and Gwenno's bard's hat are kept as drawn.
+    expect(HAIR[companionLook(g, member(g, 'Mariah')).hair].name).toBe('black');
+    expect(HAIR[companionLook(g, member(g, 'Katrina')).hair].name).toBe('blonde');
+    expect(companionLook(g, member(g, 'Jaana')).hair).toBe(0);
     expect(companionLook(g, member(g, 'Dupre')).hair).toBe(0);
     expect(companionLook(g, member(g, 'Gwenno')).hair).toBe(0);
   });

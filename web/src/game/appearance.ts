@@ -2,8 +2,8 @@
  * appearance.ts
  *
  * The Avatar's appearance (the port's own, as Ultima VI and Ultima Online let the player choose one), and a
- * companion's: a figure of those the games share (game/figures.ts) - Ultima V's fighter the Avatar is drawn as, its
- * mage, bard, jester as a rogue and townsman as a shepherd, the Ultima IV port's six, Ultima V's knight - and its skin,
+ * companion's: a figure of those the games share (game/figures.ts) - Ultima V's paladin the Avatar is drawn as, its
+ * mage, bard, jester as a rogue and townsman as a shepherd, the Ultima IV port's five, Ultima V's fighter - and its skin,
  * hair and clothes recoloured from presets. Appearance only: the Avatar's class stays Avatar. Drawn in the Modern PC
  * tiles alone (standardArt.ts); every other set draws the Avatar as it is, the appearance kept.
  */
@@ -29,7 +29,7 @@ export interface Appearance {
 /**
  * A figure a look may take (game/figures.ts, the same in every game): its name in the menu, whether its head is bare,
  * where its art comes from, and - where this game has drawn it - its first walking frame (the art's tile; four in all).
- * One with no `base` is not offered here (offeredFigures): a look naming it is kept, and drawn as the Fighter.
+ * One with no `base` is not offered here (offeredFigures): a look naming it is kept, and drawn as the Paladin.
  */
 export interface Figure extends FigureEntry {
   base?: number;
@@ -37,12 +37,12 @@ export interface Figure extends FigureEntry {
 
 /** Ultima V's own figures' first walking frames, in Ultima V's tiles - which every game here draws them from. */
 const ULTIMA_V_BASES: Readonly<Record<string, number>> = {
-  Fighter: 0x14c,
+  Paladin: 0x14c,
   Mage: 0x140,
   Bard: 0x144,
   Jester: 0x158,
   Shepherd: 0x150,
-  Knight: 0x148,
+  Fighter: 0x148,
 };
 
 const figures: Figure[] = FIGURE_LIST.map((f) => ({ ...f, ...(ULTIMA_V_BASES[f.name] !== undefined && { base: ULTIMA_V_BASES[f.name] }) }));
@@ -61,7 +61,7 @@ export function placeFigures(bases: Readonly<Record<string, number>>): void {
 /** The figures this game offers, by index: those it has drawn (placeFigures), in the list's order. */
 export const offeredFigures = (): number[] => [...figures.keys()].filter((k) => figures[k].base !== undefined);
 
-/** The first frame figure `k` is drawn from: its own where drawn, else the Fighter's. */
+/** The first frame figure `k` is drawn from: its own where drawn, else the Paladin's. */
 export const figureBase = (k: number): number => FIGURES[k]?.base ?? FIGURES[0].base!;
 
 /**
@@ -89,7 +89,7 @@ export const SKIN: readonly [number, number, number][] = [
 export const PEOPLE_SKIN = 3;
 
 /**
- * Hair, first as drawn ("default": the fighter's helm, the bard's hat, the jester's hood, the mage's and the
+ * Hair, first as drawn ("default": the paladin's helm, the bard's hat, the jester's hood, the mage's and the
  * shepherd's own hair); any other colour dyes the hair and turns a helm, a hat or a hood into hair of that colour.
  */
 export const HAIR: readonly { name: string; ramp: [number, number, number] | null }[] = [
@@ -127,7 +127,7 @@ const ranges = (): Record<keyof Appearance, number> => ({
 
 /**
  * `x` as an appearance, or the default where it is not a whole one within the ranges (an older save, a damaged one) -
- * but a figure past those there are (another game's, a newer copy's) the Fighter, the rest of the look kept. A
+ * but a figure past those there are (another game's, a newer copy's) the Paladin, the rest of the look kept. A
  * `companion`'s may be TRADE_FIGURE, their trade's, as is one past those there are; their default is their trade's too.
  */
 export function validAppearance(x: unknown, companion = false): Appearance {

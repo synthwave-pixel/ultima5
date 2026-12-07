@@ -6,7 +6,7 @@
  * Modern PC cell painted through them: skin and hair from their ramps, by the step of the colour each replaces; the
  * clothes turned to the hue chosen, each pixel keeping its own saturation and value; everything else as drawn.
  *
- * What is on the head follows the hair: left as drawn (the fighter's helm, the bard's hat) or in the clothes' colour
+ * What is on the head follows the hair: left as drawn (the paladin's helm, the bard's hat) or in the clothes' colour
  * (the jester's hood) while the hair is the default, and hair of the colour chosen otherwise - the hood braided. The
  * mage's beard is his hair; a mage addressed as Lady has none, her chin skin and the beard's length her robe.
  */
@@ -41,7 +41,7 @@ const CELL = N * HI;
 
 /** Per figure (its first frame), in order: the first rule a pixel meets is its region. */
 export const RULES: ReadonlyMap<number, Rule[]> = new Map([
-  // The fighter: the helm on his head (hair, once a colour is chosen), the face and the hands brown above the belt, the
+  // The paladin (the Avatar's own figure): the helm on his head (hair, once a colour is chosen), the face and the hands brown above the belt, the
   // tunic green, the trousers and belt red - but not the shield's red cross, on the left above the knee. The boots as
   // drawn.
   [
@@ -121,7 +121,7 @@ export const RULES: ReadonlyMap<number, Rule[]> = new Map([
  * Figures whose regions are painted pixel by pixel rather than found by rules, per frame (0 to 3), a row of sixteen
  * to a line: s skin, m main clothes, t trim, g headgear, . as drawn; a space where the figure is see-through.
  *
- * The fighter companions walk as (the class's figure, not the Avatar's): a knight in grey plate, painted by hand -
+ * The fighter companions walk as (the class's figure, not the Avatar's): the fighter in grey plate, painted by hand -
  * the helm on his head (hair, once a colour is chosen), the face, neck and sword hand; the round shield on his left
  * the trim, the plate the main clothes, tinted, being grey (hued); the sword out to his right, and the yellow of its
  * hilt and his belt, as drawn.

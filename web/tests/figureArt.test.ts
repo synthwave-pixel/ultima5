@@ -19,23 +19,23 @@ const px = (t: Uint8Array, x: number, y: number): number => t[y * 16 + x];
 describe('the shared figures', () => {
   it('lists every figure in one order for good - a look is saved by its place - with whether its hair shows', () => {
     expect(FIGURE_LIST.map((f) => [f.name, f.hairShows, f.art])).toEqual([
-      ['Fighter', false, null],
+      ['Paladin', false, null],
       ['Mage', true, null],
       ['Bard', false, null],
       ['Jester', false, null],
       ['Shepherd', true, null],
       ['Druid', false, 'druid'],
       ['Tinker', true, 'tinker'],
-      ['Paladin', false, 'paladin'],
+      ['Knight', false, 'knight'],
       ['Ranger', false, 'ranger'],
       ['Robes', true, 'robes'],
-      ['Knight', false, null],
+      ['Fighter', false, null],
     ]);
     expect(FIGURES.map((f) => f.name)).toEqual(FIGURE_LIST.map((f) => f.name));
   });
 
   it('makes every shared figure, four frames each, masked where drawn and clear where not', () => {
-    expect([...art.keys()].sort()).toEqual(['druid', 'paladin', 'ranger', 'robes', 'tinker']);
+    expect([...art.keys()].sort()).toEqual(['druid', 'knight', 'ranger', 'robes', 'tinker']);
     for (const [key, frames] of art) {
       expect(frames, key).toHaveLength(4);
       frames.forEach(({ px, mask }, k) => {
@@ -56,8 +56,8 @@ describe('the shared figures', () => {
     const from: [string, string, boolean][] = [
       ['druid', 'Bard', false],
       ['tinker', 'Shepherd', false],
-      ['paladin', 'Knight', false],
-      ['ranger', 'Knight', true],
+      ['knight', 'Fighter', false],
+      ['ranger', 'Fighter', true],
     ];
     for (const [key, name, turned] of from)
       for (let k = 0; k < 4; k++) {
@@ -67,9 +67,9 @@ describe('the shared figures', () => {
       }
   });
 
-  it('gives the paladin a plain flat-topped shield as the trim, and the ranger a bow and no trim', () => {
+  it('gives the knight a plain flat-topped shield as the trim, and the ranger a bow and no trim', () => {
     for (let k = 0; k < 4; k++) {
-      const p = art.get('paladin')![k];
+      const p = art.get('knight')![k];
       const trim = [...p.mask.join('')].flatMap((c, i) => (c === 't' ? [i] : []));
       expect(Math.min(...trim.map((i) => i >> 4)), `${k}`).toBe(4);
       for (const i of trim) expect([7, 8, 15]).toContain(p.px[i]);

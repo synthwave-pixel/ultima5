@@ -27,17 +27,17 @@ export interface FigureEntry {
 }
 
 export const FIGURE_LIST: readonly FigureEntry[] = [
-  { name: 'Fighter', hairShows: false, art: null },
+  { name: 'Paladin', hairShows: false, art: null },
   { name: 'Mage', hairShows: true, art: null },
   { name: 'Bard', hairShows: false, art: null },
   { name: 'Jester', hairShows: false, art: null },
   { name: 'Shepherd', hairShows: true, art: null },
   { name: 'Druid', hairShows: false, art: 'druid' },
   { name: 'Tinker', hairShows: true, art: 'tinker' },
-  { name: 'Paladin', hairShows: false, art: 'paladin' },
+  { name: 'Knight', hairShows: false, art: 'knight' },
   { name: 'Ranger', hairShows: false, art: 'ranger' },
   { name: 'Robes', hairShows: true, art: 'robes' },
-  { name: 'Knight', hairShows: false, art: null },
+  { name: 'Fighter', hairShows: false, art: null },
 ];
 
 /** A companion's look that walks as their trade's figure (the default, a mirror never visited). */

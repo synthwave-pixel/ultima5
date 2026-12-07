@@ -322,10 +322,10 @@ describe('the Appearance screen', () => {
     const figure = VALUES.find((r) => r.field === 'figure')!;
     const offered = offeredFigures();
     expect(figure.count).toBe(offered.length);
-    expect(offered.map((k) => figure.name(k))).toEqual(['Fighter', 'Mage', 'Bard', 'Jester', 'Shepherd', 'Knight']);
+    expect(offered.map((k) => figure.name(k))).toEqual(['Paladin', 'Mage', 'Bard', 'Jester', 'Shepherd', 'Fighter']);
     expect(turned(figure, offered.at(-1)!, 1)).toBe(offered[0]);
     expect(turned(figure, offered[0], -1)).toBe(offered.at(-1));
-    expect(turned(figure, 4, 1)).toBe(offered[5]); // the shepherd to the knight, past those not drawn
+    expect(turned(figure, 4, 1)).toBe(offered[5]); // the shepherd to the fighter, past those not drawn
   });
 
   it("offers a companion their trade's figure first, then the rest", () => {

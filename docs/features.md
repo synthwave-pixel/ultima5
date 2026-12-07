@@ -296,16 +296,17 @@ describes how the Enhanced interface and the Remastered look are drawn.
   question now says what it does. It is a box of its own: nothing is
   chosen until left or right is pressed, and B goes back to the name.
 - **Make your own Avatar** (Enhanced interface, Remastered look): eleven
-  figures (fighter, mage, bard, jester, shepherd, druid, tinker, paladin,
-  ranger, robes, knight - the same set as the Ultima IV port, each made
-  from your own copy's figures), eight skin tones, eight hair
+  figures (paladin - the Avatar as 1988 drew it, and the default - mage,
+  bard, jester, shepherd, druid, tinker, knight, ranger, robes, fighter -
+  the same set as the Ultima IV port, each made from your own copy's
+  figures), eight skin tones, eight hair
   colours and twelve hues, white, grey and black for the clothes and their
   trim, chosen in the
   bedroom of the title's first scene before its mirror, which reflects
   you, and shown large above it, out in the world: a patch of Britannia
   grown behind the menu, the Avatar on its grass. Each colour can be
-  left at its default. With a hair colour, the fighter's and the bard's
-  helms become hair and the jester's hood becomes braids (the bells
+  left at its default. With a hair colour, the paladin's helm and the
+  bard's hat become hair and the jester's hood becomes braids (the bells
   kept); without one the hood takes the clothes' hue. A Lady's mage has
   no beard, and the mage's staff takes the trim's colour with the belt.
   On Copy to clipboard the figure stands still, left and right choose
@@ -326,16 +327,20 @@ describes how the Enhanced interface and the Remastered look are drawn.
   stood for (Mariah's Honesty blue, Iolo's Compassion yellow, Geoffrey's
   Valour red, Jaana's Justice green, Julia's Sacrifice orange, Dupre's
   Honour purple, Shamino's Spirituality white, Katrina's Humility black),
-  the six since by where they are found or who they are; a skin tone
-  each; and a mage's own hair colour, the fighters' helms and the bards'
-  hats kept. They are drawn so in the party, in a fight, and where each
-  waits in their town to join, and a woman who walks as a mage (Jaana,
-  Mariah) has no beard. At a mirror, choose one of the party to change
-  their figure, skin, hair and colours, kept with the saved game: their
-  figure starts as their trade's ("Trade's") and may be any of the
-  Avatar's eleven - a fighter with a bow as a ranger, say. Their trade and
-  sex stay theirs. The fighters' grey plate takes its
-  colour as enamel would, the shield the trim's.
+  the six since by where they are found or who they are; and a skin tone
+  each. The eight of Ultima IV begin in the figure of their class there,
+  as in the Ultima IV port: Mariah the mage, Iolo the bard, Geoffrey the
+  fighter, Jaana the druid, Julia the tinker, Dupre the paladin, Shamino
+  the ranger, Katrina the shepherd; the six since in their trade's
+  figure. Hair shows where the figure's head is bare (the mage's, the
+  shepherd's); helms, hoods and hats are kept. They are drawn so in the
+  party, in a fight, and where each waits in their town to join, and a
+  woman who walks as a mage (Mariah) has no beard. At a mirror, choose one
+  of the party to change their figure, skin, hair and colours, kept with
+  the saved game: the figure may be any of the Avatar's eleven, or their
+  trade's ("Trade's") - a fighter with a bow as a ranger, say. Their trade
+  and sex stay theirs; only their look changes. The fighter's grey plate
+  takes its colour as enamel would, the shield the trim's.
 - **Thine Adventure**: Modern, Classic (as in 1988) or Story, the rules
   (see Difficulty and options), changed afterwards in Gameplay.
 - **The gypsy's questions** are answered on the screen, in the game's own

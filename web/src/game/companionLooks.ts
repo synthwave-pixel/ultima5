@@ -38,25 +38,43 @@ export const PRESETS: Readonly<Record<string, Preset>> = {
 };
 
 /**
- * The companion `name`'s look as they begin: their trade's figure (TRADE_FIGURE), their preset's colours and skin, and
- * their hair where `hairShows` - the figure they walk as has a bare head (game/figures.ts hairShows), where a helm, a
- * hat or a hood is kept as drawn.
+ * Ultima IV's eight companions' figures, each their Ultima IV class's (the owner's, 2026-12-07: each companion is one
+ * class there, and begins in it in every game). The rest begin in their trade's figure (TRADE_FIGURE).
+ */
+export const COMPANION_FIGURES: Readonly<Record<string, string>> = {
+  Mariah: 'Mage',
+  Iolo: 'Bard',
+  Geoffrey: 'Fighter',
+  Jaana: 'Druid',
+  Julia: 'Tinker',
+  Dupre: 'Paladin',
+  Shamino: 'Ranger',
+  Katrina: 'Shepherd',
+};
+
+/**
+ * The companion `name`'s look as they begin: their own figure (COMPANION_FIGURES) or else their trade's (TRADE_FIGURE),
+ * their preset's colours and skin, and their hair where the figure they walk as has a bare head (game/figures.ts
+ * hairShows) - their own figure's, or for their trade's, `hairShows` - where a helm, a hat or a hood is kept as drawn.
  */
 export function presetLook(name: string, hairShows: boolean): Appearance {
   const p = PRESETS[name];
   const hue = (h: Hue): number => Math.max(0, HUES.indexOf(h));
   if (!p) return { figure: TRADE_FIGURE, skin: PEOPLE_SKIN, hair: 0, main: 0, trim: 0 };
+  const own = FIGURES.findIndex((f) => f.name === COMPANION_FIGURES[name]);
+  const figure = own >= 0 ? own : TRADE_FIGURE;
+  if (own >= 0) hairShows = FIGURES[own].hairShows;
   const hair = hairShows
     ? Math.max(
         0,
         HAIR.findIndex((x) => x.name === p[2]),
       )
     : 0;
-  return { figure: TRADE_FIGURE, skin: p[3], hair, main: hue(p[0]), trim: hue(p[1]) };
+  return { figure, skin: p[3], hair, main: hue(p[0]), trim: hue(p[1]) };
 }
 
-/** Each of Ultima V's trades' figure (by its class letter): the Avatar's the fighter, a fighter's the knight. */
-const TRADE: Readonly<Record<string, string>> = { A: 'Fighter', M: 'Mage', B: 'Bard', F: 'Knight' };
+/** Each of Ultima V's trades' figure (by its class letter): the Avatar's the paladin, a fighter's the fighter. */
+const TRADE: Readonly<Record<string, string>> = { A: 'Paladin', M: 'Mage', B: 'Bard', F: 'Fighter' };
 
 /** The companion's look as they begin, by their class's letter (Ultima V's), their hair as their trade's figure shows it. */
 export function preset(name: string, cls: number): Appearance {
