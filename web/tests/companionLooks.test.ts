@@ -74,17 +74,22 @@ const FIGHTER = 'F'.charCodeAt(0);
 const parts = (a: { hair: number; main: number; trim: number }): number[] => [a.hair, a.main, a.trim];
 
 describe("the companions' colours, apart", () => {
+  it('give the companions skins of many shades', () => {
+    expect(new Set(Object.values(PRESETS).map((p) => p[3])).size).toBeGreaterThanOrEqual(6);
+  });
+
   it('are the same presets companions.ts gives', () => {
     expect(kept).toBe(PRESETS);
     expect(keptPreset).toBe(preset);
     expect(Object.keys(PRESETS).sort()).toEqual(Object.keys(LOOKS).sort());
   });
 
-  it('dress each companion as before the move, a mage with their hair', () => {
+  it('dress each companion in their colours, their hair where their figure shows hair (a mage)', () => {
     for (const [name, [mage, other]] of Object.entries(LOOKS)) {
       expect(parts(preset(name, MAGE)), name).toEqual(mage);
       expect(parts(preset(name, FIGHTER)), name).toEqual(other);
-      expect(preset(name, MAGE).skin).toBe(PEOPLE_SKIN);
+      expect(preset(name, MAGE).skin).toBe(PRESETS[name][3]);
+      expect(preset(name, FIGHTER).skin).toBe(PRESETS[name][3]);
       expect(presetLook(name, true)).toEqual(preset(name, MAGE));
       expect(presetLook(name, false)).toEqual(preset(name, FIGHTER));
     }

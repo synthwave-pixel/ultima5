@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_APPEARANCE } from '../src/game/appearance.ts';
+import { PRESETS } from '../src/game/companionLooks.ts';
 import { lookCommand } from '../src/game/look.ts';
 import { enterTown } from '../src/game/town.ts';
 import { drawView, setTileAt } from '../src/game/world.ts';
@@ -125,7 +126,7 @@ describe('a mirror', () => {
     await lookCommand(g);
     expect(title).toBe(shamino);
     expect(first).toMatch(/^Skin/); // no Figure row: the trade is theirs
-    expect(g.companionLooks.get(shamino)?.skin).toBe(DEFAULT_APPEARANCE.skin + 1);
+    expect(g.companionLooks.get(shamino)?.skin).toBe(PRESETS[shamino][3] + 1); // his own skin to begin with, a step on
     expect(g.appearance).toEqual(DEFAULT_APPEARANCE);
     expect(avatarDrawn[0]).toBe(0x148); // the fighter he walks as, in the Avatar's place
     expect(avatarDrawn.at(-1)).toBeUndefined(); // and the Avatar the Avatar again

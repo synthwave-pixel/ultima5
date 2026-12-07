@@ -17,17 +17,35 @@ const game = () => {
   journeyOnward(made.g);
   return made;
 };
+/** Each companion's skin to begin with (companionLooks.ts PRESETS), the same in Ultima IV and Ultima V. */
+const SKINS: Record<string, number> = {
+  Mariah: 1,
+  Iolo: 2,
+  Geoffrey: 4,
+  Jaana: 3,
+  Julia: 5,
+  Dupre: 1,
+  Shamino: 2,
+  Katrina: 0,
+  Gwenno: 0,
+  Johne: 3,
+  Sentri: 6,
+  Gorn: 2,
+  Maxwell: 7,
+  Toshi: 3,
+  Saduj: 5,
+};
 const member = (g: ReturnType<typeof newGame>['g'], name: string): number => g.s.members.findIndex((m) => m.name === name);
 
 /** The companions' looks (companions.ts): their colours to begin with, as the player makes them, and where they show. */
 describe("the companions' looks", () => {
-  it("gives every companion colours of their own to begin with, and the people's skin", () => {
+  it('gives every companion colours and a skin of their own to begin with', () => {
     const { g } = game();
     const roster = g.s.members.slice(1).map((m) => m.name);
     expect(Object.keys(PRESETS).sort()).toEqual([...roster].sort());
     for (const name of roster) {
       const look = companionLook(g, member(g, name));
-      expect(look.skin, name).toBe(PEOPLE_SKIN);
+      expect(look.skin, name).toBe(SKINS[name]);
       expect(look.main, name).toBeGreaterThan(0);
     }
     // The virtues of Ultima IV: Mariah's Honesty blue, Shamino's Spirituality white, Katrina's Humility black.
