@@ -442,8 +442,24 @@ export class GameCore {
     return true;
   }
 
+  /**
+   * `s` as the log is to show it, a choice from a menu waiting to be echoed (lastPick): the letter a shop echoes ("F",
+   * a ware's "a") printed as the choice's word ("Frigate", "Keys"), its price left off ("Rose 18": "Rose"), as a
+   * townsman's talk echoes it. Only in the log; anything else printed there first lets the choice go. With the Dialog
+   * setting's Play, merchantSpeech.ts echoes it, as the log's words go through it (printRoute).
+   */
+  private echoed(s: string): string {
+    const pick = this.lastPick;
+    if (!pick || this.printRoute || this.p.text.current !== 2 || s.trim() === '') return s;
+    this.lastPick = null;
+    const m = /^(\s*)([A-Za-z])(\n[\s\S]*)?$/.exec(s);
+    if (!m || m[2].toUpperCase().charCodeAt(0) !== pick.letter) return s;
+    return `${m[1]}${pick.label.replace(/\s+\d+\s*(?:gp?)?$/, '')}${m[3] ?? ''}`;
+  }
+
   /** ULTIMA_1850_PrintString. */
   print(s: string): void {
+    s = this.echoed(s);
     if (this.holding) {
       this.heldText += s;
       return;
@@ -477,6 +493,11 @@ export class GameCore {
   /** ULTIMA_16ba_PrintChar. */
   printChar(c: number | string): void {
     const code = typeof c === 'string' ? c.charCodeAt(0) : c;
+    if (this.lastPick && code < 0x7f) {
+      const one = String.fromCharCode(code);
+      const word = this.echoed(one);
+      if (word !== one) return this.print(word);
+    }
     if (this.holding) {
       this.heldText += String.fromCharCode(code);
       return;

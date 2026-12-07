@@ -422,13 +422,34 @@ export async function merchantPause(g: Game): Promise<boolean> {
   return true;
 }
 
+/** A lettered list kept in what was said, a line to each, for the menu read from it (input.ts letteredChoices). */
+function keepSaid(g: Game, hidden: string): void {
+  const list = `${g.said.endsWith('\n') ? '' : '\n'}${hidden.replace(/(?<=\S)(?=[A-Za-z]\.{3,})/g, '\n')}\n`;
+  g.said = (g.said + list).slice(-700);
+  g.saidSince = (g.saidSince + list).slice(-700);
+}
+
 /**
  * `print` done in the log alone, quotation marks or none: a list of wares, picked from by letter (shops.ts) - the log
  * the window chosen while it prints, so that what it asks of the cursor (a line begun afresh) is asked of the log's.
+ * With a controller the list is the menu's, kept for it and printed nowhere, whatever the Dialog setting.
  */
 export function logOnly(g: Game, print: () => void): void {
   const v = visits.get(g);
-  if (!v) return print();
+  if (!v) {
+    if (g.options.input !== 'controller') return print();
+    // The Dialog setting at Log: the list is a controller's menu all the same, printed nowhere - only kept.
+    let hidden = '';
+    const route = g.printRoute;
+    g.printRoute = (s) => void (hidden += s);
+    try {
+      print();
+    } finally {
+      g.printRoute = route;
+      keepSaid(g, hidden);
+    }
+    return;
+  }
   const was = g.text.current;
   // (What was held before it the log's, before the list.)
   if (!v.quoted) giveLog(g, v);
@@ -443,9 +464,7 @@ export function logOnly(g: Game, print: () => void): void {
     // With a controller the list is the menu's (its wares, priced), not the log's as well: kept in what was said, a
     // line to each, for the menu read from it (input.ts letteredChoices).
     if (v.hidden !== null) {
-      const list = `${g.said.endsWith('\n') ? '' : '\n'}${v.hidden.replace(/(?<=\S)(?=[A-Za-z]\.{3,})/g, '\n')}\n`;
-      g.said = (g.said + list).slice(-700);
-      g.saidSince = (g.saidSince + list).slice(-700);
+      keepSaid(g, v.hidden);
       v.hidden = null;
     }
   }
