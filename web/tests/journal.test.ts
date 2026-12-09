@@ -95,12 +95,13 @@ describe('the journal', () => {
       'Shadowlords slain 1/3',
       'Passwords         0/2',
       'Equipment        3/16',
+      'Treasures        0/16', // optional, the one-of-a-kind hidden finds (journalTreasures.test.ts)
       `The Path${'Wise'.padStart(13)}`,
       'Companions',
       `Clues heard ${String(g.notes.length).padStart(9)}`,
     ]);
     expect(top.every((l) => l.label.length <= 21)).toBe(true);
-    expect(top.slice(0, 7).every((l) => l.hint.length > 0)).toBe(true); // every part but the clues, which the Tips cover
+    expect(top.slice(0, 8).every((l) => l.hint.length > 0)).toBe(true); // every part but the clues, which the Tips cover
     const lines = (i: number): string[] => {
       const open = top[i].open;
       return open ? open.lines.map((l) => l.label) : [];
@@ -113,7 +114,7 @@ describe('the journal', () => {
     ]);
     expect(lines(1)[2]).toBe('Destard      unsealed');
     expect(lines(4)).toEqual(['Falsehood            ', 'Hatred          slain', 'Cowardice            ']);
-    expect(top[9].open?.title).toBe('Clues heard');
+    expect(top[10].open?.title).toBe('Clues heard');
   });
 
   it('names a Shadowlord once its name is heard - on its line until it is slain, and on its card', () => {
@@ -354,7 +355,7 @@ describe("the journal's cards", () => {
     const shot = (): string => p.rows.map((r) => r.join('')).join('\n');
     // Into the shrines (A), a look at the first, down to the second, a look, then back out to the journal's lines, a
     // look, and down to the clues heard (no hint, nothing to say), a look.
-    const keys = [Pad.A, 'shot', K.Down, 'shot', Pad.B, 'shot', ...Array<number>(9).fill(K.Down), 'shot', Pad.B];
+    const keys = [Pad.A, 'shot', K.Down, 'shot', Pad.B, 'shot', ...Array<number>(10).fill(K.Down), 'shot', Pad.B];
     fly(g, p, [
       () => {
         const k = keys.shift();

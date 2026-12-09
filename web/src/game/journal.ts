@@ -13,7 +13,7 @@ import * as modern from './modernKarma.ts';
 import { Game, type Note } from './game.ts';
 import { Save } from './save.ts';
 import { T } from './tiles.ts';
-import { DUNGEON_HINTS, EQUIPMENT, PASSWORDS, SHADOWLORD_HINTS, SHARD_HINT, SHRINE_HINTS } from './journalHints.ts';
+import { DUNGEON_HINTS, EQUIPMENT, PASSWORDS, SHADOWLORD_HINTS, SHARD_HINT, SHRINE_HINTS, TREASURES } from './journalHints.ts';
 import { scriptAnswers } from './words.ts';
 import { knowsPlace } from './placeNames.ts';
 import { clueHeard, isClue, lordNames, namesWord, placeClues, secretsIn, speakerGone } from './placeClues.ts';
@@ -673,6 +673,18 @@ export function journalTop(g: Game): JournalLine[] {
     about: p.known ? `The password: ${p.word}.` : 'Not yet heard.',
     hint: p.hint,
   }));
+  // The treasures (the port's page): the one-of-a-kind hidden finds, each a mystery till found (the saved game's bit for
+  // each hidden thing taken, items.ts findHidden). Optional: none is needed to win.
+  const taken = (i: number): boolean => (s.d585c[i >> 3] & (1 << (i & 7))) !== 0;
+  const treasureLines = TREASURES.map((t): JournalLine => {
+    const n = t.finds.filter(taken).length;
+    if (n === 0) return { label: row('Mystery...', ''), about: 'Not yet found.', hint: t.where };
+    const line: JournalLine = { label: row(t.name, t.finds.length > 1 ? `${n}/${t.finds.length}` : 'found'), about: t.use, hint: t.where };
+    if (t.card) line.card = t.card;
+    return line;
+  });
+  const treasuresFound = TREASURES.reduce((n, t) => n + t.finds.filter(taken).length, 0);
+  const treasuresAll = TREASURES.reduce((n, t) => n + t.finds.length, 0);
   const kit = equipmentCount(g);
   return [
     {
@@ -711,6 +723,12 @@ export function journalTop(g: Game): JournalLine[] {
       label: row('Equipment', `${kit.held}/${kit.of}`),
       hint: 'Guilds sell keys, gems and torches; the rest is found, or given.',
       open: { title: 'Equipment', lines: equipment(g) },
+    },
+    {
+      label: row('Treasures', `${treasuresFound}/${treasuresAll}`),
+      about: 'Optional: rare things hidden where few would look. None is needed to win.',
+      hint: 'Search everywhere: in stumps, barrels, beds and chests of drawers, and at bare squares in the Underworld.',
+      open: { title: 'Treasures', lines: treasureLines },
     },
     pathLine(g),
     {

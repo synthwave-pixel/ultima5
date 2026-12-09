@@ -1163,7 +1163,10 @@ other hurt in the game kills as it always did.
   principle: held, used on its Shadowlord, or still lost), Shadowlords slain, the Passwords (the Resistance's and Blackthorn's, each on its
   line once heard; until then "Mystery...", whose it is unsaid), the Equipment (Lord British's Crown,
   Amulet and Sceptre among it, each set against what is held of it: a count, the moonstones and the moongates
-  stepped through of eight, or held), and the Companions who may join - each opening onto a line for each.
+  stepped through of eight, or held), the **Treasures** (optional, and said so: the sixteen hidden finds that are one
+  of a kind - the six Mystic Armours and six Mystic Swords, the HMS Cape plans, the Sword of Chaos, the Jeweled Sword
+  and the Ankh - each "Mystery..." until searched out, then what it does, the Mystic arms counted of six; Y where it
+  lies), and the Companions who may join - each opening onto a line for each.
   **The Path** says how far the party walks the path of the Avatar - the
   saved game's karma, which the game never names - as a word, never the
   number, in 1988's own words for it: Strayed, Misguided, Seeker, Wise

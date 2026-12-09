@@ -154,3 +154,50 @@ export const EQUIPMENT: { name: string; use?: string; rumored?: string; where: s
     where: "In Stonegate, the Shadowlords' fortress north of Cove, among mountains a grapple climbs. Used, it dissolves force fields.",
   },
 ];
+
+/**
+ * The treasures (the port's page): the hidden finds that are one of a kind (ultima5Objects.ts UNIQUE_FINDS), by the
+ * hidden things' numbers (DATA.OVL 0x3e78..), what each is (A, once found) and where it lies (Y). None is needed to
+ * win. The Mystic arms are twelve finds at one square, six suits and six swords, each Search turning up the next.
+ */
+export const TREASURES: { name: string; card?: string; finds: number[]; use: string; where: string }[] = [
+  {
+    name: 'Mystic Armour',
+    finds: [0, 2, 4, 6, 8, 0xa],
+    use: 'The finest armour. In Doom, no other guards.',
+    where:
+      "In the Underworld, a few steps northwest of Hythloth's way down. Six suits and six swords lie at one spot: search it again and again.",
+  },
+  {
+    name: 'Mystic Swords',
+    finds: [1, 3, 5, 7, 9, 0xb],
+    use: 'The finest blade. It does undead full harm.',
+    where:
+      "In the Underworld, a few steps northwest of Hythloth's way down. Six suits and six swords lie at one spot: search it again and again.",
+  },
+  {
+    name: 'HMS Cape plans',
+    finds: [0xc],
+    use: 'Used aboard a ship, they rig it to sail at double speed.',
+    where: 'In East Britanny, at the northern edge of the town.',
+  },
+  {
+    name: 'Sword of Chaos',
+    card: 'Chaos Sword',
+    finds: [0x10],
+    use: 'It always hits, but it charms its wielder.',
+    where: "On an upper floor of Blackthorn's palace, in its northwest.",
+  },
+  {
+    name: 'Jeweled Sword',
+    finds: [0x11],
+    use: 'It always hits, and harms no one.',
+    where: "On an upper floor of Blackthorn's palace, in its northeast.",
+  },
+  {
+    name: 'Ankh',
+    finds: [0x5d],
+    use: 'Worn as an amulet. It holds no power.',
+    where: 'In Cove, at the northern edge of the town.',
+  },
+];
