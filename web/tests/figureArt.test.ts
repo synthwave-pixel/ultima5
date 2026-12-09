@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lzwDecompress } from '../src/data/lzw.ts';
-import { FIGURES } from '../src/game/appearance.ts';
+import { FIGURES, HAIR_STEP } from '../src/game/appearance.ts';
 import { FIGURE_LIST } from '../src/game/figures.ts';
 import { figureArt } from '../src/ui/figureArt.ts';
 import { indices } from '../src/ui/originals.ts';
@@ -65,6 +65,28 @@ describe('the shared figures', () => {
         for (let x = 5; x <= 10; x++) expect(px(a, turned ? 15 - x : x, 2), `${key} ${k} ${x}`).toBe(px(b, x, 2));
         expect(a, `${key} ${k}`).not.toEqual(b);
       }
+  });
+
+  it("gives the druid a hood dyed as the bard's hat is, a staff rising and falling, its snake in the trim", () => {
+    const frames = art.get('druid')!;
+    const staffTop = frames.map((f) => Array.from({ length: 16 }, (_, y) => f.px[y * 16 + 14]).findIndex((c) => c !== 0));
+    expect(staffTop).toEqual([2, 3, 2, 1]);
+    for (const [k, f] of frames.entries()) {
+      const mask = f.mask.join('');
+      const at = (x: number, y: number): [number, string] => [f.px[y * 16 + x], mask[y * 16 + x]];
+      // The hood: the bard's hat's place, labelled as a hat, green as drawn.
+      const hood = [...mask].flatMap((c, i) => (c === 'g' ? [i] : []));
+      expect(hood.length, `${k}`).toBeGreaterThan(0);
+      for (const i of hood) expect([2, 10]).toContain(f.px[i]);
+      // The snake's head: green in the trim, its tongue red and as it is.
+      const top = staffTop[k];
+      expect(at(14, top), `${k}`).toEqual([10, 't']);
+      expect(at(15, top + 1), `${k}`).toEqual([12, '.']);
+      // No trim at the waist: only the hem and the snake.
+      for (const [i, c] of [...mask].entries()) if (c === 't' && i >> 4 < 13) expect(i & 15, `${k} ${i}`).toBeGreaterThanOrEqual(13);
+    }
+    expect(HAIR_STEP[2]).toBe(2);
+    expect(HAIR_STEP[10]).toBe(1);
   });
 
   it('gives the knight a plain flat-topped shield as the trim, and the ranger a bow and no trim', () => {

@@ -451,14 +451,17 @@ export class StandardArt implements TileArt {
 
   /**
    * The cell of figure frame `tile` dressed as `who` (avatarRegions.ts dress) - in the figure they chose, where they
-   * chose one - from the tiles the art is drawn from; none for a tile that is no figure the regions know.
+   * chose one - from the tiles the art is drawn from; none for a tile that is no figure the regions know. Only a figure
+   * is dressed: the floor and ground drawn under them while they are being drawn are left as they are (else a figure in
+   * a chosen figure took them for one of its frames - Iolo on a black square, his walk broken).
    */
   private dressedOf(tile: number, who: Dressing): number | undefined {
     const tiles = this.derivedFrom;
+    if (!tiles || !hasRegions(tile & ~3)) return undefined;
     // Their trade's figure, or the one they chose at a mirror, in the same step of its walk (appearance.ts figureFrame).
     const drawn = figureFrame(tile, who.look.figure);
     const base = drawn & ~3;
-    if (!tiles || !hasRegions(base)) return undefined;
+    if (!hasRegions(base)) return undefined;
     const { skin, hair, main, trim } = who.look;
     const key = `${drawn}:${skin},${hair},${main},${trim}:${who.lady}`;
     let c = this.dressedCells.get(key);

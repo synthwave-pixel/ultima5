@@ -112,9 +112,12 @@ export const HUES: readonly Hue[] = [null, ...Array.from({ length: 12 }, (_, i) 
 
 export const DEFAULT_APPEARANCE: Appearance = { figure: 0, skin: PEOPLE_SKIN, hair: 0, main: 0, trim: 0 };
 
-/** The step of a ramp (0 light, 1 mid, 2 shade) an EGA colour stands for, in skin and in hair. */
+/**
+ * The step of a ramp (0 light, 1 mid, 2 shade) an EGA colour stands for, in skin and in hair (the druid's hood, light
+ * and dark green, dyed as a hat is).
+ */
 export const SKIN_STEP: Record<number, number> = { 14: 0, 12: 0, 15: 0, 6: 1, 7: 1, 4: 2, 8: 2 };
-export const HAIR_STEP: Record<number, number> = { 15: 0, 14: 0, 7: 1, 6: 1, 8: 2, 4: 2 };
+export const HAIR_STEP: Record<number, number> = { 15: 0, 14: 0, 7: 1, 6: 1, 10: 1, 8: 2, 4: 2, 2: 2 };
 
 /** Each field's range: the figure's as many as the list has. */
 const ranges = (): Record<keyof Appearance, number> => ({

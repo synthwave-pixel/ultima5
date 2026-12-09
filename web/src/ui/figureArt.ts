@@ -156,19 +156,23 @@ const BELT: readonly (readonly [number, number])[] = [
 ];
 
 /** The druid's staff (its middle column) and the snake wound about it, its head and red tongue at the top. */
-const STAFF = [' Gg', ' GR', 'gn ', ' G ', ' ng', ' G ', 'gn ', ...Array<string>(9).fill(' n ')];
+const STAFF = [' Gg', ' GR', 'gn ', ' G ', ' ng', ' G ', 'gn ', ...Array<string>(6).fill(' n ')];
+/** The staff's top by frame: rising and falling a row with the hand that holds it (the owner's, 2026-12-08). */
+const STAFF_TOP = [2, 3, 2, 1];
 
 /**
- * The bard made a druid: his hat a hood of the robe's green; what he carries taken away, the hands that held it kept as
- * skin; the rest of his body the robe, his legs closed in it to the ankle, its hem the trim; the staff behind his right
- * hand.
+ * The bard made a druid: his hat a hood, green as drawn and the hair's colour where hair is chosen, as the bard's hat
+ * is; what he carries taken away, the hands that held it kept as skin; the rest of his body the robe (the bard's hose
+ * top at his waist with it), his legs closed in it to the ankle, its hem the trim; the staff behind his right hand,
+ * rising and falling with it, the snake about its top in the trim (its red tongue as it is).
  */
-function druid(f: Frame): void {
+function druid(f: Frame, k: number): void {
   const { px, lab } = f;
   for (let i = 0; i < 256; i++) {
     const [x, y, c] = [i & 15, i >> 4, px[i]];
     if (c === 0) continue;
-    if (lab[i] === 'g') [px[i], lab[i]] = [c === at('p') ? GREEN : LIGHT_GREEN, 'm'];
+    if (lab[i] === 'g') px[i] = c === at('p') ? GREEN : LIGHT_GREEN;
+    else if (lab[i] === 't' && y <= 9) [px[i], lab[i]] = [c === at('r') ? GREEN : LIGHT_GREEN, 'm'];
     else if (lab[i] !== '.') continue;
     else if (x < 5 || (x > 12 && y < 10)) [px[i], lab[i]] = c === at('n') ? [c, 's'] : [0, '.'];
     else if (y >= 3 && y <= 9) [px[i], lab[i]] = ['pnr'.includes(EGA[c]) ? GREEN : LIGHT_GREEN, 'm'];
@@ -180,7 +184,7 @@ function druid(f: Frame): void {
     for (let x = lo; x <= hi; x++)
       [px[y * 16 + x], lab[y * 16 + x]] = y === 14 ? [YELLOW, 't'] : [x <= (lo + hi) >> 1 ? GREEN : LIGHT_GREEN, 'm'];
   }
-  stamp(f, STAFF, 13, 0, () => '.', true);
+  stamp(f, STAFF, 13, STAFF_TOP[k], (c) => (c === GREEN || c === LIGHT_GREEN ? 't' : '.'), true);
 }
 
 /**

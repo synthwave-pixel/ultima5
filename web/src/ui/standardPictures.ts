@@ -68,17 +68,29 @@ export function doubled(px: Uint32Array, w: number, h: number): Uint32Array {
  */
 export type PictureKind = 'dungeon' | 'thing' | 'creature' | 'scene';
 
+/** The colours a scene is toned in, by EGA colour: Remastered's (TONED), but where a game has its own (useSceneTones). */
+let sceneTones: readonly number[] = TONED;
+
 /**
- * A scene's own pixels in Remastered's toned colours (TONED), each EGA colour for its toned one, at the picture's own
+ * A game's own colours for some of a scene's EGA colours (Ultima IV's grass and sky), the rest Remastered's; set before
+ * any scene is drawn (a screen keeps each scene as first toned). An empty set puts back Remastered's own.
+ */
+export function useSceneTones(tones: Readonly<Partial<Record<number, number>>>): void {
+  sceneTones = TONED.map((c, i) => tones[i] ?? c);
+}
+
+/**
+ * A scene's own pixels in Remastered's toned colours (TONED, or a game's own: useSceneTones), each EGA colour for its toned one, at the picture's own
  * size (RGBA in memory order, width by height), see-through where its mask is: nothing moved, blended or outlined.
  */
 export function toned(v: Picture): Uint32Array {
+  const tones = sceneTones;
   const at = colours(v);
   const out = new Uint32Array(v.width * v.height);
   for (let y = 0; y < v.height; y++)
     for (let x = 0; x < v.width; x++) {
       const c = at(x, y);
-      out[y * v.width + x] = c < 0 ? 0 : abgr(TONED[c]);
+      out[y * v.width + x] = c < 0 ? 0 : abgr(tones[c]);
     }
   return out;
 }
