@@ -7,6 +7,7 @@
  * the gate leads to the Shrine of Spirituality.
  */
 
+import { SPIRITUALITY_REACHED } from './campShortcuts.ts';
 import { reveal, sleepTicks, TICK_MS } from './effects.ts';
 import { Game } from './game.ts';
 import { musicForMap } from './music.ts';
@@ -57,8 +58,11 @@ export async function moongateTravel(g: Game): Promise<boolean> {
   g.draw.tile(5, 5, 5);
   const gateX = s.x;
   const gateY = s.y;
-  if (s.hour === 0 && s.minute < 10) toShrine = true;
-  else await toMoonstone(g, (s.hour < 0xc ? s.trammel : s.felucca) - 0x30);
+  if (s.hour === 0 && s.minute < 10) {
+    toShrine = true;
+    // Kept with the save: the camp's midnight shortcuts at a gate are the party's now (campShortcuts.ts).
+    g.fog.named.add(SPIRITUALITY_REACHED);
+  } else await toMoonstone(g, (s.hour < 0xc ? s.trammel : s.felucca) - 0x30);
   // Where that gate led is the player's to keep: the map shows it once it has been ridden.
   if (s.mapId === 0) g.fog.learnGate(gateX, gateY, s.x, s.y);
   s.partyTile = tile;

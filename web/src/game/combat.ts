@@ -34,6 +34,7 @@ import {
   upOrDown,
 } from './input.ts';
 import { restOutcome, restTimer } from './rest.ts';
+import { campShortcuts } from './campShortcuts.ts';
 import { K, Pad, SOLO, SOLO_OFF } from './io.ts';
 import { earnedLevel, Status } from './save.ts';
 import { gameDay, passTime } from './time.ts';
@@ -3387,8 +3388,11 @@ export function freshFight(g: Game): void {
   g.foesEscaped = 0;
 }
 
-/** ULTIMA_5f86: to the arena and back: actors put aside, combat or camping, then everything restored. */
-export async function specialMap(g: Game, flags: number, a: number, b: number): Promise<void> {
+/**
+ * ULTIMA_5f86: to the arena and back: actors put aside, combat or camping, then everything restored. A camp's `minutes`,
+ * where given, is how long it lasts to the minute (a shortcut's: campShortcuts.ts), else it lasts to `b` hours on.
+ */
+export async function specialMap(g: Game, flags: number, a: number, b: number, minutes?: number): Promise<void> {
   const s = g.s;
   s.combatFlags = flags;
   const x = s.x;
@@ -3408,7 +3412,7 @@ export async function specialMap(g: Game, flags: number, a: number, b: number): 
     if (a0.b5 > 0x7f) kind += 0x100;
     await prepareCombat(g, 1, kind);
   } else if (flags & 4) {
-    fight = await camp(g, flags, a, b);
+    fight = await camp(g, flags, a, b, minutes);
   } else if (flags & 2) {
     const { dungeonRoomCombat } = await import('./dungeon.ts');
     await dungeonRoomCombat(g, a);
@@ -3559,7 +3563,7 @@ export async function attackCombat(g: Game, foe: number, wandering = false): Pro
 }
 
 /** CMDS_0000: camping: the party sleeps (a bard on watch plays), maybe ambushed; rested at last, and perhaps a visitor. False if there was no fight. */
-async function camp(g: Game, flags: number, guard: number, hours: number): Promise<boolean> {
+async function camp(g: Game, flags: number, guard: number, hours: number, minutes?: number): Promise<boolean> {
   const s = g.s;
   let lastHour = s.hour;
   let bard = -1;
@@ -3607,7 +3611,9 @@ async function camp(g: Game, flags: number, guard: number, hours: number): Promi
   const guardTile = guard !== -1 ? actor(g, g.combat[guardC].actor).tile : 0;
   // A rest as soon as it is earned, the poisoned and the watch not healed (rest.ts restTimer).
   const timer = restTimer(g, (m) => poisoned[m] !== 0 || m === guard);
-  while (until !== s.hour) {
+  // A shortcut's camp to its minute (the port's); 1988's until the hour comes round, in its five-minute steps.
+  let left = minutes ?? 0;
+  while (minutes !== undefined ? left > 0 : until !== s.hour) {
     if (s.hour >= 0x18) s.hour -= 0x18;
     updateFrame(g);
     drawVitals(g);
@@ -3633,7 +3639,9 @@ async function camp(g: Game, flags: number, guard: number, hours: number): Promi
       break;
     }
     lastHour = s.hour;
-    passTime(g, 5);
+    const step = minutes !== undefined ? Math.min(5, left) : 5;
+    left -= step;
+    passTime(g, step);
     if (s.hour !== lastHour && timer.hourPassed()) drawVitals(g);
     await g.p.sleep(1000 / 18.2);
     // The sky, but under "Auto" while auto combat plays the turn (frame.ts autoTitle), which puts it back after.
@@ -3813,9 +3821,9 @@ async function blessings(
 }
 
 /** ULTIMA_6360: camping outdoors (in a dungeon, dungeon.ts does it). */
-export async function campOutdoors(g: Game, guard: number, hours: number): Promise<void> {
+export async function campOutdoors(g: Game, guard: number, hours: number, minutes?: number): Promise<void> {
   loadArena(g, 0);
-  await specialMap(g, 4, guard, hours);
+  await specialMap(g, 4, guard, hours, minutes);
   buildLightMap(g);
 }
 
@@ -3992,14 +4000,39 @@ export async function holeUpCommand(g: Game): Promise<number> {
     g.say(0xa322); // "On foot!\n"
     return 1;
   }
-  // A controller dials up to twenty-three (input.ts getHours): the question without the 1988 range.
-  g.say(g.options.input === 'controller' ? 0x4209 : 0xa32c); // "For how many hours? " : "For how many hours? (1-9) "
-  const hours = await getHours(g, (h) => restOutcome(g, h));
-  g.print(hours ? String(hours) : ' ');
-  g.printChar('\n');
-  if (hours === 0) {
-    g.cancelled = true; // no hours (B): no camp made, and no turn spent, as a command backed out of spends none
-    return 1;
+  // The camp's shortcuts where any applies (the port's, Story and Modern: campShortcuts.ts) - to nightfall, midnight or
+  // after it, to the minute - and Hours... for the question as ever; none, and the question at once.
+  const shortcuts = g.options.rules === 'classic' ? [] : campShortcuts(g);
+  let hours = 0;
+  let minutes: number | undefined;
+  if (shortcuts.length) {
+    const { choose, restoreView } = await import('./menu.ts');
+    // Each line its hours, and at the list's foot what the camp will be, in the hours dial's words (input.ts getHours).
+    const items = [
+      ...shortcuts.map((c) => ({ label: `${c.label.padEnd(16)}${String(c.hours).padStart(2)}h`, note: restOutcome(g, c.hours) })),
+      { label: 'Hours...', note: 'As many hours as asked.' },
+    ];
+    const i = await choose(g, 'Camp', items);
+    await restoreView(g);
+    if (i < 0) {
+      g.cancelled = true; // backed out of (B): no camp made, and no turn spent
+      return 1;
+    }
+    if (i < shortcuts.length) {
+      ({ hours, minutes } = shortcuts[i]);
+      g.print(`${shortcuts[i].label}\n`);
+    }
+  }
+  if (minutes === undefined) {
+    // A controller dials up to twenty-three (input.ts getHours): the question without the 1988 range.
+    g.say(g.options.input === 'controller' ? 0x4209 : 0xa32c); // "For how many hours? " : "For how many hours? (1-9) "
+    hours = await getHours(g, (h) => restOutcome(g, h));
+    g.print(hours ? String(hours) : ' ');
+    g.printChar('\n');
+    if (hours === 0) {
+      g.cancelled = true; // no hours (B): no camp made, and no turn spent, as a command backed out of spends none
+      return 1;
+    }
   }
   let k: number;
   let awake = 0;
@@ -4028,7 +4061,13 @@ export async function holeUpCommand(g: Game): Promise<number> {
     const { campInDungeon } = await import('./dungeon.ts');
     await campInDungeon(g, guard, hours);
   } else {
-    await campOutdoors(g, guard, hours);
+    await campOutdoors(g, guard, hours, minutes);
+    // A shortcut's camp ends with the gates as the hour has them: risen at nightfall, so a party camped on a gate site
+    // goes through as the turn begins (outdoors.ts moongateTravel), within the shrine's ten minutes after midnight.
+    if (minutes !== undefined) {
+      const { moongates } = await import('./frame.ts');
+      moongates(g);
+    }
   }
   g.viewDirty = 1;
   return 1;

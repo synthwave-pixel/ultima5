@@ -644,6 +644,19 @@ describes how the Enhanced interface and the Remastered look are drawn.
   party when he comes, as in 1988: full hit points and magic, poison and
   sleep gone. Whoever's bed it is, coming to it while the party
   sleeps, throws the party out of it.
+- **Camp shortcuts** (Story and Modern): outdoors, where the clock matters,
+  a camp first offers a short list, Camp, of waits to the minute, each
+  with its hours and whether it will be a rest, then Hours... for the
+  question as ever. Until Nightfall (20:00) shows on or beside a moongate's
+  site while its gate is down. Until Midnight shows there too, and After
+  Midnight (00:10, when a gate turns from Felucca's destination to
+  Trammel's), once the party knows a gate leads to the Shrine of
+  Spirituality at midnight: Lady Janell at the Lycaeum has said so, or the
+  party has been there. Until Midnight also shows on or beside the three
+  spots where mandrake root and nightshade are gathered, always. A line is
+  left out while its time is already here, and a party camped on a gate's
+  site wakes to it risen and goes through. Anywhere else, and always with
+  the Classic rules, the camp asks the hours as 1988 did.
 - **Wait**, with a controller, in a towne off a bed: the hours dialled as
   for Sleep, passed standing and awake - no rest - the townsfolk going
   where the hours take them. Someone coming onto the party's square, or a
