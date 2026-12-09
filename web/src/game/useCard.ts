@@ -57,7 +57,7 @@ const THINGS: Record<number, [string, string]> = {
   0x1e: ['Shard', 'Cast into the flame of its Shadowlord.'],
   0x1f: ['Shard', 'Cast into the flame of its Shadowlord.'],
   0x20: ['Spyglass', 'Outdoors at night, shows the moons and the planets.'],
-  0x21: ['HMS Cape plans', 'Aboard ship, rigs it for double speed.'],
+  0x21: ['HMS Cape plans', 'Rigs every ship for double speed.'], // rigged, the other way back (useCardLines)
   0x22: ['Sextant', 'Outdoors at night, tells where the party is.'],
   0x23: ['Pocket watch', 'Tells the time. Worn, shows it where the date is.'],
   0x24: ['Black Badge', "Worn, as Blackthorn's men wear it."],
@@ -94,6 +94,8 @@ export function useCardLines(g: Game, item: number): { top: string[]; foot: stri
     name = `Moonstone ${item - 0x15}`;
     does = 'Buried in open ground, it raises its moongate.';
   } else [name, does] = THINGS[item] ?? [g.data.table(0x1916, 0x26)[item]?.trim() ?? '', ''];
+  // The plans a toggle (the port's, magic.ts): rigged, Use takes every ship back to regular speed.
+  if (item === 0x21 && g.s.hmsCapePlans & 0x80) does = 'Ships rigged. Use for regular speed.';
   const count = itemCounts(g)[item] ?? 0;
   const held = count > 1 && count !== 0xff ? `Held: ${count}` : '';
   const lines = wrap(does, TOP.length - 2);

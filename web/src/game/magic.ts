@@ -2153,11 +2153,15 @@ async function useItem(g: Game): Promise<number> {
         break;
       case 0x21:
         g.say(0x49ba); // "Plans\n\n"
-        if ((s.partyTile & 0xf8) === 0x20) {
+        // A toggle, anywhere and under every rule set (the port's, as the pocket watch is worn and taken off): every
+        // ship rigged for double speed, then back to regular (outdoors.ts). 1988 took the plans already rigged (items.ts)
+        // and allowed this only aboard, where it changed nothing; it could never be undone.
+        if (s.hmsCapePlans & 0x80) {
+          s.hmsCapePlans &= 0x7f;
+          g.print('Ship rigged for regular speed.\n');
+        } else {
           s.hmsCapePlans |= 0x80;
           g.say(0x49c2); // "Ship rigged for double speed!\n"
-        } else {
-          g.say(0x49e1); // "Only usable on shipboard!\n"
         }
         break;
       case 0x22:

@@ -13,6 +13,7 @@ import { newGame, keys } from './helpers.ts';
 const LONG_SWORD = 0x1e;
 const ARROWS = 0x1b;
 const GLASS_SWORD = 0x27;
+const JEWELED_SWORD = 0x28;
 
 interface Sold {
   dials: string[][];
@@ -23,9 +24,16 @@ interface Sold {
 }
 
 /** At the first arms dealer by controller, with `count` of `item` and `gold`: Sell, the item, `dial` on any dial. */
-async function sell(item: number, count: number, dial: number[], gold = 100): Promise<Sold> {
+async function sell(
+  item: number,
+  count: number,
+  dial: number[],
+  gold = 100,
+  rules: 'story' | 'modern' | 'classic' = 'modern',
+): Promise<Sold & { int: number }> {
   const { g, p } = newGame();
   journeyOnward(g);
+  g.options.rules = rules;
   const s = g.s;
   g.options.input = 'controller';
   s.mapId = g.data.bytes(0x23ca, 16)[0];
@@ -63,7 +71,8 @@ async function sell(item: number, count: number, dial: number[], gold = 100): Pr
     return Pad.B;
   };
   await merchant(g, 0x81);
-  return { dials, gold: s.gold, held: s.equipment[item], log: p.log.replace(/\s+/g, ' '), deals };
+  const int = Math.max(...s.members.slice(0, s.partySize).map((m) => m.int));
+  return { dials, gold: s.gold, held: s.equipment[item], log: p.log.replace(/\s+/g, ' '), deals, int };
 }
 
 const eachOf = (d: string[]): number => Number(/Each: (\d+)gp/.exec(d[1])![1]);
@@ -146,5 +155,23 @@ describe('selling several at once', () => {
     expect(asked).toBe(true);
     expect(s.equipment[LONG_SWORD]).toBe(5);
     expect(s.gold).toBeGreaterThan(100);
+  });
+});
+
+/** The Jeweled Sword (the port's, Story and Modern): a dealer buys it as a sword at twice a Long Sword's price, 140. */
+describe('the Jeweled Sword, sold', () => {
+  for (const rules of ['story', 'modern'] as const)
+    it(`is bought at twice a Long Sword's price under the ${rules} rules`, async () => {
+      const { gold, held, deals, int } = await sell(JEWELED_SWORD, 1, [], 100, rules);
+      expect(deals).toBe(1);
+      expect(held).toBe(0);
+      expect(gold).toBe(100 + Math.trunc((int * 140 * 3) / 100) + 1);
+    });
+
+  it('is refused under the Classic rules, as 1988 refuses it', async () => {
+    const { gold, held, log } = await sell(JEWELED_SWORD, 1, [], 100, 'classic');
+    expect(held).toBe(1);
+    expect(gold).toBe(100);
+    expect(log).toContain('cannot buy');
   });
 });

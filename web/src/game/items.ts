@@ -8,6 +8,7 @@
  */
 
 import * as modern from './modernKarma.ts';
+import { eased } from './settings.ts';
 import { actor, actorTileAt, type Lying, lyingAt, regaliaAmount, setActor, thingsAt } from './actors.ts';
 import { invertMember, updateFrame, drawVitals } from './frame.ts';
 import { Game, thingKey } from './game.ts';
@@ -149,6 +150,9 @@ function findMoonstone(g: Game, x: number, y: number, z: number): boolean {
   return false;
 }
 
+/** The Ankh's number among the hidden things (DATA.OVL 0x3e78..: Cove's amulet). */
+const ANKH_FIND = 0x5d;
+
 /** SJOG_045a: at midnight, once a day, nightshade or mandrake at its three spots. */
 function findReagent(g: Game, x: number, y: number): boolean {
   const s = g.s;
@@ -203,6 +207,8 @@ function findHidden(g: Game, x: number, y: number): void {
   }
   if (i < 0xd || i > 0xf) s.d585c[i >> 3] |= 1 << (i & 7);
   if (i === 0xe) s.skullKeyDay = s.day;
+  // The Ankh in Cove (the port's, Story and Modern): the virtues' own sign found, a good deed, once (modernKarma.ts).
+  if (i === ANKH_FIND && eased(g.options)) modern.deed(g, 'deeds', 3, 'Spirituality', 'find:ankh');
   const tile = g.data.bytes(0x3e78, 0x72)[i];
   const amount = g.data.bytes(0x3eea, 0x72)[i];
   // In the place's item store (objectStores.ts); a one-of-a-kind find in a slot of its own, never let go.
@@ -693,7 +699,8 @@ export function getObject(g: Game, tile: number, amount: number, actor: number):
     case 4:
       if (amount === 0xff) {
         g.say(0x8cc2); // "The plans for the HMS Cape!\n"
-        s.hmsCapePlans = 0xff;
+        // Held, not yet rigged (the port's: 1988's 0xff was rigged already, Use changing nothing): Use rigs (magic.ts).
+        s.hmsCapePlans = 1;
       } else {
         g.say(0x8ce0); // "A scroll: "
         // Named by what it does, as the Use list names it (the port's; the original prints its runes).

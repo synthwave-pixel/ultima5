@@ -626,6 +626,16 @@ describes how the Enhanced interface and the Remastered look are drawn.
   he says he will, for the Resistance's password: the DOS file has him hand
   over a crossbow instead, the sword's number written in decimal. Typed, the 1988 lettered
   list is as it was, with what each of the party has beside it.
+- **The Jeweled Sword, the Ankh and the HMS Cape plans** (the port's): under
+  the **Story and Modern rules** an arms dealer buys the Jeweled Sword - which
+  hits every time and harms nothing, and which 1988's dealers would not take -
+  as a sword at twice a Long Sword's price, and finding the Ankh in Cove is a
+  good deed (3 to the Path's deeds, once). Under **every rule set** the HMS Cape
+  plans are a toggle, as the pocket watch is: taken, they are held unrigged;
+  Use, anywhere, rigs every ship for double speed - each move under sail half
+  the time, the creatures about moving every other - and Use again takes them
+  back to regular speed. 1988 took them already rigged, its Use (only aboard)
+  changing nothing, and never undone; a saved game with them rigged stays so.
 - **Camp, Sleep and Repair hull**: Hole up is named by what it does where
   the party is - Camp on foot outdoors and in a dungeon, Sleep in a bed
   in a towne, Repair hull on a ship - and Camp leads the menu when a camp

@@ -158,9 +158,9 @@ export const EQUIPMENT: { name: string; use?: string; rumored?: string; where: s
 /**
  * The treasures (the port's page): the hidden finds that are one of a kind (ultima5Objects.ts UNIQUE_FINDS), by the
  * hidden things' numbers (DATA.OVL 0x3e78..), what each is (A, once found) and where it lies (Y). None is needed to
- * win. The Mystic arms are twelve finds at one square, six suits and six swords, each Search turning up the next.
+ * win. `easedUse`, what one is under the Story and Modern rules where that differs (items.ts, shops.ts). The Mystic arms are twelve finds at one square, six suits and six swords, each Search turning up the next.
  */
-export const TREASURES: { name: string; card?: string; finds: number[]; use: string; where: string }[] = [
+export const TREASURES: { name: string; card?: string; finds: number[]; use: string; easedUse?: string; where: string }[] = [
   {
     name: 'Mystic Armour',
     finds: [0, 2, 4, 6, 8, 0xa],
@@ -178,7 +178,7 @@ export const TREASURES: { name: string; card?: string; finds: number[]; use: str
   {
     name: 'HMS Cape plans',
     finds: [0xc],
-    use: 'Used aboard a ship, they rig it to sail at double speed.',
+    use: 'Used, they rig every ship for double speed; used again, for regular speed.',
     where: 'In East Britanny, at the northern edge of the town.',
   },
   {
@@ -192,12 +192,14 @@ export const TREASURES: { name: string; card?: string; finds: number[]; use: str
     name: 'Jeweled Sword',
     finds: [0x11],
     use: 'It always hits, and harms no one.',
+    easedUse: 'It always hits, and harms no one. A dealer pays well for it.',
     where: "On an upper floor of Blackthorn's palace, in its northeast.",
   },
   {
     name: 'Ankh',
     finds: [0x5d],
     use: 'Worn as an amulet. It holds no power.',
+    easedUse: 'Worn as an amulet. It holds no power, but finding it was a good deed.',
     where: 'In Cove, at the northern edge of the town.',
   },
 ];

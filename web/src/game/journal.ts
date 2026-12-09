@@ -13,6 +13,7 @@ import * as modern from './modernKarma.ts';
 import { Game, type Note } from './game.ts';
 import { Save } from './save.ts';
 import { T } from './tiles.ts';
+import { eased } from './settings.ts';
 import { DUNGEON_HINTS, EQUIPMENT, PASSWORDS, SHADOWLORD_HINTS, SHARD_HINT, SHRINE_HINTS, TREASURES } from './journalHints.ts';
 import { scriptAnswers } from './words.ts';
 import { knowsPlace } from './placeNames.ts';
@@ -679,7 +680,11 @@ export function journalTop(g: Game): JournalLine[] {
   const treasureLines = TREASURES.map((t): JournalLine => {
     const n = t.finds.filter(taken).length;
     if (n === 0) return { label: row('Mystery...', ''), about: 'Not yet found.', hint: t.where };
-    const line: JournalLine = { label: row(t.name, t.finds.length > 1 ? `${n}/${t.finds.length}` : 'found'), about: t.use, hint: t.where };
+    const line: JournalLine = {
+      label: row(t.name, t.finds.length > 1 ? `${n}/${t.finds.length}` : 'found'),
+      about: (eased(g.options) && t.easedUse) || t.use,
+      hint: t.where,
+    };
     if (t.card) line.card = t.card;
     return line;
   });

@@ -72,7 +72,7 @@ describe('things found in a settlement', () => {
     expect(itemAt(g, 15, 2, 0)).toBe(plans);
     p.keys.push(K.Up);
     await getCommand(g);
-    expect(g.s.hmsCapePlans).toBe(0xff);
+    expect(g.s.hmsCapePlans).toBe(1); // held, not yet rigged (Use rigs them: treasureExtras.test.ts)
   });
 
   it('a 25th find lets the farthest body go', async () => {

@@ -428,8 +428,8 @@ export function whyNotHere(g: Game, item: number): string | null {
     case 0x20: // spyglass
       if (!(sky && s.level < 0x80)) return 'Only under the sky';
       return unless(night(g), 'Only at night');
-    case 0x21: // the HMS Cape's plans
-      return unless(onShip(g), 'Only aboard ship');
+    case 0x21: // the HMS Cape's plans: rigged or unrigged anywhere (the port's, magic.ts)
+      return null;
     case 0x22: // sextant
       if (!(outdoors(g) && s.level < 0x80)) return 'Only outdoors';
       return unless(night(g), 'Only at night');

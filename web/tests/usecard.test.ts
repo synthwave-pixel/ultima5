@@ -33,6 +33,18 @@ describe("a thing's card in the Use list", () => {
     expect(useCardLines(g, 0x22).foot.join(' ')).toBe('Only at night');
   });
 
+  it('says what Use does with the HMS Cape plans, rigged or not, anywhere, in whole', () => {
+    const { g, s } = game();
+    s.hmsCapePlans = 1;
+    let { top, foot } = useCardLines(g, 0x21);
+    expect(top.slice(1).join(' ')).toBe('Rigs every ship for double speed.');
+    expect(foot).toEqual([]); // usable on foot too (the port's toggle, magic.ts)
+    s.hmsCapePlans = 0x81;
+    ({ top, foot } = useCardLines(g, 0x21));
+    expect(top.slice(1).join(' ')).toBe('Ships rigged. Use for regular speed.');
+    for (const line of [...top, ...foot]) expect(line.length).toBeLessThanOrEqual(15);
+  });
+
   it('lets the bar rest on a grey line that may rest, where A does nothing', async () => {
     const { g, p } = game();
     p.keys.push(K.Down, Pad.A, K.Up, Pad.A);

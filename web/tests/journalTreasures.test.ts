@@ -51,4 +51,21 @@ describe('the Treasures page', () => {
     expect(t.label).toMatch(/Treasures\s+16\/16$/);
     for (const l of t.open!.lines) expect(l.label).not.toMatch(/Mystery/);
   });
+
+  it("says what the Ankh and the Jeweled Sword are under each rule set, and the plans' toggle", () => {
+    const { g } = newGame();
+    journeyOnward(g);
+    for (const i of [0xc, 0x11, 0x5d]) found(g, i);
+    const lines = (): string[] => treasures(g).open!.lines.map((l) => l.about ?? '');
+    g.options.rules = 'modern';
+    let [, , plans, , jeweled, ankh] = lines();
+    expect(plans).toMatch(/double speed; used again, for regular speed/);
+    expect(jeweled).toMatch(/dealer pays well/);
+    expect(ankh).toMatch(/good deed/);
+    g.options.rules = 'classic';
+    [, , plans, , jeweled, ankh] = lines();
+    expect(plans).toMatch(/double speed; used again, for regular speed/);
+    expect(jeweled).toBe('It always hits, and harms no one.');
+    expect(ankh).toBe('Worn as an amulet. It holds no power.');
+  });
 });

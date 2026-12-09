@@ -30,7 +30,7 @@ import { sleepTicks } from './effects.ts';
 import { drawBuyers, drawGuildCard, drawReagentCard, drawWareCard, nameOf, sortWares, standing } from './shopCard.ts';
 import { Colour } from '../ui/colours.ts';
 import { actorTileAt } from './actors.ts';
-import { poisonKills } from './settings.ts';
+import { eased, poisonKills } from './settings.ts';
 import { logOnly, merchantKeeper, merchantPause, merchantSpeaking, withMerchantSpeech } from './merchantSpeech.ts';
 import { addAmmo, ammoFull, isAmmo } from './ammo.ts';
 import { shortArmNames } from './armNames.ts';
@@ -868,6 +868,13 @@ async function sellMany(v: Visit, item: number): Promise<void> {
   s.equipment[item] = dec(s.equipment[item], n);
 }
 
+/**
+ * The Jeweled Sword, which 1988's dealers would not buy (no price): under the Story and Modern rules (the port's) one
+ * is bought as a sword at twice a Long Sword's price - all show, it hits every time and harms nothing (combat.ts).
+ */
+const JEWELED_SWORD = 0x28;
+const JEWELED_SWORD_PRICE = 140;
+
 /** SHOPPES_0e76: an offer for one item. */
 async function sellOne(v: Visit, item: number): Promise<number> {
   const { g } = v;
@@ -877,7 +884,7 @@ async function sellOne(v: Visit, item: number): Promise<number> {
     return 1;
   }
   g.say(0x7d64); // "\n\n\""
-  const price = g.data.words(0x3a82, 0x30)[item];
+  const price = item === JEWELED_SWORD && eased(g.options) ? JEWELED_SWORD_PRICE : g.data.words(0x3a82, 0x30)[item];
   if (price !== 0) {
     v.price = Math.trunc((s.members[v.buyer].int * price * 3) / 100) + 1;
     v.name1 = g.data.table(0x3cce, 0x30)[item] || g.data.table(0x17f6, 0x30)[item];
