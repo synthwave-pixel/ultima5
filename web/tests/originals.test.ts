@@ -31,6 +31,21 @@ describe('the originals in the Standard look', () => {
     expect(colours(0x1fc).has(0x000000)).toBe(true); // a body, black
   });
 
+  it('keeps the troll’s black torso, open as Ultima V drew it, its own and not ground; the gap between its legs ground', () => {
+    // A play-test of 2026-12-09: the troll drawn with the ground showing through its middle.
+    for (const t of [0x1e4, 0x1e5, 0x1e6, 0x1e7]) {
+      const px = original(tiles, t);
+      for (const [x, y] of [
+        [7, 7],
+        [8, 8],
+        [9, 10],
+      ])
+        expect(clear(px, x, y), `troll ${t.toString(16)} at ${x},${y}`).toBe(false);
+      expect(clear(px, 8, 15)).toBe(true);
+      expect(clear(px, 0, 15) || clear(px, 15, 15)).toBe(true);
+    }
+  });
+
   it('builds the corner pieces and the archway from the wall', () => {
     const wall = new Set([...original(tiles, 0x4f)].map((v) => v & 0xffffff));
     for (const t of [...CORNERS, ARCHWAY]) expect([...original(tiles, t)].some((v) => wall.has(v & 0xffffff))).toBe(true);

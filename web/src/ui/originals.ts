@@ -224,6 +224,13 @@ const RAW = new Set([
 /** The Shadowlords: what lies between their outline's sides, row by row, is their black body, never ground. */
 const BODIES = new Set(range(0x1fc, 0x1ff));
 
+/**
+ * The troll's torso (0x1E4 to 0x1E7), black between its shoulders and its legs, its outline open at the sides: the black
+ * there its own, never ground (a play-test of 2026-12-09: the ground showed through its middle). The box, the same in
+ * each frame: columns 6 to 10, rows 6 to 10; below it, between the legs, the ground shows as ever.
+ */
+const TORSOS = new Map<number, Box>(range(0x1e4, 0x1e7).map((t) => [t, [6, 10, 6, 10]]));
+
 /** The flowers: the grass, with single flowers in red, yellow and blue. */
 const FLOWERS = new Set([0x1e, 0x1f]);
 /** The flowers' hues, in turn (degrees). */
@@ -1070,6 +1077,8 @@ export function original(tiles: Uint8Array, t: number, tick = 0, lifted?: boolea
       const row = range(0, N - 1).filter((x) => px[y * N + x] !== BLACK);
       if (row.length) for (let x = row[0]; x <= row[row.length - 1]; x++) ground[y * N + x] = 0;
     }
+  const torso = TORSOS.get(t);
+  if (torso) for (let y = torso[2]; y <= torso[3]; y++) for (let x = torso[0]; x <= torso[1]; x++) ground[y * N + x] = 0;
   const grass = OUTDOORS.has(t) ? grassOf(tiles, px) : null;
   const flowers = FLOWERS.has(t) && grass ? flowersOf(px, grass) : null;
   const road = ROADS.has(t);
