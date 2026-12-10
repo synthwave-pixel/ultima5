@@ -50,6 +50,7 @@ import {
 import { Ranges } from './ranges.ts';
 import { Shores } from './shore.ts';
 import { Soils } from './soils.ts';
+import { LavaEdges } from './lavaEdges.ts';
 import { Wear } from './wear.ts';
 import { type Piece, Woods } from './woods.ts';
 
@@ -218,6 +219,14 @@ export class StandardArt implements TileArt {
       return this.sheet[(cy + y) * this.sheetWidth + cx + x];
     },
   });
+  private readonly lavaEdges = new LavaEdges({
+    pixel: (tile, x, y) => {
+      const [cx, cy] = this.origin(this.cellOf(tile));
+      return this.sheet[(cy + y) * this.sheetWidth + cx + x];
+    },
+  });
+  /** Whether the lava's edges wander into the land, crusted (lavaEdges.ts): the Remastered look's (useOriginals). */
+  private lavaEdged = false;
   private readonly ground = new Uint32Array(CELL * CELL);
   /** The woods, where the sheet has their pieces and they are planted (PLANTED_WOODS). */
   private readonly woods: Woods | null;
@@ -433,6 +442,9 @@ export class StandardArt implements TileArt {
     // The roads, the worn earth and the edges between grounds drawn tile by tile, as the original tiles draw them: the
     // Standard land's dithered edges, on its grid of 32, only muddle the originals' coarser, speckled pixels.
     this.paintedEarth = false;
+    // The lava's edges, though, wander in whole blocks of the originals' grid, crusted dark (lavaEdges.ts; the owner's,
+    // 2026-12-10): square lava among the softened coasts looked blocky.
+    this.lavaEdged = true;
     // The tiles it keeps from the sheet, in their versions on the originals' grid (Manifest.pc).
     for (const [k, cell] of Object.entries(this.pcCells)) {
       const t = Number(k);
@@ -570,6 +582,7 @@ export class StandardArt implements TileArt {
     for (const t of which) if (this.derivedBytes.has(t)) this.install(t);
     this.wear.forget();
     this.soils.forget();
+    this.lavaEdges.forget();
   }
 
   /** Tile `t` drawn into its own cell from the EGA tiles as they are now. */
@@ -895,11 +908,12 @@ export class StandardArt implements TileArt {
     const ranged = Ranges.drawn(place) && (place.map > 1 ? RANGES_CLOSE : RANGES_OVERWORLD);
     const wooded = !!this.woods && Woods.drawn(place);
     const shored = Shores.drawn(shore, this.shores.style.forest);
+    const lava = this.lavaEdged && LavaEdges.drawn(place);
     const below = place.map === 1 && LAND.has(terrain);
     // Land drawn in versions (the hill, the wall) is chosen by its place, which only the map gives. A piece in
     // versions (the rubble) stands on its ground as any piece does, chosen by the square it is drawn for (placed).
     const varied = this.variants.has(terrain) && !this.clear[terrain];
-    if (!worn && !soiled && !ranged && !wooded && !shored && !below && !varied) return null;
+    if (!worn && !soiled && !ranged && !wooded && !shored && !below && !varied && !lava) return null;
     const out = this.compose(terrain);
     if (worn) this.wear.draw(out, place);
     if (soiled) this.soils.draw(out, place);
@@ -909,6 +923,8 @@ export class StandardArt implements TileArt {
     if (shored) this.shores.draw(out, shore);
     // Below the world, the land darker and colder - but lava, which gives its own light.
     if (place.map === 1 && terrain !== LAVA) belowTheWorld(out);
+    // The lava's edges last, over the darkened land, so the lava keeps its glow; the land carried into it darkened.
+    if (lava) this.lavaEdges.draw(out, place, place.map === 1 ? belowTheWorld : undefined);
     return out;
   }
 
