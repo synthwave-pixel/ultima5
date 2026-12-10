@@ -349,8 +349,11 @@ const WATERY = new Set([1, 9, 3, 11]);
 /** The desert, whose black is sand; the mountains and the peak, whose black is grey. */
 const DESERT = 0x07;
 const HIGH = new Set([0x0c, 0x0d]);
-/** The oasis (0x1c): its pool drawn on the desert's own pattern, which is sand like the desert's. */
-const OASIS = 0x1c;
+/**
+ * The mirage (0x1c): a pool seen from afar, drawn on the desert's own pattern, which is sand like the desert's. Up close
+ * the game shows the bare desert there (standardArt.ts NEAR_MIRAGE).
+ */
+const MIRAGE = 0x1c;
 /** The cactus: specks of the desert's ripples left at its foot, between its stems. */
 const CACTUS = 0x2f;
 /**
@@ -1135,9 +1138,9 @@ export function original(tiles: Uint8Array, t: number, tick = 0, lifted?: boolea
       const [x, y] = [i % N, Math.floor(i / N)];
       return px[((y + N - 1) % N) * N + x] === 9 && x % 3 !== 0 ? water.under : water.ground;
     }
-    // The desert's sand and its ripples, the oasis's round its pool, the specks at the cactus's foot.
-    if ((t === DESERT || t === OASIS) && c === BLACK) return DESERT_SAND[0];
-    if ((t === DESERT || t === OASIS || t === CACTUS) && (c === BROWN || c === YELLOW)) return DESERT_SAND[c === BROWN ? 1 : 2];
+    // The desert's sand and its ripples, the mirage's round its pool, the specks at the cactus's foot.
+    if ((t === DESERT || t === MIRAGE) && c === BLACK) return DESERT_SAND[0];
+    if ((t === DESERT || t === MIRAGE || t === CACTUS) && (c === BROWN || c === YELLOW)) return DESERT_SAND[c === BROWN ? 1 : 2];
     if (c === BLACK) {
       if (HIGH.has(t)) return rockGround();
       if (EARTH.has(t)) return EARTH_DARK;

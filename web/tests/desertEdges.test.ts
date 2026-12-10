@@ -17,7 +17,7 @@ describe('the edges of the desert', () => {
   const RIVER = 0x63;
   const SEA = 0x02;
   const CACTUS = 0x2f;
-  const OASIS = 0x1c;
+  const MIRAGE = 0x1c;
   const HUT = 0x10;
   const COLOURS: Record<number, [number, number, number]> = {
     [DESERT]: [160, 130, 90],
@@ -86,16 +86,16 @@ describe('the edges of the desert', () => {
     expect(column(field(GRASS), 1)).toEqual(column(field(GRASS), 1));
   });
 
-  it('grows the grass over a cactus’s and an oasis’s sand, never over the cactus or the pool', () => {
+  it('grows the grass over a cactus’s and a mirage’s sand, never over the cactus or the pool', () => {
     const MARK = rgba([1, 2, 3]);
     // The thing drawn in the middle of its square, the desert's sand round it.
     const drawn = (t: number, i: number): number =>
-      (t === CACTUS || t === OASIS) && Math.abs((i % N) - N / 2) < 8
+      (t === CACTUS || t === MIRAGE) && Math.abs((i % N) - N / 2) < 8
         ? MARK
-        : t === CACTUS || t === OASIS
+        : t === CACTUS || t === MIRAGE
           ? SAND
           : rgba(COLOURS[t] ?? [90, 90, 90]);
-    for (const thing of [CACTUS, OASIS]) {
+    for (const thing of [CACTUS, MIRAGE]) {
       const rows = Array.from({ length: 8 }, () => [DESERT, thing, GRASS, GRASS]);
       expect(DesertEdges.drawn(place(rows, 1, 0)), thing.toString(16)).toBe(true);
       const squares = column(rows, 1, drawn);

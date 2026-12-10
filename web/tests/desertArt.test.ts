@@ -10,7 +10,7 @@ import { gameFiles } from './helpers.ts';
 
 /**
  * The desert as the Remastered look draws it (the owner's, 2026-12-10): a muted tan sand, its ripples a shade either
- * side of it - the oasis's sand and the specks at the cactus's foot the same - and the grass grown into it at its
+ * side of it - the mirage's sand and the specks at the cactus's foot the same - and the grass grown into it at its
  * edges (desertEdges.ts), the grass's own squares untouched.
  */
 describe('the desert, as the Remastered look draws it', () => {
@@ -25,7 +25,8 @@ describe('the desert, as the Remastered look draws it', () => {
   const DESERT = 0x07;
   const GRASS_TILE = 0x05;
   const CACTUS = 0x2f;
-  const OASIS = 0x1c;
+  const MIRAGE = 0x1c;
+  const NEAR_MIRAGE = 0xdd;
   const rgba = (c: number): number => (0xff000000 | ((c & 0xff) << 16) | (c & 0xff00) | ((c >> 16) & 0xff)) >>> 0;
   const SAND = new Set(DESERT_SAND.map(rgba));
   /** A square with `west` in the two columns west of it and itself, `east` in the two east of it. */
@@ -44,20 +45,32 @@ describe('the desert, as the Remastered look draws it', () => {
     expect(new Set(drawn(art(true), at(DESERT, DESERT, DESERT)))).toEqual(SAND);
   });
 
-  it('draws the oasis on the same sand, the desert’s pattern round its pool', () => {
+  it('draws the mirage on the same sand, the desert’s pattern round its pool', () => {
     const a = art(true);
     const sand = drawn(a, at(DESERT, DESERT, DESERT));
-    const oasis = drawn(a, at(OASIS, DESERT, DESERT));
+    const mirage = drawn(a, at(MIRAGE, DESERT, DESERT));
     // Its top-left corner, well away from the pool, as the desert's own.
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) expect(oasis[y * CELL + x]).toBe(sand[y * CELL + x]);
-    expect(oasis.filter((v) => SAND.has(v)).length).toBeGreaterThan(CELL * CELL * 0.6);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) expect(mirage[y * CELL + x]).toBe(sand[y * CELL + x]);
+    expect(mirage.filter((v) => SAND.has(v)).length).toBeGreaterThan(CELL * CELL * 0.6);
   });
 
-  it('leaves no orange specks at the cactus’s foot, nor on the oasis: their sand is the desert’s', () => {
+  it('leaves no orange specks at the cactus’s foot, nor on the mirage: their sand is the desert’s', () => {
     const a = art(true);
     const orange = new Set([rgba(TONED[6]), rgba(TONED[14])]);
     expect(drawn(a, at(CACTUS, DESERT, DESERT), DESERT).filter((v) => orange.has(v))).toEqual([]);
-    expect(drawn(a, at(OASIS, DESERT, DESERT)).filter((v) => orange.has(v) || v === rgba(TONED[0]))).toEqual([]);
+    expect(drawn(a, at(MIRAGE, DESERT, DESERT)).filter((v) => orange.has(v) || v === rgba(TONED[0]))).toEqual([]);
+  });
+
+  it('draws the mirage up close (0xdd) as the bare desert, in either look: the water gone, no sparkle', () => {
+    // The map keeps the mirage (0x1c); a square or two off the game shows 0xdd there (world.ts overlayActors), the
+    // EGA's own picture of which is the desert's to the pixel.
+    for (const remastered of [false, true]) {
+      const a = art(remastered);
+      const page = new Uint32Array(HI_WIDTH * CELL);
+      a.draw(page, NEAR_MIRAGE, 0, 0, undefined, at(MIRAGE, DESERT, DESERT));
+      const near = Array.from({ length: CELL * CELL }, (_, i) => page[Math.floor(i / CELL) * HI_WIDTH + (i % CELL)]);
+      expect(near).toEqual(drawn(a, at(DESERT, DESERT, DESERT)));
+    }
   });
 
   it('grows the grass into the sand beside it, and leaves the grass’s square alone', () => {

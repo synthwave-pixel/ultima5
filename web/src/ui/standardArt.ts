@@ -85,6 +85,12 @@ const PALACE_GATE = 0x39;
 
 /** Lava: its own light below the world as above. */
 const LAVA = 0x8f;
+/**
+ * The desert, and its mirage seen up close: the map's mirage (0x1c, a pool from afar) is shown as 0xdd once the party is
+ * a square or two off (world.ts overlayActors), a tile no map holds, which the EGA draws as the bare desert - the water gone.
+ */
+const DESERT = 0x07;
+const NEAR_MIRAGE = 0xdd;
 
 /** The ground a bank is given when the drawing names none: grass. */
 const GRASS = 0x05;
@@ -961,6 +967,8 @@ export class StandardArt implements TileArt {
   /** The square `draw` draws (CELL by CELL, RGBA in memory order), or null for a tile the art has not. */
   square(tile: number, ground?: number, place?: Place, tint = 0, floor?: number): Uint32Array | null {
     if (tile >= this.cells) return null;
+    // The mirage up close is the bare desert: the EGA's 0xdd is the desert's to the pixel, where the sheet's sparkles.
+    if (tile === NEAR_MIRAGE) tile = DESERT;
     this.freshFor(tile, ground, floor, place);
     // The whole square is drawn for its place: a piece standing there (the rubble) is chosen by it as its land is.
     return this.placed(

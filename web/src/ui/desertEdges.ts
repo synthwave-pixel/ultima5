@@ -10,7 +10,7 @@
  *
  * The grass comes from every square of grass, whatever grows or stands on it: the woods, the hills, the flowers, the
  * worn earth and the rivers' banks; it is drawn as plain grass. The water gives none: where the desert meets it, the
- * waterline is the edge (shore.ts). A cactus's and an oasis's squares are the desert's sand round what stands in them,
+ * waterline is the edge (shore.ts). A cactus's and a mirage's squares are the desert's sand round what stands in them,
  * and the grass grows over that sand alone.
  *
  * The noise is the world's, not the square's, so two squares side by side agree where the edge runs. Which blocks are
@@ -27,7 +27,7 @@ const N = 16 * HI;
 const B = 4;
 const DESERT = 0x07;
 const GRASS = 0x05;
-/** What stands in the desert on its sand: the cactus, the oasis. */
+/** What stands in the desert on its sand: the cactus, the mirage (a pool seen from afar). */
 const ON_SAND = new Set([0x2f, 0x1c]);
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 /**
@@ -85,7 +85,7 @@ export class DesertEdges {
 
   constructor(private readonly sheet: DesertSheet) {}
 
-  /** Whether square `place` is drawn by the desert's edges: the desert's sand (or a cactus's, an oasis's) beside grass. */
+  /** Whether square `place` is drawn by the desert's edges: the desert's sand (or a cactus's, a mirage's) beside grass. */
   static drawn(place: Place): boolean {
     const own = place.around[12];
     if (own !== DESERT && !ON_SAND.has(own)) return false;
@@ -116,7 +116,7 @@ export class DesertEdges {
       for (let r = 0; r < B; r++)
         for (let c = 0; c < B; c++) {
           const i = (by + r) * N + bx + c;
-          // On a cactus's or an oasis's square, only its sand: what stands there stands.
+          // On a cactus's or a mirage's square, only its sand: what stands there stands.
           if (whole || out[i] === this.sheet.pixel(DESERT, bx + c, by + r)) out[i] = v;
         }
     }
