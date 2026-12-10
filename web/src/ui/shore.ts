@@ -61,19 +61,30 @@ const WATER = new Set([0x01, 0x02, 0x03]);
 const IS_WATER = 0;
 const IS_SOFT = 1;
 const IS_HARD = 2;
-/** The ground that gives and takes at a shore: swamp, grass, scrub, sand, the worn earth, flowering grass. */
-const SOFT = new Set([0x04, 0x05, 0x06, 0x07, 0x08, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x30, 0x31, 0x32, 0x33]);
+/**
+ * The ground that gives and takes at a shore: swamp, grass, scrub, sand, brush, shrub, rocky grass, the worn earth,
+ * flowering grass.
+ */
+const SOFT = new Set([
+  0x04, 0x05, 0x06, 0x07, 0x08, 0x0e, 0x0f, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x30, 0x31, 0x32, 0x33,
+]);
 /** The grounds a bank's land is laid with: the most of those round it. */
 const GROUNDS = new Set([0x04, 0x05, 0x06, 0x07, 0x08]);
-/** Scrub's bushes are drawn in: carried into the water, it is the grass they grow in. */
-const BARE: Record<number, number> = { 0x06: 0x05, 0x08: 0x05 };
+/**
+ * The bushes and stones of scrub, brush, shrub and rocky grass are drawn in: carried into the water, each is the grass
+ * they lie on.
+ */
+const BARE: Record<number, number> = { 0x06: 0x05, 0x08: 0x05, 0x0e: 0x05, 0x0f: 0x05 };
 /**
  * A river runs under a bridge (north to south under 0x6a, east to west under 0x6b), and down a waterfall (its four
  * frames, 0xd4 to 0xd7, north to south): its banks and shore are drawn as that river's.
  */
 const BRIDGED: Record<number, number> = { 0x6a: 0x60, 0x6b: 0x61, 0xd4: 0x60, 0xd5: 0x60, 0xd6: 0x60, 0xd7: 0x60 };
-/** The woods that take part in a shore where the style says so (ShoreStyle forest): the forest and the deep forest. */
-const FOREST = new Set([0x09, 0x0a]);
+/**
+ * The land that takes part in a shore where the style says so (ShoreStyle forest): the forest, the deep forest and the
+ * hills (the owner's, 2026-12-10), each carried into the water as grass.
+ */
+const FOREST = new Set([0x09, 0x0a, 0x0b]);
 const SWAMP = 0x04;
 const RIVER_WATER = 0x02;
 
@@ -90,8 +101,9 @@ export interface ShoreStyle {
   block: 2 | 4;
   sand: readonly number[] | null;
   /**
-   * Whether the forest gives and takes at a shore as soft ground does, its land carried into the water as the grass
-   * it grows in (Ultima IV's, the owner's 2026-12-09); otherwise a wood keeps its square.
+   * Whether the forest and the hills give and take at a shore as soft ground does, their land carried into the water as
+   * grass (the Remastered look's, Ultima IV's and Ultima V's; the owner's 2026-12-09, the hills 2026-12-10); otherwise
+   * a wood or a hill keeps its square.
    */
   forest?: boolean;
 }
@@ -184,7 +196,7 @@ export class Shores {
 
   /**
    * Whether square `place` is drawn by its shore: water, a bank or a bridge, or soft ground with water beside it (with
-   * `forest`, a wood counted as soft ground: ShoreStyle forest).
+   * `forest`, a wood or a hill counted as soft ground: ShoreStyle forest).
    */
   static drawn(place: Place, forest = false): boolean {
     const t = place.around[12];
@@ -295,11 +307,11 @@ export class Shores {
     const sheet = this.sheet;
     const { block, sand, forest } = this.shoreStyle;
     const coarse = block === 4;
-    /** Ground that gives and takes at the shore: the soft, and with the style's forest, the woods. */
+    /** Ground that gives and takes at the shore: the soft, and with the style's forest, the woods and the hills. */
     const gives = (t: number): boolean => SOFT.has(t) || (!!forest && FOREST.has(t));
     /**
      * A ground carried across the water's edge: on the originals' grid, a path or a dirt edge is the grass it lies on;
-     * a wood, the grass it grows in.
+     * a wood or a hill, the grass it stands in.
      */
     const carried = (t: number): number => ((coarse && ROADS.has(t)) || FOREST.has(t) ? 0x05 : (BARE[t] ?? t));
     const around = place.around;
