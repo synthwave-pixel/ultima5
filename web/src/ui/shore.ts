@@ -72,6 +72,8 @@ const BARE: Record<number, number> = { 0x06: 0x05, 0x08: 0x05 };
  * frames, 0xd4 to 0xd7, north to south): its banks and shore are drawn as that river's.
  */
 const BRIDGED: Record<number, number> = { 0x6a: 0x60, 0x6b: 0x61, 0xd4: 0x60, 0xd5: 0x60, 0xd6: 0x60, 0xd7: 0x60 };
+/** The woods that take part in a shore where the style says so (ShoreStyle forest): the forest and the deep forest. */
+const FOREST = new Set([0x09, 0x0a]);
 const SWAMP = 0x04;
 const RIVER_WATER = 0x02;
 
@@ -87,6 +89,11 @@ const ROADS = new Set([0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x30, 0x31, 0x3
 export interface ShoreStyle {
   block: 2 | 4;
   sand: readonly number[] | null;
+  /**
+   * Whether the forest gives and takes at a shore as soft ground does, its land carried into the water as the grass
+   * it grows in (Ultima IV's, the owner's 2026-12-09); otherwise a wood keeps its square.
+   */
+  forest?: boolean;
 }
 
 /** The rivers, by tile: their own (0x60 to 0x6f) and those running under a bridge or down a fall (BRIDGED). */
@@ -175,11 +182,14 @@ export class Shores {
     this.kept.clear();
   }
 
-  /** Whether square `place` is drawn by its shore: water, a bank or a bridge, or soft ground with water beside it. */
-  static drawn(place: Place): boolean {
+  /**
+   * Whether square `place` is drawn by its shore: water, a bank or a bridge, or soft ground with water beside it (with
+   * `forest`, a wood counted as soft ground: ShoreStyle forest).
+   */
+  static drawn(place: Place, forest = false): boolean {
     const t = place.around[12];
     if (WATER.has(t) || isRiver(t) || (t >= 0x34 && t <= 0x37)) return true;
-    if (!SOFT.has(t)) return false;
+    if (!SOFT.has(t) && !(forest && FOREST.has(t))) return false;
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         const n = place.around[(2 + dy) * 5 + 2 + dx];
@@ -267,7 +277,7 @@ export class Shores {
 
   /** Square `place`'s shore worked out now, if it has one, to be kept for when it is drawn (StandardArt.warm). */
   prepare(place: Place): void {
-    if (Shores.drawn(place)) this.shore(place);
+    if (Shores.drawn(place, this.shoreStyle.forest)) this.shore(place);
   }
 
   private shore(place: Place): Shore | null {
@@ -283,10 +293,15 @@ export class Shores {
   /** Work out square `place`'s shore. */
   private work(place: Place): Shore | null {
     const sheet = this.sheet;
-    const { block, sand } = this.shoreStyle;
+    const { block, sand, forest } = this.shoreStyle;
     const coarse = block === 4;
-    /** A ground carried across the water's edge: on the originals' grid, a path or a dirt edge is the grass it lies on. */
-    const carried = (t: number): number => (coarse && ROADS.has(t) ? 0x05 : (BARE[t] ?? t));
+    /** Ground that gives and takes at the shore: the soft, and with the style's forest, the woods. */
+    const gives = (t: number): boolean => SOFT.has(t) || (!!forest && FOREST.has(t));
+    /**
+     * A ground carried across the water's edge: on the originals' grid, a path or a dirt edge is the grass it lies on;
+     * a wood, the grass it grows in.
+     */
+    const carried = (t: number): number => ((coarse && ROADS.has(t)) || FOREST.has(t) ? 0x05 : (BARE[t] ?? t));
     const around = place.around;
     const sq = (sx: number, sy: number): number => around[(sy + 2) * 5 + sx + 2];
     /** What is at pixel (px, py) (from the square's top-left) before the wander: water, soft land or hard land. */
@@ -299,7 +314,7 @@ export class Shores {
       const ly = py - sy * N;
       const land = sheet.land(BRIDGED[t] ?? t, lx, ly);
       if (land !== undefined) return land ? IS_SOFT : IS_WATER;
-      return SOFT.has(t) ? IS_SOFT : IS_HARD;
+      return gives(t) ? IS_SOFT : IS_HARD;
     };
     // The world's pixels, for the noises, which differ in the Underworld.
     const ox0 = place.x * N;
@@ -391,7 +406,7 @@ export class Shores {
         for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const n = sq(sx + dx, sy + dy);
-          if (!SOFT.has(n)) continue;
+          if (!gives(n)) continue;
           const x0 = (sx + dx) * N;
           const y0 = (sy + dy) * N;
           const ex = Math.max(x0 - px, 0, px - (x0 + N));
@@ -546,11 +561,11 @@ export class Shores {
             } else {
               // The square's own ground where it is still its own; anywhere else, the ground it comes from (a bank's
               // land is the ground round it).
-              if (fsx === 0 && fsy === 0 && SOFT.has(own)) s.mode[i] = OWN;
+              if (fsx === 0 && fsy === 0 && gives(own)) s.mode[i] = OWN;
               else {
                 any = true;
                 s.mode[i] = GROUND;
-                s.from[i] = SOFT.has(ft) ? carried(ft) : groundNear(fsx, fsy, px, py);
+                s.from[i] = gives(ft) ? carried(ft) : groundNear(fsx, fsy, px, py);
                 s.lx[i] = x;
                 s.ly[i] = y;
               }
