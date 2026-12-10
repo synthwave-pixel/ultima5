@@ -94,6 +94,9 @@ async function start(): Promise<void> {
   const modern = await art;
   if (modern) {
     modern.useOriginals(tiles);
+    // Shores where the forest meets the water, as in Ultima IV's Remastered look (shore.ts ShoreStyle forest): the
+    // waterline wandering through the trees, a beach of grass and sand before them.
+    modern.shoreForest(true);
     screen.addTiles('modern-pc', modern);
   }
   screen.makeTiles = (kind) =>
