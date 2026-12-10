@@ -349,6 +349,15 @@ const WATERY = new Set([1, 9, 3, 11]);
 /** The desert, whose black is sand; the mountains and the peak, whose black is grey. */
 const DESERT = 0x07;
 const HIGH = new Set([0x0c, 0x0d]);
+/** The oasis (0x1c): its pool drawn on the desert's own pattern, which is sand like the desert's. */
+const OASIS = 0x1c;
+/** The cactus: specks of the desert's ripples left at its foot, between its stems. */
+const CACTUS = 0x2f;
+/**
+ * The desert's sand (0xRRGGBB): the ground - the EGA's black - and its ripples, the brown a shade below it and the
+ * yellow a shade above (the owner's, 2026-12-10): a muted tan, where the EGA's orange on a dark sand read as no desert.
+ */
+export const DESERT_SAND: readonly number[] = [0x9c8660, 0x7c6848, 0xbca880];
 
 /** The corner pieces of a dungeon room: the wall's stone where they are white, the dark where they are black. */
 export const CORNERS: readonly number[] = [0xd0, 0xd1, 0xd2, 0xd3];
@@ -950,7 +959,6 @@ function satVal(c: number): [number, number] {
 }
 
 /** The desert's ground: sand's hue at the grass ground's saturation and value. */
-const sand = (): number => fromHsv(38, ...satVal(GRASS.ground));
 /** The mountains' ground: a grey at the grass ground's value. */
 const rockGround = (): number => fromHsv(0, 0, satVal(GRASS.ground)[1]);
 
@@ -1127,8 +1135,10 @@ export function original(tiles: Uint8Array, t: number, tick = 0, lifted?: boolea
       const [x, y] = [i % N, Math.floor(i / N)];
       return px[((y + N - 1) % N) * N + x] === 9 && x % 3 !== 0 ? water.under : water.ground;
     }
+    // The desert's sand and its ripples, the oasis's round its pool, the specks at the cactus's foot.
+    if ((t === DESERT || t === OASIS) && c === BLACK) return DESERT_SAND[0];
+    if ((t === DESERT || t === OASIS || t === CACTUS) && (c === BROWN || c === YELLOW)) return DESERT_SAND[c === BROWN ? 1 : 2];
     if (c === BLACK) {
-      if (t === DESERT) return sand();
       if (HIGH.has(t)) return rockGround();
       if (EARTH.has(t)) return EARTH_DARK;
     }

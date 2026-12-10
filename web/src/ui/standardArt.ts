@@ -50,6 +50,7 @@ import {
 import { Ranges } from './ranges.ts';
 import { Shores } from './shore.ts';
 import { Soils } from './soils.ts';
+import { DesertEdges } from './desertEdges.ts';
 import { LavaEdges } from './lavaEdges.ts';
 import { Wear } from './wear.ts';
 import { type Piece, Woods } from './woods.ts';
@@ -227,6 +228,14 @@ export class StandardArt implements TileArt {
   });
   /** Whether the lava's edges wander into the land, crusted (lavaEdges.ts): the Remastered look's (useOriginals). */
   private lavaEdged = false;
+  private readonly desertEdges = new DesertEdges({
+    pixel: (tile, x, y) => {
+      const [cx, cy] = this.origin(this.cellOf(tile));
+      return this.sheet[(cy + y) * this.sheetWidth + cx + x];
+    },
+  });
+  /** Whether the grass grows into the desert's sand at its edges (desertEdges.ts): the Remastered look's (useOriginals). */
+  private desertEdged = false;
   private readonly ground = new Uint32Array(CELL * CELL);
   /** The woods, where the sheet has their pieces and they are planted (PLANTED_WOODS). */
   private readonly woods: Woods | null;
@@ -431,7 +440,8 @@ export class StandardArt implements TileArt {
     // The dirt edges beside the water, plain grass: each in a cell of its own, drawn as the edge is (install). The
     // shores on the originals' grid, a fringe of sand along the grass in the edges' place.
     for (const t of WET_EDGES) if (!this.wetCells.has(t)) this.wetCells.set(t, this.addCell());
-    this.shores.style = { ...this.shores.style, block: 4, sand: SHORE_SAND };
+    // The banks beside the desert laid with grass, which grows into the sand from them (desertEdges.ts).
+    this.shores.style = { ...this.shores.style, block: 4, sand: SHORE_SAND, grassBanks: true };
     this.useDerived(tiles, [...ORIGINALS, ...OUTDOORS, ...STRUCTURE, ...FALL_FRAMES], original, [MOONGATE]);
     // The pier lifted onto the water: the water under it, rolling between its planks and round its posts.
     this.under.set(PIER, 0x02);
@@ -445,6 +455,9 @@ export class StandardArt implements TileArt {
     // The lava's edges, though, wander in whole blocks of the originals' grid, crusted dark (lavaEdges.ts; the owner's,
     // 2026-12-10): square lava among the softened coasts looked blocky.
     this.lavaEdged = true;
+    // And the grass grows into the desert's sand, tufted (desertEdges.ts; the owner's, 2026-12-10): never the sand into
+    // the grass, whose woods and brush keep their squares.
+    this.desertEdged = true;
     // The tiles it keeps from the sheet, in their versions on the originals' grid (Manifest.pc).
     for (const [k, cell] of Object.entries(this.pcCells)) {
       const t = Number(k);
@@ -583,6 +596,7 @@ export class StandardArt implements TileArt {
     this.wear.forget();
     this.soils.forget();
     this.lavaEdges.forget();
+    this.desertEdges.forget();
   }
 
   /** Tile `t` drawn into its own cell from the EGA tiles as they are now. */
@@ -909,17 +923,20 @@ export class StandardArt implements TileArt {
     const wooded = !!this.woods && Woods.drawn(place);
     const shored = Shores.drawn(shore, this.shores.style.forest);
     const lava = this.lavaEdged && LavaEdges.drawn(place);
+    const desert = this.desertEdged && DesertEdges.drawn(place);
     const below = place.map === 1 && LAND.has(terrain);
     // Land drawn in versions (the hill, the wall) is chosen by its place, which only the map gives. A piece in
     // versions (the rubble) stands on its ground as any piece does, chosen by the square it is drawn for (placed).
     const varied = this.variants.has(terrain) && !this.clear[terrain];
-    if (!worn && !soiled && !ranged && !wooded && !shored && !below && !varied && !lava) return null;
+    if (!worn && !soiled && !ranged && !wooded && !shored && !below && !varied && !lava && !desert) return null;
     const out = this.compose(terrain);
     if (worn) this.wear.draw(out, place);
     if (soiled) this.soils.draw(out, place);
     // Woods and hills plant on the ground drawn beneath them, where there is any.
     if (ranged) this.ranges.draw(out, place, worn || soiled);
     if (wooded && this.woods) this.woods.draw(out, place, worn || soiled);
+    // The grass into the desert's sand before the shores, so the waterline runs over both.
+    if (desert) this.desertEdges.draw(out, place);
     if (shored) this.shores.draw(out, shore);
     // Below the world, the land darker and colder - but lava, which gives its own light.
     if (place.map === 1 && terrain !== LAVA) belowTheWorld(out);

@@ -68,6 +68,8 @@ const IS_HARD = 2;
 const SOFT = new Set([
   0x04, 0x05, 0x06, 0x07, 0x08, 0x0e, 0x0f, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x30, 0x31, 0x32, 0x33,
 ]);
+/** The desert: its sand carried onto a bank in most looks (ShoreStyle grassBanks). */
+const DESERT = 0x07;
 /** The grounds a bank's land is laid with: the most of those round it. */
 const GROUNDS = new Set([0x04, 0x05, 0x06, 0x07, 0x08]);
 /**
@@ -106,6 +108,12 @@ export interface ShoreStyle {
    * a wood or a hill keeps its square.
    */
   forest?: boolean;
+  /**
+   * Whether a river's or a coast's bank beside the desert is laid with grass rather than carrying the desert's sand on
+   * (the Remastered look's, whose grass grows into the desert from its banks as from all grass, desertEdges.ts; the
+   * owner's 2026-12-10): carried, the sand stood in the bank's square as a square of its own.
+   */
+  grassBanks?: boolean;
 }
 
 /** The rivers, by tile: their own (0x60 to 0x6f) and those running under a bridge or down a fall (BRIDGED). */
@@ -305,7 +313,7 @@ export class Shores {
   /** Work out square `place`'s shore. */
   private work(place: Place): Shore | null {
     const sheet = this.sheet;
-    const { block, sand, forest } = this.shoreStyle;
+    const { block, sand, forest, grassBanks } = this.shoreStyle;
     const coarse = block === 4;
     /** Ground that gives and takes at the shore: the soft, and with the style's forest, the woods and the hills. */
     const gives = (t: number): boolean => SOFT.has(t) || (!!forest && FOREST.has(t));
@@ -400,7 +408,7 @@ export class Shores {
         for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const n = sq(sx + dx, sy + dy);
-          if (!GROUNDS.has(n)) continue;
+          if (!GROUNDS.has(n) || (grassBanks && n === DESERT)) continue;
           const b = BARE[n] ?? n;
           votes.set(b, (votes.get(b) ?? 0) + (dx && dy ? 1 : 2));
         }
@@ -418,7 +426,7 @@ export class Shores {
         for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const n = sq(sx + dx, sy + dy);
-          if (!gives(n)) continue;
+          if (!gives(n) || (grassBanks && n === DESERT)) continue;
           const x0 = (sx + dx) * N;
           const y0 = (sy + dy) * N;
           const ex = Math.max(x0 - px, 0, px - (x0 + N));
