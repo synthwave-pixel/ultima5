@@ -296,3 +296,55 @@ describe('Smooth motion over a level that wraps within the view', () => {
     });
   }
 });
+
+/**
+ * The water rolls at every animation tick, and each tick draws the view again where it stands. The edge sliding away is
+ * kept from the view before, so a tick taken mid-glide left it at the last tick's ripples beside the new ones: stripes
+ * along that edge (the play-test of 2026-12-11, a balloon drifting north). A view drawn again where it stands waits
+ * while that edge is shown; the next step's edge is kept from the newest view.
+ */
+describe('Smooth motion while the water rolls', () => {
+  /** Every square `ground` (the tick's water: GROUND one tick, MARKER the next), the party in the middle. */
+  function water(fb: Framebuffer, origin: { x: number; y: number }, ground: number): ViewDrawn {
+    const cells: ViewCell[] = [];
+    for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) fb.tile(ground, TILE_X + x * 16, TILE_Y + y * 16);
+    fb.tile(PARTY, TILE_X + 5 * 16, TILE_Y + 5 * 16);
+    cells[5 * 11 + 5] = { party: true, bare: { tile: ground, ground: undefined, place: undefined } };
+    return { scene: 'world', origin, wrap: 0, cells, covered: false };
+  }
+  const [A, B] = [EGA_RGBA[2], EGA_RGBA[1]];
+  /** Halfway through a step north: the last live row's middle, and the edge sliding away below it. */
+  const live = 10 * CELL;
+  const edge = 11 * CELL - CELL / 4;
+
+  it('holds a tick drawn mid-glide till the edge sliding away is gone, then shows it', () => {
+    const fb = new Framebuffer(tiles, fonts);
+    const vg = new ViewGlide(fb, () => 150);
+    vg.drawn(water(fb, { x: 10, y: 10 }, GROUND), 0);
+    vg.moving(0);
+    vg.drawn(water(fb, { x: 10, y: 9 }, GROUND), 0);
+    expect(vg.moving(1000)).toBe(true);
+    // The water's tick, drawn where the view now stands, mid-glide.
+    vg.drawn(water(fb, { x: 10, y: 9 }, MARKER), 0);
+    expect(vg.moving(1040)).toBe(true);
+    expect([shown(vg, 1085, 8, live), shown(vg, 1085, 8, edge)]).toEqual([A, A]);
+    // The glide done: the tick shown.
+    expect(vg.moving(1200)).toBe(false);
+    expect(shown(vg, 1200, 8, live)).toBe(B);
+  });
+
+  it("keeps the next step's edge from the newest view, a tick held or not", () => {
+    const fb = new Framebuffer(tiles, fonts);
+    const vg = new ViewGlide(fb, () => 150);
+    vg.drawn(water(fb, { x: 10, y: 10 }, GROUND), 0);
+    vg.moving(0);
+    vg.drawn(water(fb, { x: 10, y: 9 }, GROUND), 0);
+    vg.moving(1000);
+    vg.drawn(water(fb, { x: 10, y: 9 }, MARKER), 0);
+    vg.moving(1040);
+    // The next step north before the glide is done: its edge the tick's water, as the view it steps from now shows.
+    vg.drawn(water(fb, { x: 10, y: 8 }, MARKER), 0);
+    expect(vg.moving(1100)).toBe(true);
+    expect([shown(vg, 1185, 8, live), shown(vg, 1185, 8, edge)]).toEqual([B, B]);
+  });
+});

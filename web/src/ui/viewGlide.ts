@@ -52,6 +52,8 @@ export class ViewGlide {
   /** The view last drawn, and the one the glide last took. */
   private latest: Shot | null = null;
   private glided: Shot | null = null;
+  /** The view drawn before the last: the newest picture of where the view stood, to keep the edge sliding away from. */
+  private previous: Shot | null = null;
   /** Squares slid out of view, by their place on the map ("x,y"): their picture, for the edge that slides away. */
   private ring = new Map<string, Uint32Array>();
   /** The view being drawn as it was before a fight's marks (`marks`), for the view about to be drawn. */
@@ -93,6 +95,7 @@ export class ViewGlide {
     const figures = new Map<number, Uint8Array | null>();
     for (const [i, ground] of bare)
       figures.set(i, whole ? null : (alone.get(i) ?? figureMask(cut(picture, i % SIDE, Math.floor(i / SIDE)), ground)));
+    this.previous = this.latest;
     this.latest = { view, picture, bare, figures };
   }
 
@@ -157,7 +160,7 @@ export class ViewGlide {
 
   /** No view to glide (another look, Smooth motion off, a dungeon's view, a box over the map): the next starts still. */
   off(): void {
-    this.latest = this.glided = null;
+    this.latest = this.glided = this.previous = null;
     this.ring.clear();
     this.glide.reset();
   }
@@ -172,7 +175,10 @@ export class ViewGlide {
   moving(now: number): boolean {
     const shot = this.latest;
     if (!shot) return false;
-    if (shot !== this.glided) this.take(shot, now);
+    // The view drawn again where it stands (the water's tick, the figures' frames) waits while the edge sliding away is
+    // shown: that edge is kept from the view before, its water a tick behind the new, in stripes beside it.
+    const held = this.glided !== null && sameSpot(shot, this.glided) && this.ring.size > 0 && this.glide.moving(now);
+    if (shot !== this.glided && !held) this.take(shot, now);
     return this.glide.moving(now);
   }
 
@@ -231,14 +237,16 @@ export class ViewGlide {
     const o = view.origin;
     const place = (x: number, y: number): Point => (o ? { x: wrapped(o.x + x, view.wrap), y: wrapped(o.y + y, view.wrap) } : { x, y });
     if (keeps && was && was.view.origin && o) {
-      // What the last view showed that this one does not: kept, for the edge that slides away.
+      // What the last view showed that this one does not: kept, for the edge that slides away - from the newest picture
+      // of it, a tick the glide held (moving) included, so the edge's water is the new view's.
+      const from = this.previous && this.previous !== shot && sameSpot(this.previous, was) ? this.previous : was;
       const wo = was.view.origin;
       for (let i = 0; i < SIDE * SIDE; i++) {
         const [x, y] = [i % SIDE, Math.floor(i / SIDE)];
         const [mx, my] = [wrapped(wo.x + x, view.wrap), wrapped(wo.y + y, view.wrap)];
         const [rx, ry] = [near(mx - o.x, view.wrap), near(my - o.y, view.wrap)];
         if (rx >= 0 && rx < SIDE && ry >= 0 && ry < SIDE) continue;
-        const block = was.bare.get(i) ?? cut(was.picture, x, y);
+        const block = from.bare.get(i) ?? cut(from.picture, x, y);
         this.ring.set(`${mx},${my}`, block);
       }
       for (const key of [...this.ring.keys()]) {
@@ -258,6 +266,14 @@ export class ViewGlide {
     this.glide.update(view.scene, places, view.wrap, now);
   }
 }
+
+/** Whether two views stand at the same place in the same scene: one drawn again where the other was. */
+const sameSpot = (a: Shot, b: Shot): boolean =>
+  a.view.scene === b.view.scene &&
+  a.view.origin !== null &&
+  b.view.origin !== null &&
+  a.view.origin.x === b.view.origin.x &&
+  a.view.origin.y === b.view.origin.y;
 
 /** `n` on a map `wrap` squares round (0: none), as a place on it. */
 const wrapped = (n: number, wrap: number): number => (wrap > 0 ? ((n % wrap) + wrap) % wrap : n);
