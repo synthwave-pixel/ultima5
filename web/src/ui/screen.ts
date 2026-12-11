@@ -369,9 +369,9 @@ export class Screen implements Platform {
       },
       party: (tile, x, y, figures, terrain, floor, place) =>
         fb.party(tile, figures, TILE_X + x * 16, TILE_Y + y * 16, terrain, floor, place),
-      icon: (tile, x, y, size, trim, tint) => {
+      icon: (tile, x, y, size, trim, tint, open) => {
         if (this.look !== 'standard' || !this.standard) return false;
-        const px = this.standard.figure(tile);
+        const px = open ? openFigure(this.standard.figure(tile)) : this.standard.figure(tile);
         fb.drawScaled(tint === undefined ? px : this.tintedFigure(px, tint), [x, y, size, size], trim);
         return true;
       },
@@ -1828,4 +1828,22 @@ function wallOf(res: Uint8Array, i: number): WallOf | undefined {
   const stone = picture(res, 9);
   if (!stone) return undefined;
   return { plain: picture(res, twin), stone, ahead: (i & 0xf8) === 8 || (i & 0xfc) === 0x18 };
+}
+
+/** Figures drawn open, by the figure, made once each. */
+const openFigures = new WeakMap<Uint32Array, Uint32Array>();
+/** Near-black: every channel under this. */
+const NEAR_BLACK = 0x20;
+
+/**
+ * A figure with its near-black let through (io.ts icon's `open`): the dungeon map's ladder over the cobbles, its dark
+ * shaft between the rungs showing the floor (the owner's, 2026-12-11). Pixels in memory order (0xAABBGGRR).
+ */
+export function openFigure(px: Uint32Array): Uint32Array {
+  let out = openFigures.get(px);
+  if (!out) {
+    out = px.map((v) => ((v & 0xff) < NEAR_BLACK && ((v >>> 8) & 0xff) < NEAR_BLACK && ((v >>> 16) & 0xff) < NEAR_BLACK ? 0 : v));
+    openFigures.set(px, out);
+  }
+  return out;
 }

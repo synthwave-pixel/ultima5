@@ -191,9 +191,11 @@ export interface Draw {
   /**
    * The Standard art's `tile` shrunk or grown into the square of `size` EGA pixels at (x, y), over what is there (the
    * dungeon map's cells); `trim` fits its figure to the square; `tint` (0xRRGGBB) lays a light on it as a dungeon's lies
-   * on its grey stone (colours.ts tinted). False where the look has no such art (the EGA look), and nothing is drawn.
+   * on its grey stone (colours.ts tinted); `open`, its near-black let through, what is beneath showing (screen.ts
+   * openFigure: a ladder's shaft on the cobbles). False where the look has no such art (the EGA look), and nothing is
+   * drawn.
    */
-  icon?(tile: number, x: number, y: number, size: number, trim?: boolean, tint?: number): boolean;
+  icon?(tile: number, x: number, y: number, size: number, trim?: boolean, tint?: number, open?: boolean): boolean;
   /**
    * The game's screen (frame, panels, menus) is up, or not (the intro and ending's full pictures): the Standard look
    * themes the first only - from row `fromRow` down. With `only` (EGA pixels, inclusive), that rectangle is added to

@@ -89,7 +89,8 @@ export type Kind =
  * middle where the original drew one (a pit, a field). No tiles: the look draws the map's own shapes.
  */
 export interface CellLook {
-  tiles: { tile: number; tint?: number }[];
+  /** `open`: its near-black let through, the tile beneath showing (io.ts icon). */
+  tiles: { tile: number; tint?: number; open?: boolean }[];
   box?: number;
 }
 
@@ -162,7 +163,7 @@ function tiled(g: GameCore, lv: MapLevel, kind: Kind, px: number, py: number, n:
   const d = g.draw;
   const { tiles, box } = lv.look(kind, field);
   if (tiles.length === 0) return false;
-  for (const [k, t] of tiles.entries()) if (!d.icon?.(t.tile, px, py, n, false, t.tint) && k === 0) return false;
+  for (const [k, t] of tiles.entries()) if (!d.icon?.(t.tile, px, py, n, false, t.tint, t.open) && k === 0) return false;
   if (box !== undefined) {
     const r = Math.max(1, Math.round(n / 5));
     const [cx, cy] = [px + Math.round(n / 2), py + Math.round(n / 2)];
