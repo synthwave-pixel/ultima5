@@ -443,7 +443,8 @@ export function overlayActors(g: Game): void {
     a0.y = s.y;
     a0.z = s.level;
     a0.tile = a0.anim = s.partyTile;
-    // A moongate shows as risen (0xdd) near the party and lowered (0x1c) further out.
+    // The desert's mirage: a pool (0x1c) seen from afar, the bare desert (0xdd) once the party is a square or two off
+    // (the distances are squared: dx² + dy² up to 5).
     for (let y = 0; y < 11; y++) {
       for (let x = 0; x < 11; x++) {
         const v = viewAt(g, x, y);
