@@ -645,6 +645,7 @@ export async function chooseTwoColumns(g: GameCore, title: string, items: Item[]
   const cell = (x: number, y: number, i: number, chosen: boolean): void => {
     const fg = t.win.fg;
     if (items[i].enabled === false || items[i].dim) t.win.fg = 8;
+    else if (items[i].colour !== undefined) t.win.fg = items[i].colour;
     if (chosen) t.inverse = true;
     put(g, x, y, items[i].label);
     t.inverse = false;
