@@ -99,6 +99,8 @@ export interface Item {
   colour?: number | undefined;
   /** What the line is, said at the foot of the list while the bar is on it (a setting's explanation). */
   note?: string;
+  /** A character of the moons' font (font 1) drawn over the label's first (Gate Travel's phases: gatePhases.ts). */
+  glyph?: number;
 }
 
 /** The map's square, left and right, in EGA pixels: inside the screen's frame. */
@@ -299,6 +301,12 @@ function row(g: GameCore, y: number, item: Item | undefined, chosen: boolean, le
   if (chosen) t.inverse = true;
   // Never past its width: a line too long for a narrow box is cut, not run over its frame.
   put(g, 0, y, text.slice(0, width).padEnd(width));
+  if (item?.glyph !== undefined) {
+    const font = t.font;
+    t.font = 1;
+    put(g, lettered ? 2 : 0, y, String.fromCharCode(item.glyph));
+    t.font = font;
+  }
   t.inverse = false;
   w.fg = fg;
 }

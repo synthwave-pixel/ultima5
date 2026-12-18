@@ -108,7 +108,13 @@ async function shrineOfVirtue(g: Game): Promise<void> {
     for (let paid = false; !paid; ) {
       g.print(msg(g, 0x474)); // "\n\nOffer how many hundredweights gold? "
       let k: number;
-      do k = await getDigit(g, true);
+      // On a controller the hundreds are dialled as the gold they are, no more than the party has.
+      do
+        k = await getDigit(g, true, Math.min(9, Math.floor(s.gold / 100)), {
+          title: 'Offering',
+          shown: (n) => `${n * 100} G`,
+          caption: () => `You have ${s.gold} G`,
+        });
       while (k < 0x30 || k > 0x39);
       g.printChar(k);
       hundreds = k - 0x30;

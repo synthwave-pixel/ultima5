@@ -60,7 +60,7 @@ import { holdFullPanel, withFullPanel } from './layout.ts';
 import { isCaster } from './rest.ts';
 import { drawSpellCard, makeable, recipe, withManaPanel } from './magicPanel.ts';
 import { cue } from './cues.ts';
-import { directing, getChar, getDigit, getNumber, neediest, type Need, selectMember, upper, whoActs } from './input.ts';
+import { dialled, directing, getChar, getNumber, neediest, type Need, selectMember, upper, whoActs } from './input.ts';
 import { K } from './io.ts';
 import { nightSky, viewGem } from './look.ts';
 import { toMoonstone } from './moongate.ts';
@@ -898,7 +898,8 @@ function sparedOurs(g: Game, i: number): boolean {
 async function porRelVas(g: Game): Promise<number> {
   if ((g.s.partyTile & 0xf0) === 0x20) return 0;
   g.say(0x45e7); // "To phase: "
-  const k = await getDigit(g, false, 8); // the phase of the moon whose stone it is, 1 to 8
+  // The phase of the moon whose stone it is, 1 to 8: typed, or on a controller chosen from where each goes (#106).
+  const k = dialled(g) ? await (await import('./gatePhases.ts')).choosePhase(g) : await getChar(g);
   if (k > 0x20) g.printChar(k);
   g.printChar('\n');
   // No phase given (B, the space bar): the spell is not cast after all - its mixture and magic kept, no turn spent.

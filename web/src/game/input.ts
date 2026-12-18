@@ -714,12 +714,23 @@ export async function getString(g: Game, max: number): Promise<string> {
  * One digit, where the game asks for a single key of them ("For how many
  * hours? (1-9)"): typed, or on a controller dialled - up and down through
  * the digits, A to say it, B for none (Space, as the prompts take it).
- * Nothing is left printed; the prompt prints what it is given.
+ * Nothing is left printed; the prompt prints what it is given. `dial`
+ * heads the dial and says its numbers (the shrine's hundreds as gold),
+ * as amount takes them; with none it asks "How many?".
  */
-export async function getDigit(g: Game, zero = false, most = 9): Promise<number> {
-  if (g.options.input !== 'controller' || typed.length !== 0) return getChar(g);
+/** Whether a question is answered on a controller's dial or list (no typed keys waiting), not typed as in 1988. */
+export const dialled = (g: Game): boolean => g.options.input === 'controller' && typed.length === 0;
+
+export async function getDigit(
+  g: Game,
+  zero = false,
+  most = 9,
+  dial: { title?: string; shown?: (n: number) => string; caption?: (n: number) => string } = {},
+): Promise<number> {
+  if (!dialled(g)) return getChar(g);
   const { amount } = await import('./menu.ts');
-  const n = await amount(g, zero ? 0 : 1, most, 1);
+  const low = zero ? 0 : 1;
+  const n = await amount(g, low, Math.max(low, most), Math.min(1, Math.max(low, most)), dial);
   // Where nought is an answer (no gold offered at a shrine) B gives it; elsewhere B is Space, which the prompts
   // take for none.
   return n < 0 ? (zero ? 0x30 : K.Space) : 0x30 + n;
