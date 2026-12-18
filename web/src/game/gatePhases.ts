@@ -7,8 +7,8 @@
  * to a gate (moongate.ts toMoonstone), and a stone may be dug up and
  * buried anywhere.
  *
- * A stone in a town or dungeon is named by the place and its level (the
- * party carried it there, so knows it). A stone outdoors, in Britannia or
+ * A stone in a town or dungeon is named by the place, a dungeon's level
+ * after it in brackets (the party carried it there, so knows it). A stone outdoors, in Britannia or
  * the Underworld, is named by the nearest place on the map, as the map
  * calls it (a name, or "Towne?" till the name is learnt) - or "?" where
  * the party has never seen its square. A stone the party carries has
@@ -44,10 +44,8 @@ function whereStone(g: Game, i: number): string {
     const loc = readLocations(g.data.ovl).find((l) => l.id === held);
     if (!loc) return '?';
     const name = titled(loc.name);
-    const level = (z << 24) >> 24; // a town's basement is -1
-    if (loc.id > SETTLEMENTS) return `${name}, level ${level + 1}`;
-    if ((loc.levels?.length ?? 1) < 2) return name;
-    return `${name}, ${level < 0 ? 'basement' : `level ${level + 1}`}`;
+    // A dungeon's level in brackets; a town's floor is left out, to keep the line short.
+    return loc.id > SETTLEMENTS ? `${name} (${z + 1})` : name;
   }
   const under = z !== 0;
   const x = s.moonstoneX[i];
@@ -67,7 +65,7 @@ function whereStone(g: Game, i: number): string {
 export function gateLines(g: Game): Item[] {
   return Array.from({ length: 8 }, (_, i) => {
     const where = whereStone(g, i);
-    return { label: `${i + 1} - ${where}`, glyph: 0x30 + i, enabled: where !== 'carried' };
+    return { label: `${i + 1} ${where}`, glyph: 0x30 + i, enabled: where !== 'carried' };
   });
 }
 

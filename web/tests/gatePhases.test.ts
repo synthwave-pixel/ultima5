@@ -13,10 +13,10 @@ describe('Gate Travel: where each phase goes', () => {
     expect(lines).toHaveLength(8);
     lines.forEach((l, i) => {
       expect(l.glyph).toBe(0x30 + i);
-      expect(l.label).toMatch(/^. - /);
+      expect(l.label).toMatch(/^. /);
     });
     // A new game has seen none of the gates' squares.
-    expect(lines.every((l) => l.label.endsWith('- ?'))).toBe(true);
+    expect(lines.every((l) => l.label.endsWith(' ?'))).toBe(true);
   });
 
   it('names a stone outdoors by the nearest place on the map, once its square is seen', () => {
@@ -24,29 +24,29 @@ describe('Gate Travel: where each phase goes', () => {
     const s = g.s;
     for (let i = 0; i < 8; i++) g.fog.mark(s.moonstoneZ[i] !== 0, s.moonstoneX[i], s.moonstoneY[i]);
     const lines = gateLines(g);
-    expect(lines.some((l) => l.label.endsWith('- ?'))).toBe(false);
+    expect(lines.some((l) => l.label.endsWith(' ?'))).toBe(false);
     // Each named by a place, or what the place looks like till its name is learnt ("Towne?").
-    for (const l of lines) expect(l.label.length).toBeGreaterThan(4);
+    for (const l of lines) expect(l.label.length).toBeGreaterThan(3);
   });
 
-  it('names a stone in a town or dungeon by the place, and its level', () => {
+  it('names a stone in a town by the place, in a dungeon by the place and its level', () => {
     const { g } = newGame();
     const locs = readLocations(g.data.ovl);
     const shame = locs.find((l) => l.name.toUpperCase() === 'SHAME')!;
     g.s.moonstoneHeld[2] = shame.id;
     g.s.moonstoneZ[2] = 2;
-    expect(gateLines(g)[2].label).toBe('3 - Shame, level 3');
+    expect(gateLines(g)[2].label).toBe('3 Shame (3)');
     const yew = locs.find((l) => l.name.toUpperCase() === 'YEW')!;
     g.s.moonstoneHeld[4] = yew.id;
-    g.s.moonstoneZ[4] = 0;
-    expect(gateLines(g)[4].label).toMatch(/^5 - Yew/);
+    g.s.moonstoneZ[4] = 1;
+    expect(gateLines(g)[4].label).toBe('5 Yew');
   });
 
   it('shows a stone the party carries, and will not take it', () => {
     const { g } = newGame();
     g.s.moonstoneHeld[0] = 0xff;
     const line = gateLines(g)[0];
-    expect(line.label).toBe('1 - carried');
+    expect(line.label).toBe('1 carried');
     expect(line.enabled).toBe(false);
   });
 
