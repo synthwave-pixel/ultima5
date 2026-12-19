@@ -5,6 +5,7 @@ import { runtimeCaching } from './tools/serviceWorker.ts';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { landingManifest, pagesLanding } from './tools/dev/landing.ts';
 
 /** The developer's own copy of the DOS files, for the tests and the dev server (gamedata/README.md). */
 const GAMEDATA = fileURLToPath(new URL('../gamedata/ultima5', import.meta.url));
@@ -88,6 +89,8 @@ export default defineConfig(({ mode }) => ({
   // VITE_BASE lets a deployment under a sub-path (GitHub Pages) prefix asset URLs.
   base: process.env.VITE_BASE ?? '/',
   plugins: [
+    // The GitHub Pages build's landing page (VITE_LANDING=1 only; tools/dev/landing.ts).
+    pagesLanding(),
     devGameData(),
     debugIndex(),
     // `npm run dev:https`: the dev server over HTTPS, on a certificate of its own making (the browser warns once), so
@@ -101,6 +104,7 @@ export default defineConfig(({ mode }) => ({
         name: 'Ultima V',
         short_name: 'Ultima V',
         description: 'Ultima V: Warriors of Destiny, on a new engine, with your own copy of the game',
+        ...landingManifest(),
         display: 'standalone',
         orientation: 'landscape',
         background_color: '#000000',
