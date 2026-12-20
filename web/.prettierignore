@@ -3,3 +3,5 @@ node_modules
 public
 # Written by the effects render (tools/sfx/render.ts) as it lays the sounds out.
 src/audio/sfxManifest.json
+# Ultima IV's own exports, kept byte for byte as its port wrote them (tests/u4Import.test.ts).
+tests/u4saves

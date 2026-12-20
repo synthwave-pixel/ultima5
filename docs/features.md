@@ -1563,6 +1563,30 @@ name; the name can be changed there, and the game says the name it was
 saved by. Cancelling the picker saves nothing.
 Import's From a file opens Android's picker for a file to read.
 
+Import Ultima IV Save (Manage Saves) brings an Avatar over from the
+Ultima IV port's export, as 1988's transfer from Ultima IV did, but
+nothing of their strength: no stats, experience, level, gold or items.
+The character is made as a new one is, every answer already chosen as
+it was in Ultima IV, to keep with one press or change: the name (cut to
+eight letters), Lady or Sir, the look at the mirror, the rules at Thine
+Adventure, and the gypsy's seven questions in the order Ultima IV asked
+them, each starting on the answer given there. In the Enhanced look the
+Avatar starts at that answer's bowl with its fire lit; in the original
+looks the question ends with *(Return: A, as in Ultima IV)*, and A and B
+answer as ever. Answer one differently and the questions after are drawn
+as usual, each starting on the virtue Ultima IV favoured more. Stats come
+only from the answers, so an Avatar who finished Ultima IV and one who
+had just begun, read alike, start alike. An older export without the
+questions gives the virtues' counts, or only the class, and a reading
+is built from those that gives the same counts. The game made knows the
+mantras learnt and has each shrine reached found on the map (but
+Spirituality's, which Ultima V finds when the Avatar kneels there), the
+companions wear the looks they had, and the game's own settings come
+too (the tiles, font, scanlines and the like; Ranged fights are Ultima
+IV's alone, and input and volume stay the device's). An Ultima V export,
+a newer Ultima IV's or anything else is refused with why, and the plain
+Import, given an Ultima IV export, points here.
+
 ## Under the hood: how the Enhanced interface is drawn
 
 - **The screen** is 1280 by 800, four times the EGA's each way, a tile 64

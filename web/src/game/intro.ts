@@ -32,6 +32,7 @@ import { animateActors, clockTick } from './frame.ts';
 import { groundAmong, isGround } from './world.ts';
 import { actor, actorSlots } from './actors.ts';
 import { freshObjects } from './objectMigration.ts';
+import { applyU4Learning, preferred, type Asked, type GypsyPlan, type U4Avatar } from './u4Import.ts';
 
 /** The proportional text's layout (D_5146..D_5158): two column spans by height, the space's width, and the pen. */
 export interface Prose {
@@ -52,6 +53,12 @@ export function splitQuestion(text: string): { question: string; a: string; b: s
   const m = text.match(/^(.*?)\s+A\)\s+(.*?);?\s+or\s+B\)\s+(.*)$/is);
   return m ? { question: m[1], a: m[2], b: m[3] } : null;
 }
+
+/**
+ * A gypsy's question in the original looks with its answer already chosen (an imported Ultima IV Avatar's, `key` 0x41
+ * or 0x42) said at its end - on its last line, which every question leaves room on within the prose's box.
+ */
+export const withAnswer = (words: string, key: number): string => `${words} {(Return: ${String.fromCharCode(key)}, as in Ultima IV)`;
 
 /** The title's little scenes as a place for the tile art (io.ts Place): a settlement's map, none of the game's. */
 export const SCENE_MAP = 0x100;
@@ -717,6 +724,12 @@ export class Intro {
   private used = new Uint8Array(8);
   private lost = new Uint8Array(8);
   private stats = { int: 0, dex: 0, str: 0 };
+  /**
+   * An imported Ultima IV Avatar's reading (u4Import.ts): each question put as it was asked there with its answer
+   * chosen, while the player keeps to it; once they answer otherwise, the pairs are drawn as ever, the answer the
+   * reading favours chosen (u4Import.ts preferred). Null for a character of Ultima V's own.
+   */
+  private reading: { plan: GypsyPlan; at: number; kept: boolean } | null = null;
 
   /** FONT_0998: a virtue not yet shown this round nor lost. */
   private pickVirtue(): number {
@@ -733,9 +746,21 @@ export class Intro {
     const fx = this.fx;
     this.prose.x = 0;
     this.prose.y = 0x98;
-    let a = this.pickVirtue();
-    let b = this.pickVirtue();
+    const r = this.reading;
+    const planned: Asked | undefined = r?.kept ? r.plan.asked[r.at] : undefined;
+    let a: number;
+    let b: number;
+    if (planned) {
+      [a, b] = [planned.a, planned.b];
+      this.used[a] = this.used[b] = 1;
+    } else {
+      a = this.pickVirtue();
+      b = this.pickVirtue();
+    }
     const [lo, hi, first] = a > b ? [b, a, 0x42] : [a, b, 0x41];
+    // The answer already chosen (an imported Avatar's), as the key that takes it: A the lower virtue's, B the higher's.
+    const chosen = planned ? planned.won : r ? preferred(r.plan.picks, a, b) : -1;
+    const pre = chosen < 0 ? 0 : chosen === lo ? 0x41 : 0x42;
     const cx = g.data.bytes(0x51fc, 8);
     const cy = g.data.bytes(0x5204, 8);
     // The braziers and their virtues, where 1988 has them.
@@ -755,18 +780,25 @@ export class Intro {
     let k: number;
     if (split && fx.choice?.(split.question, split.a, split.b, -1, ULTIMA5_CHOICE)) {
       // The Standard look: the Avatar walked to a bowl, and A taken there.
-      k = (await this.chooseBowl(split.question, split.a, split.b)) === 0 ? 0x41 : 0x42;
+      k = (await this.chooseBowl(split.question, split.a, split.b, pre ? pre - 0x41 : -1)) === 0 ? 0x41 : 0x42;
     } else {
-      this.proseText(words);
+      // An answer already chosen is said after the question, and Return (or Start) takes it; A and B answer as ever.
+      this.proseText(pre ? withAnswer(words, pre) : words);
       fx.transfer(1, 0, 0, 0, 319, 199);
       do {
         k = upper(await this.anyKey());
         // A controller's A and B answer A and B, and so do the keys that stand for them (Z and X).
         if (k === Pad.A || k === 0x5a) k = 0x41;
         else if (k === Pad.B || k === 0x58) k = 0x42;
+        else if (pre && (k === K.Enter || k === Pad.Start)) k = pre;
       } while (k !== 0x41 && k !== 0x42);
     }
     if (k !== first) [a, b] = [b, a];
+    if (r) {
+      // Another answer than the reading's: the pairs after are no longer its.
+      if (planned && a !== planned.won) r.kept = false;
+      r.at++;
+    }
     this.stats.int += g.data.bytes(0x5164, 8)[a];
     this.stats.dex += g.data.bytes(0x516c, 8)[a];
     this.stats.str += g.data.bytes(0x5174, 8)[a];
@@ -777,11 +809,12 @@ export class Intro {
    * The Standard look's answer to the gypsy: the Avatar stands between the bowls, the d-pad walks it to one - its
    * fire stirs, its answer turns from grey to white - and A (or Return) takes it. 0 the left bowl, 1 the right.
    */
-  private async chooseBowl(question: string, left: string, right: string): Promise<number> {
+  private async chooseBowl(question: string, left: string, right: string, start = -1): Promise<number> {
     const g = this.g;
     const fx = this.fx;
-    let side = -1;
-    let x = STAGE.centre;
+    // An answer already chosen (an imported Avatar's): the Avatar stands at its bowl, its fire lit, for A to take.
+    let side = start;
+    let x = start < 0 ? STAGE.centre : STAGE.bowls[start];
     let lit = -1;
     let taken = false;
     for (;;) {
@@ -812,8 +845,12 @@ export class Intro {
     return side;
   }
 
-  /** FONT_0b0a: name, how the Avatar is addressed, the seven dilemmas; the new game is saved. True if one was made. */
-  async createCharacter(): Promise<boolean> {
+  /**
+   * FONT_0b0a: name, how the Avatar is addressed, the seven dilemmas; the new game is saved. True if one was made. An
+   * Ultima IV Avatar brought in (`u4`, u4Import.ts) has each answer chosen already, to keep or change, and what they
+   * learnt and played by put into the game made.
+   */
+  async createCharacter(u4: U4Avatar | null = null): Promise<boolean> {
     // The name and address are asked in the title's box, which keeps its copper; the gypsy's pages after take it off.
     this.g.draw.chrome?.(true, TITLE_MENU_ROW);
     const g = this.g;
@@ -842,11 +879,14 @@ export class Intro {
     // The name, then how the Avatar is addressed, then (with the Modern PC tiles) the appearance, in the title's
     // bedroom before its mirror - B at each going back to the one before; any other set keeps the Avatar as drawn, and
     // the appearance can be made at a mirror later.
-    g.appearance = { ...DEFAULT_APPEARANCE };
+    // An Ultima IV Avatar's look and their companions' come with them: the mirror starts from theirs, and in a look
+    // with no mirror they are kept for one that has (appearance.ts customisable).
+    g.appearance = u4 ? { ...u4.appearance } : { ...DEFAULT_APPEARANCE };
     g.companionLooks.clear();
-    let name = '';
+    for (const [who, look] of u4?.companions ?? []) g.companionLooks.set(who, { ...look });
+    let name = u4?.name ?? '';
     // How the Avatar is addressed, once answered: chosen again where the question is come back to.
-    let address: number | undefined;
+    let address: number | undefined = u4?.gender;
     let step: 'name' | 'address' | 'appearance' = 'name';
     for (;;) {
       if (step === 'name') {
@@ -881,7 +921,7 @@ export class Intro {
       }
     }
     g.draw.avatar?.(g.appearance, addressedAsLady(g));
-    await askAdventure(g);
+    await askAdventure(g, 1988, u4?.settings?.rules);
     g.titleIdle = null;
     g.draw.chrome?.(false);
     Object.assign(this.prose, { x: 0, y: 9, left: [0, 0xaf], right: [0x140, 0x140], top: 0x59, bottom: 200 });
@@ -900,11 +940,13 @@ export class Intro {
     this.stats = { int: m.int, dex: m.dex, str: m.str };
     this.used.fill(0);
     this.lost.fill(0);
+    this.reading = u4 ? { plan: u4.gypsy, at: 0, kept: true } : null;
     for (let i = 0; i < 4; i++) await this.dilemma(cards);
     this.used.fill(0);
     for (let i = 0; i < 2; i++) await this.dilemma(cards);
     this.used.fill(0);
     await this.dilemma(cards);
+    this.reading = null;
     Object.assign(this.prose, { x: 0, y: 0, top: 0x5a, space: 4 });
     this.prose.left[1] = 0;
     this.prose.right[1] = 0xa6;
@@ -928,6 +970,14 @@ export class Intro {
     g.printChar(0xff);
     t.moveTo(0, 10);
     g.tipsShown = new Set(); // its first turn points to the Tips (run.ts journeyOnward), its fights give theirs
+    if (u4) {
+      applyU4Learning(g, u4);
+      // The settings they played Ultima IV by, but the rules just chosen (Thine Adventure began at theirs).
+      if (u4.settings) {
+        Object.assign(g.options, u4.settings, { rules: g.options.rules });
+        g.hooks.applyOptions?.(g.options);
+      }
+    }
     // A character of their own, beside any others kept (characters.ts), with the settings in use as theirs.
     chooseCharacter(newCharacter());
     saveOptions(g.options);
@@ -1254,7 +1304,7 @@ export class Intro {
       idle: () => this.fx.nextWDFrame(),
       playTheme: () => playTune(g, Tune.Theme, 'title'),
       quiet: () => playTune(g, Tune.None),
-      newCharacter: async () => {
+      newCharacter: async (u4) => {
         const t = g.text;
         // The theme plays on while the character is made, the flames flickering behind its questions (not the
         // Appearance screen's, which covers them), up to the gypsy's pages, which have their own tune.
@@ -1262,7 +1312,7 @@ export class Intro {
         // A new character is one more beside those kept (characters.ts): nothing of anyone's is put by for it. The
         // character is made below the logo and its flames, the name asked where the menu was, as in 1988.
         try {
-          await this.createCharacter();
+          await this.createCharacter(u4 ?? null);
         } finally {
           g.titleIdle = null;
         }

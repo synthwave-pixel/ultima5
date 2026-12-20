@@ -12,6 +12,7 @@ import type { GameCore } from './gameCore.ts';
 import { choose, confirm, transferLines, WIDTH, type Item, type Setting } from './menu.ts';
 import { characters, deleteCharacter, savedWhen, type Character } from './storage.ts';
 import { saveCodec, type StoredSave } from './saveCodec.ts';
+import type { U4Avatar } from './u4Import.ts';
 
 /** How many lines of the list each character takes. */
 const LINES = 3;
@@ -120,9 +121,11 @@ export async function pickCharacter(g: GameCore, redraw: () => Promise<void>): P
  * Returns 'deleted' where a character went (the title then forgets whose game it had), 'left' where the game is to be
  * taken up anew (an import, the files removed), else null.
  */
-export async function manageSavesMenu(g: GameCore, redraw: () => Promise<void>): Promise<'deleted' | 'left' | null> {
+export async function manageSavesMenu(g: GameCore, redraw: () => Promise<void>): Promise<'deleted' | 'left' | { u4: U4Avatar } | null> {
   const box = boxes(redraw);
   let deleted = false;
+  /** An Ultima IV Avatar to make anew (Import Ultima IV Save), read and checked: the title makes them (titleMenu.ts). */
+  let u4: U4Avatar | null = null;
   let at = 0;
   for (;;) {
     const kept = characters().length > 0;
@@ -131,6 +134,16 @@ export async function manageSavesMenu(g: GameCore, redraw: () => Promise<void>):
       // Notes short enough for the box's three lines (Settings' are wider).
       { ...exporting, note: 'A game, to the clipboard or a file.', enabled: exporting.enabled !== false && kept },
       { ...importing, note: 'A game from the clipboard or a file.' },
+      {
+        label: 'Import Ultima IV Save',
+        key: 0x55,
+        note: 'An Ultima IV Avatar, made anew here.',
+        enabled: !!g.hooks.transfer,
+        act: async () => {
+          const { importU4 } = await import('./transfer.ts');
+          u4 = await importU4(g);
+        },
+      },
       {
         label: 'Delete Character',
         key: 0x44,
@@ -167,5 +180,6 @@ export async function manageSavesMenu(g: GameCore, redraw: () => Promise<void>):
     if (at === -2) continue; // to be drawn anew
     if (at < 0) return deleted ? 'deleted' : null;
     if (typeof (await lines[at].act?.()) === 'number') return 'left';
+    if (u4) return { u4 };
   }
 }

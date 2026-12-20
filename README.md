@@ -134,7 +134,10 @@ The game saves itself in the browser's storage (the desktop and Android
 apps each keep their own), and resumes on the next visit. Export saved
 game and Import saved game (Manage Saves on the title menu, or Settings
 in play) carry a game between browsers,
-devices and the apps, as text on the clipboard or in a file.
+devices and the apps, as text on the clipboard or in a file. Import
+Ultima IV Save, also in Manage Saves, brings an Avatar over from the
+Ultima IV port: their name, look, mantras, shrines and gypsy answers,
+but none of their stats.
 
 **Back up your saved game.** Browsers can clear a site's storage on their
 own: Safari and every other iOS browser delete it after seven days without

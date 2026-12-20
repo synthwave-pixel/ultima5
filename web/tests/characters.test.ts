@@ -433,11 +433,17 @@ describe('the title’s Manage Saves', () => {
   it('offers Export, Import, Delete Character and Remove game files; with none kept, Export and Delete grey', async () => {
     const { g } = await atTitle(K.Up, Pad.A);
     expect(g.menuShown?.title).toBe('Manage Saves');
-    expect(g.menuShown?.labels).toEqual(['Export saved game', 'Import saved game', 'Delete Character', 'Remove game files']);
+    expect(g.menuShown?.labels).toEqual([
+      'Export saved game',
+      'Import saved game',
+      'Import Ultima IV Save',
+      'Delete Character',
+      'Remove game files',
+    ]);
     // Nothing kept to export or delete. (Import and Remove game files follow the page's hooks, which the test
     // platform has not.)
     const enabled = g.menuShown?.enabled ?? [];
-    expect([enabled[0], enabled[2]]).toEqual([false, false]);
+    expect([enabled[0], enabled[3]]).toEqual([false, false]);
   });
 
   it('deletes the only character, after which Journey Onward is grey, the settings as they were', async () => {
@@ -458,7 +464,7 @@ describe('the title’s Manage Saves', () => {
   it('goes back to the top, not on to Remove game files, once the last character is deleted', async () => {
     make('Iolo', 7);
     chooseCharacter(null);
-    // Manage Saves; Delete Character; Iolo; Yes - then Manage Saves again, waiting.
+    // Manage Saves; Delete Character (past Import Ultima IV Save); Iolo; Yes - then Manage Saves again, waiting.
     const { g } = await atTitleWith(
       (g) => {
         g.hooks.transfer = {} as Transfer;
@@ -466,6 +472,7 @@ describe('the title’s Manage Saves', () => {
       },
       K.Up,
       Pad.A,
+      K.Down,
       K.Down,
       K.Down,
       Pad.A,

@@ -16,6 +16,7 @@ import { choose, showText, wrap } from './menu.ts';
 import { loadOptions, normaliseOptions, saveOptions, type Options } from './settings.ts';
 import { characters, currentCharacter, deleteCharacter, localSave, roomForCharacter, type Character } from './storage.ts';
 import { saveCodec, type StoredSave } from './saveCodec.ts';
+import { readU4Export, type U4Avatar } from './u4Import.ts';
 
 /** What the page can carry a game's text through. Each throws where the page may not. */
 export interface Transfer {
@@ -160,14 +161,13 @@ export async function exportGame(g: GameCore): Promise<void> {
 }
 
 /**
- * Import: a game from the clipboard or a file, checked, and kept once the player says so - a new character, or, where
- * one of the same name is kept, in their game's place if the player would rather. True if it was: the page is then
- * loaded again, to start from the title with it.
+ * A game's text, from the clipboard or a file as the player chooses (under `title`): null where none came - none picked,
+ * or why not said.
  */
-export async function importGame(g: GameCore): Promise<boolean> {
+async function importSource(g: GameCore, title: string): Promise<string | null> {
   const t = g.hooks.transfer;
-  if (!t) return false;
-  const from = await choose(g, 'Import', [{ label: 'From the clipboard' }, { label: 'From a file' }], 0, true);
+  if (!t) return null;
+  const from = await choose(g, title, [{ label: 'From the clipboard' }, { label: 'From a file' }], 0, true);
   let text: string | null;
   if (from === 0) {
     try {
@@ -175,25 +175,87 @@ export async function importGame(g: GameCore): Promise<boolean> {
     } catch {
       // The clipboard not to be read here (a browser that will not, an app's web view): the page's box to paste into.
       if (!t.pasteBox) {
-        await say(g, 'Import', 'The clipboard cannot be read here.');
-        return false;
+        await say(g, title, 'The clipboard cannot be read here.');
+        return null;
       }
       text = (await t.pasteBox())?.trim() ?? null;
-      if (text === null) return false;
+      if (text === null) return null;
     }
     if (!text) {
-      await say(g, 'Import', 'The clipboard is empty.');
-      return false;
+      await say(g, title, 'The clipboard is empty.');
+      return null;
     }
   } else if (from === 1) {
     try {
       text = (await t.open()).trim();
     } catch {
-      await say(g, 'Import', 'The file could not be read.');
-      return false;
+      await say(g, title, 'The file could not be read.');
+      return null;
     }
-    if (!text) return false; // none picked
-  } else return false;
+    if (!text) return null; // none picked
+  } else return null;
+  return text;
+}
+
+/** The game an exported game's text says it is ("ultima4"), where it reads as one at all. */
+function gameOf(text: string): unknown {
+  for (const t of [text, mendImport(text)]) {
+    try {
+      return (JSON.parse(t) as { game?: unknown } | null)?.game;
+    } catch {
+      /* the next */
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Import Ultima IV Save (Manage Saves): an Ultima IV export from the clipboard or a file, read as the Avatar to make anew
+ * here (u4Import.ts) - or null, why not said: no room for another character, or the file will not do.
+ */
+export async function importU4(g: GameCore): Promise<U4Avatar | null> {
+  const title = 'Import Ultima IV Save';
+  if (!roomForCharacter()) {
+    await say(g, title, `${MAX_CHARACTERS} characters are kept, all there is room for: delete one to import another.`);
+    return null;
+  }
+  const text = await importSource(g, title);
+  if (text === null) return null;
+  const random = (lo: number, hi: number): number => g.random(lo, hi);
+  try {
+    try {
+      return readU4Export(text, random);
+    } catch (e) {
+      // As an Ultima V export: mended of what transit did to it, where it does not read as it came.
+      try {
+        return readU4Export(mendImport(text), random);
+      } catch {
+        throw e;
+      }
+    }
+  } catch (e) {
+    await say(g, title, `That will not do: ${(e as Error).message}.`);
+    return null;
+  }
+}
+
+/**
+ * Import: a game from the clipboard or a file, checked, and kept once the player says so - a new character, or, where
+ * one of the same name is kept, in their game's place if the player would rather. True if it was: the page is then
+ * loaded again, to start from the title with it.
+ */
+export async function importGame(g: GameCore): Promise<boolean> {
+  const text = await importSource(g, 'Import');
+  if (text === null) return false;
+  // An Ultima IV game is no Ultima V one, but its Avatar can come over: where, said.
+  if (gameOf(text) === 'ultima4') {
+    await say(
+      g,
+      'Import',
+      "That is an Ultima IV game. Manage Saves' Import Ultima IV Save, at the title, brings its Avatar into Ultima V.",
+    );
+    return false;
+  }
   let file: Exported;
   try {
     file = readImport(text);

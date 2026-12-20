@@ -9,6 +9,7 @@
 
 import { TICK_MS } from './effects.ts';
 import type { GameCore } from './gameCore.ts';
+import type { Rules } from './settings.ts';
 import { asPad, typedKey, upper } from './input.ts';
 import { K, Pad } from './io.ts';
 import { menuSound } from './menu.ts';
@@ -243,7 +244,7 @@ export async function askName(g: GameCore, max: number, at: number, start = '', 
  * given, kept with them as they are made (createCharacter). Backing out leaves them as they are.
  * `classicYear`, the year the game came out, in Classic's words (Ultima V: 1988).
  */
-export async function askAdventure(g: GameCore, classicYear = 1988): Promise<void> {
+export async function askAdventure(g: GameCore, classicYear = 1988, start?: Rules): Promise<void> {
   const { choose } = await import('./menu.ts');
   // In the middle of the screen in its own frame, above the name and address just given.
   const i = await choose(
@@ -260,7 +261,8 @@ export async function askAdventure(g: GameCore, classicYear = 1988): Promise<voi
       },
       { label: 'Story (relaxed)', note: 'As Modern, never hungry, full XP; fights eased more.' },
     ],
-    0,
+    // The bar on the rules given (an imported Avatar's), else Modern.
+    start === 'classic' ? 1 : start === 'story' ? 2 : 0,
     true,
   );
   if (i < 0) return;

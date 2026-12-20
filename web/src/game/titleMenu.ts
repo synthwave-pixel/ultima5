@@ -21,6 +21,7 @@ import { menuSound, titleRoom } from './menu.ts';
 import { loadOptions } from './settings.ts';
 import { characters, currentCharacter, localSave, roomForCharacter } from './storage.ts';
 import { saveCodec } from './saveCodec.ts';
+import type { U4Avatar } from './u4Import.ts';
 
 /** The title's line in Journey Onward's place where the game is played from Steam (TitleMenu steamOnly). */
 const FROM_STEAM = 'Launch From Steam';
@@ -60,7 +61,7 @@ export interface TitleContent {
   playTheme(): void;
   quiet(): void;
   /** A new character made (or not), and the title drawn again. */
-  newCharacter(): Promise<void>;
+  newCharacter(u4?: U4Avatar): Promise<void>;
   /** One of the game's own other lines, chosen (Ultima V: U, A, R). */
   line(key: string): Promise<void>;
 }
@@ -480,7 +481,16 @@ export class TitleMenu {
             await this.content.drawTitle();
             this.draw(keys.indexOf('M'));
           };
-          if ((await manageSavesMenu(g, redraw)) === 'deleted') this.useCharacter(null);
+          const done = await manageSavesMenu(g, redraw);
+          if (done === 'deleted') this.useCharacter(null);
+          // An Ultima IV Avatar to bring in: made as a new character is, their answers chosen already (u4Import.ts).
+          else if (typeof done === 'object' && done !== null) {
+            // The title under it again, Manage Saves' boxes gone, as Create New Character finds it.
+            await this.content.drawTitle();
+            this.content.banner();
+            await this.content.newCharacter(done.u4);
+            break;
+          }
           await this.content.drawTitle();
           break;
         }
