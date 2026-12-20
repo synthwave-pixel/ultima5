@@ -181,21 +181,21 @@ describe("settings in Steam's store", () => {
   it("are a chosen character's from the store, and the machine's from localStorage with none chosen", () => {
     const local = memory();
     Object.defineProperty(globalThis, 'localStorage', { value: local, configurable: true, writable: true });
-    local.setItem('ultima5.settings', JSON.stringify({ scanlines: true }));
+    local.setItem('ultima5.settings', JSON.stringify({ screenLook: 'CRT' }));
     const b = bridge();
     useStore(steamStore({ 'ultima5.char.k3x.save': '{}', 'ultima5.char.k3x.settings': JSON.stringify({ autoCombat: 'all' }) }, b));
 
     chooseCharacter('k3x');
     expect(loadOptions().autoCombat).toBe('all');
-    expect(loadOptions().scanlines).toBe(false); // not the machine's: they have their own block
+    expect(loadOptions().screenLook).toBe('Off'); // not the machine's: they have their own block
     saveOptions({ ...loadOptions(), autoCombat: 'off' });
     expect(b.files.get('ultima5.char.k3x.settings')).toContain('"autoCombat":"off"');
     expect(local.getItem('ultima5.char.k3x.settings')).toBeNull();
 
     chooseCharacter(null);
-    expect(loadOptions().scanlines).toBe(true);
-    saveOptions({ ...loadOptions(), scanlines: false });
-    expect(loadOptions().scanlines).toBe(false);
-    expect(local.getItem('ultima5.settings')).toContain('"scanlines":false');
+    expect(loadOptions().screenLook).toBe('CRT');
+    saveOptions({ ...loadOptions(), screenLook: 'Off' });
+    expect(loadOptions().screenLook).toBe('Off');
+    expect(local.getItem('ultima5.settings')).toContain('"screenLook":"Off"');
   });
 });

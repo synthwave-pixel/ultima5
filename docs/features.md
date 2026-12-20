@@ -1146,8 +1146,10 @@ other hurt in the game kills as it always did.
   <img src="screens/gameplay.jpg" alt="The Gameplay menu, the bar on Rules: Modern and its note at the foot - Poison, hunger never kill; XP shared; fights eased; a deeper Path." width="640">
 
 - **Appearance** (Pause menu below Gameplay, and Settings at the title): the **Look** (its tiles, dungeon and
-  frame), status letters, the **Font**, the dialog (a townsman's words in the view or in the log), scanlines (each
-  interface its own: on in Retro until turned off), Smooth motion (the Enhanced interface's, on to begin with: the
+  frame), status letters, the **Font**, the dialog (a townsman's words in the view or in the log), the **Screen filter** (Off,
+  Scanlines, Hyllian CRT, CRT, Aperture grille or Soft glow, each interface its own: Scanlines in Retro until changed;
+  the shaders need WebGL2, and without it only Off and Scanlines are offered; the filters look best with the **Font**
+  set to DOS), Smooth motion (the Enhanced interface's, on to begin with: the
   map slides under the party and whoever walks glides to the next square - in towns, out of doors, in a fight and on
   the dungeon's whole-level map - the game itself still moving a square at a time) and the dungeon map (Retro's).
   The Font is any of four, in either interface: **SixtyFour**, the Enhanced interface's own; **Legible**, Atkinson Hyperlegible Mono, made to be easy to read, in its ExtraBold;

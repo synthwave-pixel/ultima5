@@ -54,7 +54,7 @@ describe('the mixer’s settings', () => {
 
   it('are normalised on their own, for settings from a file: what is not there stays not there', () => {
     expect(normaliseOptions({ music: false, soundSet: 'off' })).toEqual({ musicLevel: 0, effectsLevel: 0 });
-    expect(normaliseOptions({ scanlines: true })).toEqual({ scanlines: true });
+    expect(normaliseOptions({ screenLook: 'CRT' })).toEqual({ screenLook: 'CRT' });
   });
 
   it('keep the Sound a game chose, and give one that chose none the Classical', () => {

@@ -154,7 +154,7 @@ describe('characters', () => {
     const iolo = make('Iolo', 1, 2);
     saveOptions({ ...loadOptions(), musicLevel: 0 });
     const dupre = make('Dupre', 3);
-    saveOptions({ ...loadOptions(), musicLevel: 6, scanlines: true });
+    saveOptions({ ...loadOptions(), musicLevel: 6, screenLook: 'CRT' });
     deleteCharacter(iolo);
     expect([...store.keys()].filter((k) => k.includes(iolo))).toEqual([]);
     expect(names()).toEqual(['Dupre']);
@@ -162,7 +162,7 @@ describe('characters', () => {
     deleteCharacter(dupre);
     expect(characters()).toEqual([]);
     expect(currentCharacter()).toBeNull();
-    expect(loadOptions().scanlines).toBe(true); // the machine's now: as they were
+    expect(loadOptions().screenLook).toBe('CRT'); // the machine's now: as they were
   });
 });
 
@@ -330,7 +330,7 @@ describe('Create New Character', () => {
   it('adds one beside those kept, with the settings in use, asking nothing first', async () => {
     const iolo = make('Iolo', 7);
     // (The PC (1988) look: no Appearance screen to pass.)
-    saveOptions({ ...loadOptions(), scanlines: true, tileSet: 'original', input: 'controller' });
+    saveOptions({ ...loadOptions(), screenLook: 'CRT', tileSet: 'original', input: 'controller' });
     chooseCharacter(null);
     const { g, p } = newGame();
     currentCharacter(); // as the page starts: the latest's settings in use (main.ts)
@@ -341,7 +341,7 @@ describe('Create New Character', () => {
     expect(characters()).toHaveLength(2);
     const made = currentCharacter()!;
     expect(made).not.toBe(iolo);
-    expect(loadOptions().scanlines).toBe(true);
+    expect(loadOptions().screenLook).toBe('CRT');
     chooseCharacter(iolo);
     expect(goldOf(localSave.read<SaveData>())).toBe(7); // Iolo's game as it was
   });
@@ -357,21 +357,21 @@ describe('export and import', () => {
 
   it('carry a character’s settings with their game', () => {
     const iolo = make('Iolo', 7);
-    saveOptions({ ...loadOptions(), scanlines: true });
+    saveOptions({ ...loadOptions(), screenLook: 'CRT' });
     const { g } = newGame();
     const text = exportText(g, iolo)!;
-    expect((JSON.parse(text) as { settings: { scanlines: boolean } }).settings.scanlines).toBe(true);
+    expect((JSON.parse(text) as { settings: { screenLook: string } }).settings.screenLook).toBe('CRT');
   });
 
   it('add an imported game as a character with its settings, or put it in a namesake’s place', async () => {
     make('Iolo', 7);
-    const file = JSON.stringify({ ...serialize(game('Dupre', 9)), settings: { scanlines: true } });
+    const file = JSON.stringify({ ...serialize(game('Dupre', 9)), settings: { screenLook: 'CRT' } });
     const added = newGame();
     added.g.hooks.transfer = page({ paste: async () => file });
     added.p.keys.push(Pad.A, K.Up, Pad.A); // the clipboard; Add Dupre
     expect(await importGame(added.g)).toBe(true);
     expect(names().sort()).toEqual(['Dupre', 'Iolo']);
-    expect(loadOptions().scanlines).toBe(true);
+    expect(loadOptions().screenLook).toBe('CRT');
     // Iolo again: replace the one kept.
     const again = JSON.stringify(serialize(game('Iolo', 11)));
     const replaced = newGame();
@@ -442,7 +442,7 @@ describe('the title’s Manage Saves', () => {
 
   it('deletes the only character, after which Journey Onward is grey, the settings as they were', async () => {
     make('Iolo', 7);
-    saveOptions({ ...loadOptions(), scanlines: true });
+    saveOptions({ ...loadOptions(), screenLook: 'CRT' });
     chooseCharacter(null);
     // Manage Saves; Delete Character; Iolo; Yes; out (B); then up from Create New Character (Journey Onward grey)
     // past Manage Saves to Settings, to end there.
@@ -451,8 +451,8 @@ describe('the title’s Manage Saves', () => {
     expect(characters()).toEqual([]);
     expect(characterIds()).toEqual([]);
     expect([...store.keys()].filter((k) => k.startsWith('ultima5.char.'))).toEqual([]);
-    expect(g.options.scanlines).toBe(true); // the machine's now: as Iolo's were
-    expect(loadOptions().scanlines).toBe(true);
+    expect(g.options.screenLook).toBe('CRT'); // the machine's now: as Iolo's were
+    expect(loadOptions().screenLook).toBe('CRT');
   });
 
   it('goes back to the top, not on to Remove game files, once the last character is deleted', async () => {
@@ -521,9 +521,9 @@ describe('storage’s edges', () => {
     make('Iolo', 1);
     chooseCharacter(null);
     currentCharacter();
-    saveOptions({ ...loadOptions(), scanlines: true });
+    saveOptions({ ...loadOptions(), screenLook: 'CRT' });
     expect(store.has(SETTINGS_KEY)).toBe(false);
-    expect(loadOptions().scanlines).toBe(true);
+    expect(loadOptions().screenLook).toBe('CRT');
   });
 });
 
@@ -874,12 +874,12 @@ describe('saves kept packed', () => {
 });
 
 describe('a character’s settings, put to use', () => {
-  /** Iolo in the PC (1988) look with scanlines and no music, then Dupre in the Modern look; none chosen. */
+  /** Iolo in the PC (1988) look with a CRT filter and no music, then Dupre in the Modern look; none chosen. */
   function two(): { iolo: string; dupre: string } {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 3, 10));
     const iolo = make('Iolo', 7);
-    saveOptions({ ...loadOptions(), tileSet: 'original', pcScanlines: true, musicLevel: 0, soundChoice: 'upgrade' });
+    saveOptions({ ...loadOptions(), tileSet: 'original', pcScreenLook: 'CRT', musicLevel: 0, soundChoice: 'upgrade' });
     vi.setSystemTime(new Date(2026, 9, 3, 11));
     const dupre = make('Dupre', 8);
     saveOptions({ ...loadOptions(), tileSet: 'standard', musicLevel: 6, soundChoice: 'classical' });
@@ -894,7 +894,7 @@ describe('a character’s settings, put to use', () => {
     // Journey Onward; the second line of the list (Iolo).
     const { g, done } = await atTitleWith((game) => (game.hooks.applyOptions = (o) => void applied.push({ ...o })), Pad.A, K.Down, Pad.A);
     expect(done).toBe(true);
-    expect(applied.at(-1)).toMatchObject({ tileSet: 'original', pcScanlines: true, musicLevel: 0, soundChoice: 'upgrade' });
+    expect(applied.at(-1)).toMatchObject({ tileSet: 'original', pcScreenLook: 'CRT', musicLevel: 0, soundChoice: 'upgrade' });
     expect(g.options).toMatchObject({ tileSet: 'original', musicLevel: 0 });
     // Changed in play, they are Iolo's: Dupre's untouched.
     saveOptions({ ...g.options, musicLevel: 6 });

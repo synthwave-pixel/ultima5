@@ -24,6 +24,8 @@ import { fieldView, nameBoxStyle, type NameBoxStyle } from './nameBox.ts';
 import type { CapacitorLike } from './platform.ts';
 import { menuUp } from './pageMenu.ts';
 import { ScanlineOverlay } from './scanlines.ts';
+import { ShaderOverlay } from './shaderOverlay.ts';
+import { SHADER_PRESETS } from './shaders.ts';
 import type { Screen } from './screen.ts';
 import type { PcSound } from './sound.ts';
 import { fullScreen } from './fullScreen.ts';
@@ -305,6 +307,21 @@ export interface PageMap {
 export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvasElement, sound: PcSound, map?: PageMap): void {
   const native = Boolean((window as { Capacitor?: CapacitorLike }).Capacitor?.isNativePlatform?.());
   const scanlines = new ScanlineOverlay(canvas);
+  // The Screen filter: Off, Scanlines (a 2D canvas over the game), or a pixel shader (a WebGL canvas over it), which
+  // gives way to Scanlines where WebGL2 is not to be had or is lost.
+  const shader = new ShaderOverlay(
+    canvas,
+    () => g.options.batterySaver,
+    () => showLook(g.options),
+  );
+  const showLook = (o: Options): void => {
+    const look = o.tileSet === 'standard' ? o.screenLook : o.pcScreenLook;
+    const preset = SHADER_PRESETS[look];
+    let shown = look;
+    if (preset === undefined) shader.hide();
+    else if (!shader.show(preset)) shown = 'Scanlines';
+    scanlines.enabled = shown === 'Scanlines';
+  };
   // A tab nobody is looking at holds where it is, music and all, and takes up again when it comes back - unless
   // the pause menu is up, whose own hold outlives the window's return (the u3 port's two holds).
   // The Android app sent to the background is held too, by Capacitor's App plugin (pause, resume): its web view may
@@ -346,7 +363,7 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
   const apply = (o: Options): void => {
     wakeInput();
     screen.holds.pace = INPUT_PACES[o.maxInput];
-    scanlines.enabled = o.tileSet === 'standard' ? o.scanlines : o.pcScanlines;
+    showLook(o);
     g.soundOff = o.effectsLevel === 0;
     sound.setEffects(effectsOf(o.soundChoice), o.effectsLevel);
     sound.setMusicVoice(soundtrackOf(o.soundChoice));
@@ -432,6 +449,7 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
   const steam = steamNative();
   g.hooks = {
     applyOptions: apply,
+    shadersAvailable: () => !shader.unavailable,
     transfer: {
       copy,
       paste: () => navigator.clipboard.readText(),
