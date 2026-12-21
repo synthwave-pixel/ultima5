@@ -168,7 +168,7 @@ describe('a game carried through 7-bit ASCII', () => {
     made.g.inPlay = true;
     made.g.s.members[0].name = 'Shalom';
     made.g.notes = [{ who: 'Ültima’s scribe', where: 'Brïtannia', text: '“Seek the Codex” – the 🜂 rune ✦', date: '4-5-139' }];
-    made.g.options.scanlines = true;
+    made.g.options.screenLook = 'CRT';
     return made;
   }
 
@@ -201,20 +201,20 @@ describe('a game carried through 7-bit ASCII', () => {
     expect(await importGame(back.g)).toBe(true);
     const { settings, ...save } = sent;
     expect(parseSave(unpackSave(store.get(saveKeys()!.last)!))).toEqual(save);
-    expect((settings as { scanlines: boolean }).scanlines).toBe(true);
+    expect((settings as { screenLook: string }).screenLook).toBe('CRT');
     const { loadOptions } = await import('../src/game/settings');
-    expect(loadOptions().scanlines).toBe(true);
+    expect(loadOptions().screenLook).toBe('CRT');
   });
 
   it('keeps the music and the sound effects Off of a game exported before the mixer', async () => {
     const { g } = abroad();
-    const old = JSON.stringify({ ...serialize(g), settings: { music: false, soundSet: 'off', scanlines: true } });
+    const old = JSON.stringify({ ...serialize(g), settings: { music: false, soundSet: 'off', screenLook: 'CRT' } });
     const back = newGame();
     back.g.hooks.transfer = page({ paste: async () => old });
     back.p.keys.push(K.Enter, K.Up, K.Enter);
     expect(await importGame(back.g)).toBe(true);
     const { loadOptions } = await import('../src/game/settings');
-    expect(loadOptions()).toMatchObject({ musicLevel: 0, effectsLevel: 0, scanlines: true });
+    expect(loadOptions()).toMatchObject({ musicLevel: 0, effectsLevel: 0, screenLook: 'CRT' });
   });
 
   it('takes an older export, with letters past ASCII as they are, as before', async () => {

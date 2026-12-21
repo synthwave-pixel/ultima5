@@ -26,8 +26,10 @@ export interface Note {
   date: string;
 }
 export interface GameHooks {
-  /** Apply settings the page owns (scanlines, sound). */
+  /** Apply settings the page owns (the screen filter, sound). */
   applyOptions?: (o: Options) => void;
+  /** Whether the pixel shaders of the Screen filter can run here (WebGL2); where not, only Off and Scanlines are offered. */
+  shadersAvailable?: () => boolean;
   /**
    * Gameplay lines of the game's own, after Snap targets (menu.ts gameplayLines): a port's settings that the other game
    * has no use for (Ultima IV's Ranged). None by default.

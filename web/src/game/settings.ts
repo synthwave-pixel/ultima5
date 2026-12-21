@@ -13,6 +13,7 @@ import type { Soundtrack } from '../audio/soundtracks.ts';
 import { charKey, chosenCharacter } from './characters.ts';
 import { kept } from './keyStore.ts';
 import { KEYBOARDS, type KeyboardLayout } from './keyPlaces.ts';
+import { SCREEN_LOOKS, type ScreenLook } from '../ui/shaders.ts';
 
 /** Auto combat's choices, in the order the Pause menu's line turns through them. */
 export const AUTO_COMBAT = ['off', 'allies', 'all'] as const;
@@ -24,11 +25,10 @@ export interface Options {
    * the creatures summoned or charmed to its side); or All, every turn of the party's until a key is pressed.
    */
   autoCombat: AutoCombat;
-  /** Dark bands over the picture, as a CRT showed it. */
-  /** Scanlines in the Enhanced interface; Retro keeps its own (pcScanlines). */
-  scanlines: boolean;
-  /** Scanlines in the Retro interface: on until turned off, as an old monitor showed it. */
-  pcScanlines: boolean;
+  /** The Screen filter over the picture, as a CRT showed it (ui/shaders.ts), in the Enhanced interface; Retro keeps its own (pcScreenLook). */
+  screenLook: ScreenLook;
+  /** The Screen filter in the Retro interface: Scanlines until turned off, as an old monitor showed it. */
+  pcScreenLook: ScreenLook;
   /**
    * The interface (Gameplay's Interface): Enhanced ('standard', the port's screen and conveniences) or Retro
    * ('original', the 1988 game's screen and its square-by-square play). The values are the looks' old names, kept so
@@ -358,8 +358,8 @@ export function settingWords(): SettingWords {
 
 export const DEFAULTS: Options = {
   autoCombat: 'off',
-  scanlines: false,
-  pcScanlines: true,
+  screenLook: 'Off',
+  pcScreenLook: 'Scanlines',
   tileSet: 'standard',
   tiles: 'modern-pc',
   soundChoice: 'classical',
@@ -455,9 +455,16 @@ export function normaliseOptions(from: Saved): Partial<Options> {
   if (saved.maxInput !== undefined && !INPUT_PACE_NAMES.includes(saved.maxInput)) delete saved.maxInput;
   if (saved.smoothMotion !== undefined && typeof saved.smoothMotion !== 'boolean') delete saved.smoothMotion;
   if (saved.quickFights !== undefined && typeof saved.quickFights !== 'boolean') delete saved.quickFights;
-  // Settings from when one Scanlines served both looks: a player already in the PC (1988) look keeps what they
-  // see; the rest find them on there the first time they switch.
-  if (saved.pcScanlines === undefined && saved.tileSet === 'original') saved.pcScanlines = saved.scanlines ?? DEFAULTS.scanlines;
+  // Settings from when Scanlines was on or off, one for each interface (and, before that, one for both: a player
+  // already in the PC (1988) look keeps what they see; the rest find them on there the first time they switch).
+  const was = saved as Record<string, unknown>;
+  if (saved.screenLook === undefined && typeof was.scanlines === 'boolean') saved.screenLook = was.scanlines ? 'Scanlines' : 'Off';
+  const pcWas = was.pcScanlines ?? (saved.tileSet === 'original' ? was.scanlines : undefined);
+  if (saved.pcScreenLook === undefined && typeof pcWas === 'boolean') saved.pcScreenLook = pcWas ? 'Scanlines' : 'Off';
+  delete was.scanlines;
+  delete was.pcScanlines;
+  if (saved.screenLook !== undefined && !SCREEN_LOOKS.includes(saved.screenLook)) delete saved.screenLook;
+  if (saved.pcScreenLook !== undefined && !SCREEN_LOOKS.includes(saved.pcScreenLook)) delete saved.pcScreenLook;
   // Settings from before Font: a player in the PC (1988) look keeps its letters, the game's own (DOS).
   if (saved.font !== undefined && !FONTS.includes(saved.font)) delete saved.font;
   if (saved.font === undefined && saved.tileSet === 'original') saved.font = 'dos';

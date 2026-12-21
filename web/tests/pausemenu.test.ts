@@ -293,7 +293,7 @@ describe('the Pause menu, Gameplay and Settings', () => {
       'Max input',
       'Quick fights',
     ]);
-    expect(appearanceLines(g).map(name)).toEqual(['Back', 'Look', 'Status letters', 'Font', 'Dialog', 'Scanlines', 'Smooth motion']);
+    expect(appearanceLines(g).map(name)).toEqual(['Back', 'Look', 'Status letters', 'Font', 'Dialog', 'Screen filter', 'Smooth motion']);
     expect(settingLines(g).map(name)).toEqual(['Back', 'Battery saver', 'Export saved game', 'Import saved game', 'Enhanced Edition']);
     // At the title there is no Pause menu: Settings holds Audio, Gameplay and Appearance.
     expect(settingLines(g, true).map(name)).toEqual(expect.arrayContaining(['Audio', 'Gameplay', 'Appearance']));
@@ -422,35 +422,51 @@ describe('the Pause menu, Gameplay and Settings', () => {
   });
 });
 
-describe('the scanlines', () => {
-  it('are each UX’s own: off in Modern, on in PC (1988) until turned off', async () => {
+describe('the screen filter', () => {
+  it('is each UX’s own: Off in Modern, Scanlines in PC (1988) until changed, and cycles through every filter', async () => {
     const { DEFAULTS } = await import('../src/game/settings.ts');
-    expect([DEFAULTS.scanlines, DEFAULTS.pcScanlines]).toEqual([false, true]);
+    expect([DEFAULTS.screenLook, DEFAULTS.pcScreenLook]).toEqual(['Off', 'Scanlines']);
+    const { SCREEN_LOOKS } = await import('../src/ui/shaders.ts');
     const { appearanceLines } = await import('../src/game/menu.ts');
     const { g } = newGame();
-    const line = () => appearanceLines(g).find((l) => l.label.startsWith('Scanlines'))!;
-    expect(line().label).toBe('Scanlines: Off');
+    const line = () => appearanceLines(g).find((l) => l.label.startsWith('Screen filter'))!;
+    expect(line().label).toBe('Screen filter: Off');
     g.options.tileSet = 'original';
-    expect(line().label).toBe('Scanlines: On');
+    expect(line().label).toBe('Screen filter: Scanlines');
     await line().act?.();
-    expect([g.options.scanlines, g.options.pcScanlines]).toEqual([false, false]);
+    expect([g.options.screenLook, g.options.pcScreenLook]).toEqual(['Off', SCREEN_LOOKS[2]]);
     g.options.tileSet = 'standard';
     await line().act?.();
-    expect([g.options.scanlines, g.options.pcScanlines]).toEqual([true, false]);
+    expect([g.options.screenLook, g.options.pcScreenLook]).toEqual(['Scanlines', SCREEN_LOOKS[2]]);
   });
 
-  it('keep what a player already in the PC (1988) look saw, from when one setting served both', async () => {
+  it('offers only Off and Scanlines where the page has no WebGL', async () => {
+    const { appearanceLines } = await import('../src/game/menu.ts');
+    const { g } = newGame();
+    g.hooks.shadersAvailable = () => false;
+    const line = () => appearanceLines(g).find((l) => l.label.startsWith('Screen filter'))!;
+    await line().act?.();
+    expect(g.options.screenLook).toBe('Scanlines');
+    await line().act?.();
+    expect(g.options.screenLook).toBe('Off');
+  });
+
+  it('keep what a player saw from when Scanlines was on or off, one for each interface or one for both', async () => {
     const { loadOptions, SETTINGS_KEY } = await import('../src/game/settings.ts');
     const store = new Map<string, string>();
     const was = globalThis.localStorage;
     Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k: string) => store.get(k) ?? null }, configurable: true });
+    const look = (saved: object) => {
+      store.set(SETTINGS_KEY, JSON.stringify(saved));
+      const o = loadOptions();
+      return [o.screenLook, o.pcScreenLook];
+    };
     try {
-      store.set(SETTINGS_KEY, JSON.stringify({ tileSet: 'original', scanlines: false }));
-      expect(loadOptions().pcScanlines).toBe(false);
-      store.set(SETTINGS_KEY, JSON.stringify({ tileSet: 'original', scanlines: true }));
-      expect(loadOptions().pcScanlines).toBe(true);
-      store.set(SETTINGS_KEY, JSON.stringify({ tileSet: 'standard', scanlines: false }));
-      expect(loadOptions().pcScanlines).toBe(true);
+      expect(look({ tileSet: 'original', scanlines: false })).toEqual(['Off', 'Off']);
+      expect(look({ tileSet: 'original', scanlines: true })).toEqual(['Scanlines', 'Scanlines']);
+      expect(look({ tileSet: 'standard', scanlines: false })).toEqual(['Off', 'Scanlines']);
+      expect(look({ scanlines: true, pcScanlines: false })).toEqual(['Scanlines', 'Off']);
+      expect(look({ screenLook: 'Hyllian CRT', pcScreenLook: 'nonsense' })).toEqual(['Hyllian CRT', 'Scanlines']);
     } finally {
       Object.defineProperty(globalThis, 'localStorage', { value: was, configurable: true });
     }

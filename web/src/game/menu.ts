@@ -46,6 +46,7 @@ import { TITLE_DIALOG, TITLE_WARNING } from './chromeTone.ts';
 import { devMode, enableDevMode } from '../devMode.ts';
 import { desktopModeWay } from '../ui/updates.ts';
 import { KEYBOARD_NAMES, KEYBOARDS, keyLabel } from './keyPlaces.ts';
+import { nextLook } from '../ui/shaders.ts';
 
 /** The menus' text window: the map's area, a character in from its edge. */
 const WIN = 3;
@@ -1230,7 +1231,7 @@ const FONT_NOTES: Record<FontChoice, string> = {
 
 /**
  * Appearance: how the game looks - its look (the tiles, the frame and the dungeon), the party's status letters, the
- * font (any font in either interface), where dialog is shown, scanlines, smooth motion and the Retro interface's
+ * font (any font in either interface), where dialog is shown, the screen filter, smooth motion and the Retro interface's
  * dungeon map. The Pause menu's, and Settings' at the title.
  */
 export function appearanceLines(g: GameCore): Setting[] {
@@ -1269,10 +1270,14 @@ export function appearanceLines(g: GameCore): Setting[] {
       act: () => void (o.dialog = o.dialog === 'play' ? 'log' : 'play'),
     },
     {
-      // Each look its own: the PC (1988) look's on until turned off.
-      label: `Scanlines: ${onOff(pc ? o.pcScanlines : o.scanlines)}`,
-      note: 'Dark bands over the picture, as an old monitor had; each interface its own.',
-      act: () => void (pc ? (o.pcScanlines = !o.pcScanlines) : (o.scanlines = !o.scanlines)),
+      // Each interface its own: the Retro one's Scanlines until turned off. Where the page has no WebGL, the plain looks.
+      label: `Screen filter: ${pc ? o.pcScreenLook : o.screenLook}`,
+      note: 'The picture as on an old monitor: scanlines or a CRT shader, best with the DOS font. Each interface its own.',
+      act: () => {
+        const next = nextLook(pc ? o.pcScreenLook : o.screenLook, g.hooks.shadersAvailable?.() ?? true);
+        if (pc) o.pcScreenLook = next;
+        else o.screenLook = next;
+      },
     },
     // The Modern look's alone: the PC (1988) look steps from square to square, as 1988 did.
     ...(pc
@@ -1306,7 +1311,7 @@ export async function appearanceMenu(g: GameCore): Promise<number> {
 function appearanceLine(g: GameCore): Setting {
   return {
     label: 'Appearance',
-    note: 'How the game looks: the look, font, dialog, scanlines, smooth motion.',
+    note: 'How the game looks: the look, font, dialog, screen filter, smooth motion.',
     act: () => appearanceMenu(g).then(() => undefined),
   };
 }
