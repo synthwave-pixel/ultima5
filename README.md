@@ -265,7 +265,8 @@ has the whole list; the highlights:
   Ultima V as the other computers it was made for drew it - *Apple Color*,
   *Apple //e* and *Apple //c* (the Apple II's, in colour and on a green or
   white monitor), *Sharp Shukumei* and *Sharp Senshi* (the Sharp X68000's,
-  in gentler colours or its own) and *C64*. Each starts with a screen
+  in gentler colours or its own) and *C64*. The machines' looks letter
+  in their machines' colours too - the //e's green, the CGA's four. Each starts with a screen
   shader to suit it - a CRT's lines and mask, a Trinitron's stripes or a
   handheld's LCD - and you can choose another, or none. The
   Ultima V Upgrade's music plays where the Upgrade played it, and one

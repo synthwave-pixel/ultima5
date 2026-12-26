@@ -188,6 +188,28 @@ describe("the frame's shape, steady while the game goes on", () => {
     }
   });
 
+  it("takes a frame piece printed as a glyph (a corner, the top bar's end) through a look's own lettering ink as the frame's", () => {
+    // The owner's, 2026-12-15: Modern in Apple Color, its corners black - printed in the frame's blue (1), they were
+    // drawn through the look's lettering ink (the Apple's nearest to the EGA's dark blue: black), and so not taken for
+    // the frame, whose pixels must show the EGA's colour or the ink's.
+    const rows = new Uint8Array(128 * 8);
+    rows.fill(0xff, 2 * 8, 3 * 8); // glyph 2: a solid cell
+    const capFonts = [{ rows }, { rows: new Uint8Array(128 * 8) }];
+    const rgbaOf = (c: number): number => (0xff000000 | ((c & 0xff) << 16) | (c & 0xff00) | (c >> 16)) >>> 0;
+    const fb = new Framebuffer(new Uint8Array(512 * 128), capFonts);
+    fb.chrome = true;
+    fb.fill(0, 0, 319, 199, 0);
+    fb.fill(8, 0, 319, 6, 1); // the top bar
+    fb.fill(0, 8, 6, 199, 1); // the left bar
+    fb.textInk = Uint32Array.from({ length: 16 }, (_, k) => (k === 1 ? 0xff000000 : EGA_RGBA[k])); // blue drawn black
+    fb.glyph(0, 2, 0, 0, 1, 0); // the corner, printed
+    fb.frameSkin = { blue: 0x15cffd, white: 0xffffff }; // the Apple's
+    const out = shown(fb);
+    const at = (x: number, y: number): number => out[(y * HI + 1) * HI_WIDTH + x * HI + 1];
+    expect(at(3, 3).toString(16)).toBe(rgbaOf(0x15cffd).toString(16));
+    expect(at(20, 3).toString(16)).toBe(rgbaOf(0x15cffd).toString(16));
+  });
+
   it("is the same whatever the log's lines say against its bar, but for their first column", () => {
     const shape = (letters: boolean): Uint8Array => {
       const fb = new Framebuffer(new Uint8Array(512 * 128), fonts);

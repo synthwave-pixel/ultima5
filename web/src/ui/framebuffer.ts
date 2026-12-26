@@ -235,6 +235,14 @@ const MARK_COLOURS: Record<Mark, [number[], number[]]> = {
   ],
 };
 
+/**
+ * The marks' two colours as EGA colour numbers, for a look that letters in its own (textInk, Ultima IV's period looks):
+ * each the look's version of it - the nearest its machine has - and where the two come out one, the second its half.
+ */
+const MARK_EGA: Record<Mark, [number, number]> = { attack: [4, 6], spell: [5, 9], heal: [10, 2], direction: [15, 15] };
+/** The burst's body (a blow's, magic's) and its rim as EGA colour numbers, for such a look; its centre the body's half. */
+const BURST_EGA = { blow: [4, 12], magic: [9, 11] } as const;
+
 /** A colour-page pixel (RGBA in memory order) at half its brightness: a rim's half black over what is there. */
 function halfDark(v: number): number {
   const half = (sh: number): number => ((v >>> sh) & 0xff) >> 1;
@@ -295,6 +303,12 @@ export class Framebuffer {
    * corridor's edges, a field's crackle), while its view is drawn; null for the EGA's own.
    */
   lineInk: Uint32Array | null = null;
+  /**
+   * The sixteen EGA colours as a machine's skin letters them (skins.ts Skin.text): every glyph, letter set in a face and
+   * mark drawn through them, a colour of the port's own by its EGA stand-in; null for the EGA's (and the port's) own.
+   * The EGA pages keep the numbers, which the frame and the prompts are read from.
+   */
+  textInk: Uint32Array | null = null;
   private pulse: { saved: Uint32Array; shown: Uint32Array } | null = null;
   readonly hi = [new Uint32Array(HI_WIDTH * HI_HEIGHT), new Uint32Array(HI_WIDTH * HI_HEIGHT), new Uint32Array(HI_WIDTH * HI_HEIGHT)];
   /** Each page's story words, set over it by the screen (page 0's, as it shows it). */
@@ -542,6 +556,19 @@ export class Framebuffer {
    * A colour page's block for EGA pixel (x, y): its pixels written one by one - a fill() for each row of four costs
    * some tens of times as much, and a letter is 64 blocks (letterSpeed.test.ts).
    */
+  /** A lettering colour number as the colour pages show it: through the skin's lettering ink (textInk), if any. */
+  private textRGBA(c: number): number {
+    return this.textInk ? this.textInk[c & 15] : colourRGBA(c);
+  }
+
+  /**
+   * A colour number as a fight's marks show it (the turn's outline: Screen's marker): as the lettering does, so the
+   * outline is in the colour the panel letters that member in.
+   */
+  inkRGBA(c: number): number {
+    return this.textRGBA(c);
+  }
+
   private block(page: Uint32Array, x: number, y: number, rgba: number): void {
     const o = y * HI * HI_WIDTH + x * HI;
     for (let r = 0; r < HI; r++) {
@@ -757,12 +784,20 @@ export class Framebuffer {
         if (!cells.has(next)) rim.add(next);
       }
     for (const at of rim) fill(at, 0, true);
-    const [from, to] = MARK_COLOURS[mark];
+    const [from, to] = this.markColours(mark);
     const k = (1 - Math.cos((2 * Math.PI * (ms % 1000)) / 1000)) / 2;
     const [r, gr, b] = [0, 1, 2].map((i) => Math.round(from[i] + (to[i] - from[i]) * k));
     const colour = (0xff000000 | (b << 16) | (gr << 8) | r) >>> 0;
     for (const at of cells) fill(at, colour, false);
     this.dirty = true;
+  }
+
+  /** A mark's two colours as [r, g, b]: the port's own, or a look's version of them (MARK_EGA). */
+  private markColours(mark: Mark): [number[], number[]] {
+    if (!this.textInk) return MARK_COLOURS[mark];
+    const parts = (v: number): number[] => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff];
+    const [a, b] = MARK_EGA[mark].map((c) => this.textInk![c]);
+    return [parts(a), parts(a === b && mark !== 'direction' ? halfDark(a) : b)];
   }
 
   /**
@@ -778,7 +813,7 @@ export class Framebuffer {
     const [hw, hh, r] = [2.5 * g, 3.5 * g, 1.5 * g]; // its half width and half height, and its corners' radius
     const lo = VIEW_LEFT * HI;
     const hi = (VIEW_RIGHT + 1) * HI;
-    const red = (0xff000000 | (36 << 16) | (36 << 8) | 228) >>> 0;
+    const red = this.textInk ? this.textInk[4] : (0xff000000 | (36 << 16) | (36 << 8) | 228) >>> 0;
     // The mark, a game pixel wide: its stroke from a game pixel below the badge's top to just below its middle, its dot
     // below that.
     const punched = (px: number, py: number): boolean =>
@@ -835,7 +870,9 @@ export class Framebuffer {
     }
     if (this.covered) this.uncover();
     this.cover(left, top, size, size);
-    const [centre, body, rim] = magic ? BURST_BLUE : BURST_RED;
+    const ink = this.textInk;
+    const [b, r] = magic ? BURST_EGA.magic : BURST_EGA.blow;
+    const [centre, body, rim] = ink ? [halfDark(ink[b]), ink[b], ink[r]] : magic ? BURST_BLUE : BURST_RED;
     const radius = [0, 2.6, 4.6, 6.8][frame] ?? 6.8;
     const inner = frame === 3 ? 4.6 : frame === 2 ? 3.0 : 0;
     for (let py = 0; py < 16; py++)
@@ -1008,7 +1045,7 @@ export class Framebuffer {
           if (onWall && !set) continue;
           const col = set ? fg : bg;
           p[(y + r) * WIDTH + x + c] = col & 15;
-          this.block(this.hx, x + c, y + r, colourRGBA(col));
+          this.block(this.hx, x + c, y + r, this.textRGBA(col));
         }
       }
     }
@@ -1038,10 +1075,10 @@ export class Framebuffer {
     letters.delete(cellKey(x, y));
     if (set && !onWall) {
       const side = GLYPH_SIZE * HI;
-      const ground = colourRGBA(bg);
+      const ground = this.textRGBA(bg);
       for (let r = 0; r < side; r++) this.hx.fill(ground, (y * HI + r) * HI_WIDTH + x * HI, (y * HI + r) * HI_WIDTH + x * HI + side);
       const read = english ? RUNE_ENGLISH[c7 - 0x41] : undefined;
-      const own = rgbOf(colourRGBA(fg));
+      const own = rgbOf(this.textRGBA(fg));
       const readAlready = !!(english && again && read);
       const shown = readAlready && read ? { face: 'mono' as const, text: read } : set;
       letters.set(cellKey(x, y), {
@@ -1093,7 +1130,7 @@ export class Framebuffer {
   ): void {
     const size = Math.round(Math.sqrt(ink.length)); // the glyph's side: 32, a colour pixel to each
     const k = (GLYPH_SIZE * HI) / size; // colour pixels to one of the lettering's
-    const [on, off] = [colourRGBA(fg), colourRGBA(bg)];
+    const [on, off] = [this.textRGBA(fg), this.textRGBA(bg)];
     const [x, y] = [column * GLYPH_SIZE * HI, row * GLYPH_SIZE * HI];
     const side = GLYPH_SIZE * HI;
     if (wall && k === 1) {
@@ -2002,7 +2039,7 @@ export class Framebuffer {
     const out: { column: number; row: number; colour: number; face: Face; text: string }[] = [];
     for (const m of this.marks.values()) {
       const set = this.letterOf(0, m.code & 0x7f);
-      if (set && this.markShown(m)) out.push({ column: m.column, row: m.row, colour: rgbOf(colourRGBA(m.colour)), ...set });
+      if (set && this.markShown(m)) out.push({ column: m.column, row: m.row, colour: rgbOf(this.textRGBA(m.colour)), ...set });
     }
     return out;
   }
@@ -2031,7 +2068,7 @@ export class Framebuffer {
       this.dosLetters && c7 >= 0x20 && c7 <= 0x7a
         ? this.plain(0, c7)
         : (this.art.glyph?.(c7) ?? (this.art.fineSymbol?.(c7) ? this.smooth(0, c7) : null));
-    const v = colourRGBA(m.colour);
+    const v = this.textRGBA(m.colour);
     const [x0, y0] = [m.column * GLYPH_SIZE * HI, m.row * GLYPH_SIZE * HI];
     if (ink) {
       const size = Math.round(Math.sqrt(ink.length));
@@ -2099,17 +2136,50 @@ export class Framebuffer {
             colour.push(c === 1 ? blue : white);
           }
       });
+      // The border's caps, which the classes leave out for the copper to draw (cutCaps), the prompts' arrows apart
+      // (textCaps, below): as the colour page has them, beside the bar they end - its blue the skin's blue, the white
+      // of their joining lines its white, the rest black (the owner's, 2026-12-15: white tips on the //e's).
+      const p = this.pages[0];
+      const rows = this.fonts[0].rows;
+      const cols = WIDTH / 8;
+      const prompts = new Set(this.textCaps.map(({ cx, cy }) => cy * cols + cx));
+      const barAt = (cx: number, cy: number): boolean => {
+        if (cx < 0 || cx >= cols) return false;
+        for (let y = cy * 8; y < cy * 8 + 8; y++)
+          for (let x = cx * 8; x < cx * 8 + 8; x++) if (entry.cells[y * WIDTH + x] === 1) return true;
+        return false;
+      };
+      for (let cy = 0; cy < HEIGHT / 8; cy++)
+        for (let cx = 0; cx < cols; cx++) {
+          if (prompts.has(cy * cols + cx)) continue;
+          const side = capOnPage(p, rows, cx, cy);
+          if (!side || !barAt(side === 2 ? cx - 1 : cx + 1, cy)) continue;
+          for (let y = cy * 8; y < cy * 8 + 8; y++)
+            for (let x = cx * 8; x < cx * 8 + 8; x++) {
+              const k = p[y * WIDTH + x];
+              const v = k === 1 ? blue : k === 15 ? white : EGA_RGBA[0];
+              for (let dy = 0; dy < HI; dy++)
+                for (let dx = 0; dx < HI; dx++) {
+                  at.push((y * HI + dy) * HI_WIDTH + x * HI + dx);
+                  colour.push(v);
+                }
+            }
+        }
       flat = { at: Uint32Array.from(at), colour: Uint32Array.from(colour) };
       entry.flat.set(key, flat);
     }
     for (let i = 0; i < flat.at.length; i++) out[flat.at[i]] = flat.colour[i];
-    // The log's prompts, the border's caps it prints (capsInText), the frame's blue too.
-    const [p, blue] = [this.pages[0], rgba(skin.blue)];
+    // The log's prompts, the border's caps it prints (capsInText), the frame's blue too - and a cap's white lines (the
+    // log's foot, where its bar ends) its white.
+    const [p, blue, white] = [this.pages[0], rgba(skin.blue), rgba(skin.white)];
     for (const { cx, cy } of this.textCaps)
       for (let y = cy * 8; y < cy * 8 + 8; y++)
-        for (let x = cx * 8; x < cx * 8 + 8; x++)
-          if (p[y * WIDTH + x] === 1)
-            for (let dy = 0; dy < HI; dy++) out.fill(blue, (y * HI + dy) * HI_WIDTH + x * HI, (y * HI + dy) * HI_WIDTH + x * HI + HI);
+        for (let x = cx * 8; x < cx * 8 + 8; x++) {
+          const k = p[y * WIDTH + x];
+          if (k !== 1 && k !== 15) continue;
+          const v = k === 1 ? blue : white;
+          for (let dy = 0; dy < HI; dy++) out.fill(v, (y * HI + dy) * HI_WIDTH + x * HI, (y * HI + dy) * HI_WIDTH + x * HI + HI);
+        }
   }
 
   /** The frame's tone: the place's (chromeTone) - Remastered's copper's alone, a set's own frame being flat. */
@@ -2175,10 +2245,17 @@ export class Framebuffer {
     const hole = this.chromeHole;
     const also = this.chromeAlso;
     const start = this.chromeTop;
+    // The colour page shows the EGA colour - or, where the frame's pieces are printed (its corners, a bar's end), the
+    // skin's lettering ink's for it (textInk): the Apple's for the EGA's dark blue is black, and the corners were lost.
+    const ink = this.textInk;
+    const egaAt = (x: number, y: number, e: number): boolean => {
+      const v = h[y * HI * HI_WIDTH + x * HI];
+      return v === EGA_RGBA[e] || (ink !== null && v === ink[e & 15]);
+    };
     const shown = (x: number, y: number): boolean => {
       if (capped[(y >> 3) * (WIDTH / 8) + (x >> 3)]) return true; // (black, as said)
       const e = p[y * WIDTH + x];
-      if (also.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])) return h[y * HI * HI_WIDTH + x * HI] === EGA_RGBA[e];
+      if (also.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])) return egaAt(x, y, e);
       if (y < this.chromeFrom) return false;
       if (hole && x >= hole[0] && x <= hole[2] && y >= hole[1] && y <= hole[3]) return false;
       if (this.chromeFrom === 0 && y >= VIEW_LEFT && y <= VIEW_RIGHT && x >= VIEW_LEFT && x <= VIEW_RIGHT) {
@@ -2189,7 +2266,7 @@ export class Framebuffer {
         // the frame cut again, as the party walked).
         if (!inBox) return false;
       }
-      return h[y * HI * HI_WIDTH + x * HI] === EGA_RGBA[e];
+      return egaAt(x, y, e);
     };
     for (let y = start; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) if (p[y * WIDTH + x] === 1 && shown(x, y)) cls[y * WIDTH + x] = 1;
     // A pixel's black gap between the blue above and below it, or to either side, is the frame's: 1988 leaves one
@@ -2290,27 +2367,10 @@ export class Framebuffer {
     const rows = this.fonts[0].rows;
     const caps: { cx: number; cy: number; side: number }[] = [];
     for (const [cx, r1, , r2] of this.textAreas())
-      for (let cy = r1; cy <= r2 && cy < HEIGHT / 8; cy++)
-        for (const side of [1, 2]) {
-          // As capIn has it: the glyph's ink the border's blue or the white of its joining lines, none of the blue
-          // beside it, and blue for most of it.
-          let blue = 0;
-          let fits = true;
-          for (let r = 0; r < 8 && fits; r++)
-            for (let c = 0; c < 8; c++) {
-              const k = p[(cy * 8 + r) * WIDTH + cx * 8 + c];
-              const ink = (rows[side * 8 + r] & (0x80 >> c)) !== 0;
-              if (ink ? k !== 1 && k !== 15 : k === 1) {
-                fits = false;
-                break;
-              }
-              if (k === 1) blue++;
-            }
-          if (fits && blue >= 16) {
-            caps.push({ cx, cy, side });
-            break;
-          }
-        }
+      for (let cy = r1; cy <= r2 && cy < HEIGHT / 8; cy++) {
+        const side = capOnPage(p, rows, cx, cy);
+        if (side) caps.push({ cx, cy, side });
+      }
     return caps;
   }
 
@@ -2707,6 +2767,30 @@ const ARROW_LENGTH = 6 * HI;
  * The column of the bar a cap at text column `cx` is drawn from (colour page pixels): two EGA pixels back along the
  * bar from the cap's cell, before what the EPX doubling rounded where the bar met it.
  */
+/**
+ * Which of the border's caps cell (cx, cy) of colour page `p` holds (2 or 1; 0 none), as capIn has it from the
+ * classes: the glyph's ink (`rows`, IBM.CH's) the border's blue or the white of its joining lines, none of the blue
+ * beside it, and blue for most of it.
+ */
+function capOnPage(p: Uint8Array, rows: Uint8Array, cx: number, cy: number): number {
+  for (const side of [1, 2]) {
+    let blue = 0;
+    let fits = true;
+    for (let r = 0; r < 8 && fits; r++)
+      for (let c = 0; c < 8; c++) {
+        const k = p[(cy * 8 + r) * WIDTH + cx * 8 + c];
+        const ink = (rows[side * 8 + r] & (0x80 >> c)) !== 0;
+        if (ink ? k !== 1 && k !== 15 : k === 1) {
+          fits = false;
+          break;
+        }
+        if (k === 1) blue++;
+      }
+    if (fits && blue >= 16) return side;
+  }
+  return 0;
+}
+
 const capBase = (cx: number, side: number): number => (side === 2 ? cx * 8 * HI - 1 - 2 * HI : (cx + 1) * 8 * HI + 2 * HI);
 
 /**

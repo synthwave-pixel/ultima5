@@ -1156,6 +1156,10 @@ other hurt in the game kills as it always did.
   **Dyslexic**, OpenDyslexic Mono, for dyslexic readers; and **DOS**, the 1988 game's own 8-by-8 letters. Legible
   and Dyslexic set the story pages too, in either interface; SixtyFour and DOS leave them in their period faces. A
   player already in the Retro interface begins on DOS.
+  The machines' looks letter in their machines' colours (2026-12-26, from the Ultima IV port): the text, the moons, the
+  menus and a fight's marks in the Apple's colours, the //e's green or the //c's white monitor, the CGA's four (its
+  white a light grey) or the nearest of the C64's sixteen, a greyed line at half the look's white; PC EGA, Remastered
+  and the two Sharp looks keep the EGA's own. The frame's caps and printed corners take the look's colours with them.
   The **Shader** (2026-12-26, Ultima IV's v1.0.18, from Ultima III's port) lays the look of an old screen over the
   whole game: Off, Scanlines, or a shader run on the GPU - Hyllian CRT, CRT, Aperture grille, Soft glow or Sameboy
   LCD. Each look starts with its own (`web/src/game/lookShaders.ts`): Hyllian CRT for PC EGA and Apple Color, Sameboy

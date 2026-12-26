@@ -150,6 +150,14 @@ export interface Skin {
   piece(file: PieceFile, i: number): SkinPiece | null;
   /** The sixteen EGA colours of the corridor's lines and plots (a field's crackle, a drip) as this machine shows them. */
   ink: Uint32Array;
+  /**
+   * The sixteen EGA colours as this machine letters them - the text, the moons, the menus and their bars (RGBA in
+   * memory order; a colour of the port's own by its EGA stand-in); none, the EGA's own. Ultima IV's period looks have
+   * it (u4/ui/periodLooks.ts), and Ultima V's machines as Ultima IV's letter them (SKIN_SPECS, lettered): the Apple's,
+   * the //e's and //c's monitors, the CGA and the C64. The Sharp looks have none, Ultima IV having no Sharp look to
+   * follow.
+   */
+  text?: Uint32Array;
   /** Its Enhanced sign's colours, flat (signStyleFor). */
   sign: SignStyle;
   frame: FrameSkin;
@@ -163,7 +171,7 @@ export function skinFromSheet(
   name: Tiles,
   sheet: Uint32Array,
   width: number,
-  colours: Pick<Skin, 'ink' | 'sign' | 'frame'>,
+  colours: Pick<Skin, 'ink' | 'sign' | 'frame' | 'text'>,
   tone?: SheetTone,
 ): Skin {
   const cut = new Map<string, Uint32Array>();
@@ -242,12 +250,15 @@ export const APPLE_WHITE = 0xf0f0e8;
 
 /** A monochrome monitor's skin: the Apple's dungeon lit in `tint`; every line lit, the frame's blue half as bright. */
 function monoSkin(tint: number): NonNullable<(typeof SKIN_SPECS)[Tiles]> {
-  const half = (((tint >> 17) & 0x7f) << 16) | (((tint >> 9) & 0x7f) << 8) | ((tint >> 1) & 0x7f);
+  const half = halfOf(tint);
+  const ink = Uint32Array.from({ length: 16 }, (_, k) => rgba(k ? tint : 0));
   return {
     sheet: 'apple2-u5-dungeon-mono.png',
     tint,
     colours: {
-      ink: Uint32Array.from({ length: 16 }, (_, k) => rgba(k ? tint : 0)),
+      ink,
+      // Lettered in the monitor's tint, a greyed line at half of it (lettered).
+      text: lettered(ink, tint),
       sign: { plate: 0x000000, edge: half, ink: tint },
       frame: { blue: half, white: tint },
     },
@@ -259,6 +270,20 @@ const CGA = [0x000000, 0x00aaaa, 0xaa00aa, 0xaaaaaa] as const;
 
 /** 0xRRGGBB as RGBA in memory order, opaque. */
 const rgba = (c: number): number => (0xff000000 | ((c & 0xff) << 16) | (c & 0xff00) | ((c >> 16) & 0xff)) >>> 0;
+
+/** 0xRRGGBB at half its brightness. */
+const halfOf = (c: number): number => (((c >> 17) & 0x7f) << 16) | (((c >> 9) & 0x7f) << 8) | ((c >> 1) & 0x7f);
+
+/**
+ * A machine's lettering (Skin.text), as Ultima IV's period looks letter (u4/ui/periodLooks.ts machineSkin, the owner's
+ * 2026-12-15): its `ink` - the machine's own colours, its white for white - with a greyed line (EGA 7 and 8, a disabled
+ * line, a note) at half its frame's `white`: the CGA's dark grey, the Apple's grey, a monitor's half tint.
+ */
+function lettered(ink: Uint32Array, white: number): Uint32Array {
+  const text = ink.slice();
+  text[7] = text[8] = rgba(halfOf(white));
+  return text;
+}
 
 /** How far apart two colours (0xRRGGBB) look: red, green and blue weighed as the eye weighs them. */
 function apart(a: number, b: number): number {
@@ -334,7 +359,7 @@ export function recolouredPiece(v: Picture, palette: readonly number[], dither =
  * shown in `tint` (0xRRGGBB, the Apple //e's green, the //c's white); and its colours. Modern PC and PC EGA have none.
  */
 export const SKIN_SPECS: Partial<
-  Record<Tiles, { sheet: string; tint?: number; colours: Pick<Skin, 'ink' | 'sign' | 'frame'>; tone?: SheetTone }>
+  Record<Tiles, { sheet: string; tint?: number; colours: Pick<Skin, 'ink' | 'sign' | 'frame' | 'text'>; tone?: SheetTone }>
 > = {
   // Its own dungeon off its disk 2 (tools/art/c64Dungeon.ts).
   c64: {
@@ -344,6 +369,8 @@ export const SKIN_SPECS: Partial<
     // light blue, which would hide it.
     colours: {
       ink: inkOf(C64_PALETTE.filter((c) => c !== 0x6c5eb5)),
+      // Lettered in the nearest of its sixteen, its light blue too (Ultima IV's c64Skin): a greyed line its greys.
+      text: inkOf(C64_PALETTE),
       sign: { plate: 0x000000, edge: 0x6c5eb5, ink: 0xffffff },
       frame: { blue: 0x352879, white: 0xffffff },
     },
@@ -354,6 +381,8 @@ export const SKIN_SPECS: Partial<
     sheet: 'apple2-u5-dungeon.png',
     colours: {
       ink: inkOf(APPLE_PALETTE),
+      // Lettered in its colours, a greyed line half its white (it has no grey: lettered).
+      text: lettered(inkOf(APPLE_PALETTE), 0xffffff),
       sign: { plate: 0x000000, edge: 0x15cffd, ink: 0xffffff },
       frame: { blue: 0x15cffd, white: 0xffffff },
     },
@@ -388,6 +417,11 @@ export const SKIN_SPECS: Partial<
       // the reds and magentas its magenta, the light ones - a field's light red and light magenta too, seen on the
       // caves' magenta - its light grey.
       ink: Uint32Array.from([0, 1, 1, 1, 2, 2, 2, 3, 1, 1, 1, 1, 3, 3, 3, 3], (k) => rgba(CGA[k])),
+      // Lettered in its four, its white the CGA's light grey, a greyed line half that (lettered).
+      text: lettered(
+        Uint32Array.from([0, 1, 1, 1, 2, 2, 2, 3, 1, 1, 1, 1, 3, 3, 3, 3], (k) => rgba(CGA[k])),
+        CGA[3],
+      ),
       sign: { plate: CGA[0], edge: CGA[1], ink: CGA[3] },
       frame: { blue: CGA[1], white: CGA[3] },
     },

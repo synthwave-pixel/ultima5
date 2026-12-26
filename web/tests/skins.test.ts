@@ -482,6 +482,40 @@ describe("a skin's frame", () => {
     expect(new Set(out)).toEqual(new Set([rgbaOf(cga.blue), rgbaOf(cga.white), EGA_RGBA[0]]));
   });
 
+  it("draw a border's caps in the skin's two colours, their white lines too, in either interface (the owner's, 2026-12-15)", () => {
+    // IBM.CH's cap 2 (a wedge pointing right) after a bar, its two white lines as screen.ts cap draws them.
+    const rows = new Uint8Array(128 * 8);
+    rows.set([0x80, 0xc0, 0xe0, 0xf0, 0xf0, 0xe0, 0xc0, 0x80], 2 * 8);
+    const capFonts = [{ rows }, { rows: new Uint8Array(128 * 8) }];
+    const green = SKIN_SPECS.apple2e!.colours.frame;
+    // Where a text window's first column holds the cap (the log's foot, where its bar ends): a prompt's arrow's cell.
+    for (const [enhanced, inText] of [
+      [true, false],
+      [false, false],
+      [true, true],
+      [false, true],
+    ]) {
+      const fb = new Framebuffer(new Uint8Array(512 * 128), capFonts);
+      fb.chrome = enhanced;
+      fb.chromeAlso = [[0, 0, 319, 199]];
+      if (inText) fb.textAreas = () => [[9, 0, 39, 23]];
+      fb.fill(0, 0, 319, 199, 0);
+      fb.fill(0, 0, 71, 6, 1); // the bar, cells 0-8 of the top row
+      fb.fill(0, 7, 71, 7, 15); // its rim
+      fb.glyph(0, 2, 9, 0, 1, 0);
+      fb.line(72, 0, 77, 3, 15);
+      fb.line(77, 4, 72, 7, 15);
+      fb.frameSkin = green;
+      const out = shown(fb);
+      const seen = new Set<number>();
+      for (let y = 0; y < 8 * HI; y++) for (let x = 9 * 8 * HI; x < 10 * 8 * HI; x++) seen.add(out[y * HI_WIDTH + x]);
+      const name = `${enhanced ? 'Enhanced' : 'Retro'}${inText ? ', in a text window' : ''}`;
+      expect(seen.has(rgbaOf(green.blue)), `${name}: the wedge in the frame's blue`).toBe(true);
+      expect(seen.has(rgbaOf(green.white)), `${name}: its lines in the frame's white`).toBe(true);
+      for (const v of seen) expect([rgbaOf(green.blue), rgbaOf(green.white), EGA_RGBA[0]], `${name}: 0x${v.toString(16)}`).toContain(v);
+    }
+  });
+
   it("give the copper and its place's tones to Remastered alone, PC EGA its own blue and white, each set its own", () => {
     const skin = (t: Tiles): Skin => ({ ...flatSkin(t, {}), frame: SKIN_SPECS[t]?.colours.frame ?? { blue: 1, white: 2 } });
     expect(frameFor('modern-pc', null, true)).toBeNull();
