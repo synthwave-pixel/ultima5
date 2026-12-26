@@ -12,6 +12,7 @@ import type { Suite } from '../audio/sfxKeys.ts';
 import type { Soundtrack } from '../audio/soundtracks.ts';
 import { charKey, chosenCharacter } from './characters.ts';
 import { kept } from './keyStore.ts';
+import { SHADER_NAMES, type ShaderName } from '../shaders/index.ts';
 import { KEYBOARDS, type KeyboardLayout } from './keyPlaces.ts';
 
 /** Auto combat's choices, in the order the Pause menu's line turns through them. */
@@ -29,6 +30,12 @@ export interface Options {
   scanlines: boolean;
   /** Scanlines in the Retro interface: on until turned off, as an old monitor showed it. */
   pcScanlines: boolean;
+  /**
+   * The Shader setting (Appearance), in a game whose looks have shaders of their own (useLookShaders): the picture plain,
+   * lined, or seen through one of the screen shaders (../shaders), in place of the two Scanlines settings and one for
+   * either interface. A change of look brings the look's own (takeLook), and another can be chosen after.
+   */
+  shader?: ShaderChoice;
   /**
    * The interface (Gameplay's Interface): Enhanced ('standard', the port's screen and conveniences) or Retro
    * ('original', the 1988 game's screen and its square-by-square play). The values are the looks' old names, kept so
@@ -123,6 +130,12 @@ export interface Options {
    */
   quickFights: boolean;
 }
+
+/** The Shader setting's choices, in the order its line turns through them: plain, the 2D scanlines, then the shaders. */
+export type ShaderChoice = 'Off' | 'Scanlines' | ShaderName;
+export const SHADER_CHOICES: readonly ShaderChoice[] = ['Off', 'Scanlines', ...SHADER_NAMES];
+/** Those that need no WebGL. */
+export const PLAIN_SHADERS: readonly ShaderChoice[] = ['Off', 'Scanlines'];
 
 export type Dialog = 'play' | 'log';
 export const DIALOGS: Dialog[] = ['play', 'log'];
@@ -440,6 +453,8 @@ export function normaliseOptions(from: Saved): Partial<Options> {
   if (saved.tiles !== undefined && !ALL_TILES.includes(saved.tiles)) delete saved.tiles;
   // Outlines no setting now (2026-11-14): Remastered's people and creatures always have them.
   delete (saved as Record<string, unknown>).outlines;
+  // (Read before pcScanlines and tiles are filled in below for a record that lacks them.)
+  const sawLook = (['tileSet', 'tiles', 'scanlines', 'pcScanlines'] as const).some((k) => saved[k] !== undefined);
   // One Tiles setting now, for either interface (2026-11-14): a player on Retro keeps the set they see (once their
   // PC (1988) look's own choice), and Retro never has Remastered - PC EGA, the set it is drawn from, in its place.
   const pcTiles = (saved as Record<string, unknown>).pcTiles as PcTiles | undefined;
@@ -458,10 +473,49 @@ export function normaliseOptions(from: Saved): Partial<Options> {
   // Settings from when one Scanlines served both looks: a player already in the PC (1988) look keeps what they
   // see; the rest find them on there the first time they switch.
   if (saved.pcScanlines === undefined && saved.tileSet === 'original') saved.pcScanlines = saved.scanlines ?? DEFAULTS.scanlines;
+  // Settings from before Shader: the player goes on seeing what they saw, scanlined or not (the owner's, 2026-12-25),
+  // until they change it or the look. Settings that say nothing of the look say nothing of its shader.
+  if (saved.shader !== undefined && !SHADER_CHOICES.includes(saved.shader)) delete saved.shader;
+  if (lookShaders && saved.shader === undefined && sawLook) saved.shader = scanlinesSeen({ ...DEFAULTS, ...(saved as Partial<Options>) });
   // Settings from before Font: a player in the PC (1988) look keeps its letters, the game's own (DOS).
   if (saved.font !== undefined && !FONTS.includes(saved.font)) delete saved.font;
   if (saved.font === undefined && saved.tileSet === 'original') saved.font = 'dos';
   return saved as Partial<Options>;
+}
+
+/** A game's looks and their shaders (useLookShaders). */
+export interface LookShaders {
+  /** The shader each look starts with. */
+  starts: Readonly<Record<Tiles, ShaderChoice>>;
+  /** The looks that were scanlined whatever the settings said, before there was a Shader setting (scanlinesSeen). */
+  lined: readonly Tiles[];
+}
+let lookShaders: LookShaders | null = null;
+
+/** The game's looks have shaders of their own (its entry's), and Appearance a Shader line; null, the two Scanlines settings. */
+export function useLookShaders(of: LookShaders | null): void {
+  lookShaders = of;
+}
+
+/** Whether the game has the Shader setting. */
+export const hasShaders = (): boolean => lookShaders !== null;
+
+/** What the two Scanlines settings show: always lined under some looks, else as the interface's own says. */
+function scanlinesSeen(o: Options): 'Off' | 'Scanlines' {
+  const on = lookShaders?.lined.includes(o.tiles) || (o.tileSet === 'standard' ? o.scanlines : o.pcScanlines);
+  return on ? 'Scanlines' : 'Off';
+}
+
+/** What the picture is seen through: the Shader setting (the look's own where none is kept), or the Scanlines settings'. */
+export function shaderOf(o: Options): ShaderChoice {
+  return lookShaders ? (o.shader ?? lookShaders.starts[o.tiles]) : scanlinesSeen(o);
+}
+
+/** Look `tiles` taken up, its own shader with it; the look in use already, nothing changed. */
+export function takeLook(o: Options, tiles: Tiles): void {
+  if (o.tiles === tiles) return;
+  o.tiles = tiles;
+  if (lookShaders) o.shader = lookShaders.starts[tiles];
 }
 
 /**
@@ -481,7 +535,7 @@ export function loadOptions(): Options {
 /** A look the game does not offer (useLooks) under the interface chosen: its first in its place. Ultima V's, kept. */
 function lookOffered(o: Options): Options {
   const looks = looksOffered(o.tileSet);
-  if (!looks.includes(o.tiles)) o.tiles = looks[0];
+  if (!looks.includes(o.tiles)) takeLook(o, looks[0]);
   return o;
 }
 

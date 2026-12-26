@@ -12,7 +12,7 @@
 import { GAME_ID } from '../brand.ts';
 import { companionLookFromSave, validAppearance, type Appearance } from './appearance.ts';
 import type { Game } from './game.ts';
-import { normaliseOptions, type Options } from './settings.ts';
+import { looksOffered, normaliseOptions, takeLook, type Options, type TileSet } from './settings.ts';
 import { fromBase64 } from './saveCodec.ts';
 
 /** The newest version of Ultima IV's save format this build reads (its U4_SAVE_VERSION). */
@@ -66,6 +66,7 @@ const GAME_SETTINGS = [
   'dialog',
   'scanlines',
   'pcScanlines',
+  'shader',
   'statusLetters',
   'smoothMotion',
   'dungeonMap',
@@ -213,6 +214,9 @@ export function gameSettings(sent: unknown): Partial<Options> | null {
     dungeonView: ['mini', 'full'],
   };
   for (const [key, among] of Object.entries(choices)) if (out[key] !== undefined && !among.includes(out[key] as string)) delete out[key];
+  // A look Ultima V has not (Ultima IV's Upgrade VGA): the interface's first, and that look's own shader with it.
+  const offered = looksOffered((out.tileSet as TileSet | undefined) ?? 'standard');
+  if (out.tiles !== undefined && !offered.includes(out.tiles as Options['tiles'])) takeLook(out as unknown as Options, offered[0]);
   return out;
 }
 

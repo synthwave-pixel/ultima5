@@ -11,7 +11,7 @@ import { actor, freeActor } from './actors.ts';
 import { arenaFight } from './combat.ts';
 import { entryRow } from './dungeon.ts';
 import type { Game } from './game.ts';
-import { looksOffered, type Options, type Tiles } from './settings.ts';
+import { looksOffered, takeLook, type Options, type Tiles } from './settings.ts';
 
 /** A frigate, north: the party aboard, for the arenas fought on a ship's deck (combat.ts attackCombat). */
 const FRIGATE = 0x20;
@@ -119,6 +119,6 @@ export function lookAsked(o: Options, q: URLSearchParams): void {
   if (ux === 'standard' || ux === 'original') o.tileSet = ux;
   const tiles = q.get('tiles');
   const offered = looksOffered(o.tileSet);
-  if (offered.includes(tiles as Tiles)) o.tiles = tiles as Tiles;
-  if (o.tileSet === 'original' && o.tiles === 'modern-pc') o.tiles = 'pc-ega';
+  if (offered.includes(tiles as Tiles)) takeLook(o, tiles as Tiles);
+  if (o.tileSet === 'original' && o.tiles === 'modern-pc') takeLook(o, 'pc-ega');
 }

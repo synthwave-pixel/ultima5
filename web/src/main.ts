@@ -28,7 +28,8 @@ import { Screen } from './ui/screen.ts';
 import { installPageHooks } from './ui/pageHooks.ts';
 import { mapKey, showMap } from './ui/mapView.ts';
 import { PcSound } from './ui/sound.ts';
-import { loadOptions } from './game/settings.ts';
+import { loadOptions, useLookShaders } from './game/settings.ts';
+import { U5_LOOK_SHADERS } from './game/lookShaders.ts';
 import { chromeTone } from './game/chromeTone.ts';
 import { appQuit, appVersion } from './ui/platform.ts';
 import { installCrashHandler, reportCrash } from './ui/crash.ts';
@@ -82,6 +83,8 @@ async function start(): Promise<void> {
   const g = new Game(data, screen, new Save(files.get('INIT.GAM')));
   // The latest character's settings (characters.ts): the title shows their look and plays their music.
   currentCharacter();
+  // Each look's own shader (Appearance's Shader): before the settings are read, as old Scanlines are carried over then.
+  useLookShaders(U5_LOOK_SHADERS);
   g.options = loadOptions();
   // ?ux= and ?tiles= in development (the tiles page's view of a place): the look for this page alone, not saved.
   if (import.meta.env.DEV) {

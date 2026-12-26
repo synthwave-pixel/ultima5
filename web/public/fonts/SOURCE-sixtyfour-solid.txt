@@ -1,0 +1,12 @@
+Sixtyfour-Solid.ttf
+
+Sixtyfour (Sixtyfour.ttf here; the Sixtyfour Project Authors, SIL Open Font
+License 1.1, OFL-sixtyfour.txt), fixed at SCAN 25 and BLED 0: the gaps between
+its scanlines closed. It is a modified version, under the same licence. Made
+with HarfBuzz:
+
+  hb-subset Sixtyfour.ttf --unicodes='*' --glyphs='*' --layout-features='*' \
+    --name-IDs='*' --variations="SCAN=25,BLED=0" -o Sixtyfour-Solid.ttf
+
+Used under the screen shaders that draw their own scanlines (Hyllian CRT,
+Sameboy LCD): src/ui/screen.ts, setArtRows.

@@ -263,7 +263,9 @@ has the whole list; the highlights:
   Ultima V as the other computers it was made for drew it - *Apple Color*,
   *Apple //e* and *Apple //c* (the Apple II's, in colour and on a green or
   white monitor), *Sharp Shukumei* and *Sharp Senshi* (the Sharp X68000's,
-  in gentler colours or its own) and *C64*. The
+  in gentler colours or its own) and *C64*. Each starts with a screen
+  shader to suit it - a CRT's lines and mask, a Trinitron's stripes or a
+  handheld's LCD - and you can choose another, or none. The
   Ultima V Upgrade's music plays where the Upgrade played it, and one
   Sound setting chooses it with its effects: Classical, Electronic or
   Ambient, each with effects in the same instruments and its magic made
@@ -415,8 +417,15 @@ the player's own copy.
 - **LairWare**, and Leon McNeill, whose Macintosh port of Ultima III,
   and its source ([beastie/ultima3](https://github.com/beastie/ultima3)), posted in 2025, the ultima3 port grew from - and so,
   through it, this one. Thank you.
+- **The screen shaders** in `web/src/shaders/`: Hyllian CRT (a port of
+  Hyllian's crt-hyllian, MIT, with hunterk's mask weights, public domain),
+  CRT, Aperture grille and Soft glow, by
+  [Pat9496](https://github.com/Pat9496) for the ultima3 port (MIT); and
+  Sameboy LCD, a port of Lior Halphon's SameBoy shader (MIT). Hyllian's and
+  SameBoy's notices are in their files.
 - **The fonts** in `web/public/fonts/`: IM Fell English (Igino Marini),
-  Sixtyfour (the Sixtyfour Project Authors), UnifrakturMaguntia
+  Sixtyfour (the Sixtyfour Project Authors) and a version of it with its
+  gaps closed (`SOURCE-sixtyfour-solid.txt`), UnifrakturMaguntia
   (j. 'mach' wust, after Peter Wiegel) and
   [Atkinson Hyperlegible Mono](https://fonts.google.com/specimen/Atkinson+Hyperlegible+Mono)
   (the Braille Institute of America, via Google Fonts), each under the

@@ -16,6 +16,7 @@ import { padKeyAt } from '../game/keyPlaces.ts';
 import { bitPicture, picture, type Picture } from '../data/images.ts';
 import { TileAnimator, type TileEffects } from './animate.ts';
 import { menuUp } from './pageMenu.ts';
+import { LetterLayer } from './letterLayer.ts';
 import {
   colourRGBA,
   EgaArt,
@@ -93,9 +94,9 @@ const GLYPH_SIDE = 8 * HI;
  * Almighty Guru's Game Font Database, https://www.thealmightyguru.com/GameFonts/Series-Ultima.html); each set at
  * the display's own size over its text cell, filling `share` of it; `bold`, the outline thickened by that share of the
  * size (Sixtyfour has the one weight); `weight`, the weight a font of several is set in, `weights` the range its file
- * holds.
+ * holds; `solid`, set a pixel of its own to each of the art's (SOLID).
  */
-type FaceSpec = { family: string; file: string; share: number; bold: number; weight?: number; weights?: string };
+type FaceSpec = { family: string; file: string; share: number; bold: number; weight?: number; weights?: string; solid?: true };
 const FACES: Record<Face, FaceSpec> = {
   mono: { family: 'U5 Letters', file: 'Sixtyfour.ttf', share: 0.88, bold: 0.054 },
   runes: { family: 'U5 Runes', file: 'BritannianRunesII.ttf', share: 0.86, bold: 0 },
@@ -112,6 +113,13 @@ const READING: Record<'legible' | 'dyslexic', FaceSpec> = {
   legible: { family: 'U5 Legible', file: 'AtkinsonHyperlegibleMono.ttf', share: 0.9, bold: 0, weight: 800, weights: '200 800' },
   dyslexic: { family: 'U5 Dyslexic', file: 'OpenDyslexicMono-Regular.otf', share: 0.92, bold: 0 },
 };
+/**
+ * SixtyFour with the gaps between its lines closed (public/fonts/SOURCE-sixtyfour-solid.txt), for a shader that reads
+ * the picture a row of the art at a time and draws lines of its own (setArtRows): eight pixels by eight filling the
+ * cell, each on one of the art's, where SixtyFour as it is set otherwise falls between them and is a blur.
+ */
+const SOLID: FaceSpec = { family: 'U5 Letters Solid', file: 'Sixtyfour-Solid.ttf', share: 1, bold: 0, solid: true };
+
 /**
  * The lettering in the font chosen (Appearance > Font) for a box of the page's own (nameBox.ts): its CSS family -
  * SixtyFour after a reading font, for a letter it has not got - its weight, and its share of a text cell; SixtyFour's
@@ -580,44 +588,53 @@ export class Screen implements Platform {
     // The letters over their cells, then the marks the chrome carries, at the display's size.
     const letters: Letter[] = [...this.fb.lettersShown(), ...this.fb.revealing];
     const marks = this.fb.marksShown();
+    const words = this.fb.words[0];
+    // Under a shader that reads the art's rows (setArtRows), what does not stand on the art's pixels - all but SixtyFour
+    // solid and the game's own symbols - goes over the shader, which would blur it; else all is on the canvas.
+    const blurs = (l: { face: Face }): boolean => this.artRows && l.face !== 'symbol' && this.shownSpec(l.face) !== SOLID;
+    let over: CanvasRenderingContext2D = ctx;
+    if (this.artRows && (words.length || marks.some(blurs) || letters.some((l) => blurs(l) || (l.to && blurs(l.to))))) {
+      this.over ??= new LetterLayer(c);
+      over = this.over.begin(w, h);
+      over.textBaseline = 'alphabetic';
+      over.textAlign = 'start';
+    } else this.over?.hide();
     if (letters.length || marks.length) {
       const cell = GLYPH_SIDE * scale;
+      const set = (l: { face: Face; text: string }, x: number, y: number, colour: number, alpha: number): void => {
+        const on = blurs(l) ? over : ctx;
+        on.globalAlpha = alpha;
+        this.setLetter(on, l, x, y, cell, colour, this.shownSpec(l.face));
+      };
       for (const l of letters) {
         const [x, y] = [l.x * HI * scale, l.y * HI * scale];
         const k = l.to ? l.k : 0;
-        if (k < 1) {
-          ctx.globalAlpha = (1 - k) * l.alpha;
-          this.setLetter(ctx, l, x, y, cell, l.colour);
-        }
-        if (l.to && k > 0) {
-          ctx.globalAlpha = k * l.alpha;
-          this.setLetter(ctx, l.to, x, y, cell, l.to.colour ?? l.colour);
-        }
+        if (k < 1) set(l, x, y, l.colour, (1 - k) * l.alpha);
+        if (l.to && k > 0) set(l.to, x, y, l.to.colour ?? l.colour, k * l.alpha);
       }
-      ctx.globalAlpha = 1;
-      for (const m of marks) this.setLetter(ctx, m, m.column * GLYPH_SIDE * scale, m.row * GLYPH_SIDE * scale, cell, m.colour);
+      for (const m of marks) set(m, m.column * GLYPH_SIDE * scale, m.row * GLYPH_SIDE * scale, m.colour, 1);
+      ctx.globalAlpha = over.globalAlpha = 1;
     }
     if (this.harp) this.drawHarp(ctx, w, h, this.harp, performance.now());
-    const words = this.fb.words[0];
     if (!words.length) return;
-    ctx.setTransform(scale, 0, 0, h / HI_HEIGHT, 0, 0);
-    ctx.textBaseline = 'alphabetic';
+    over.setTransform(scale, 0, 0, h / HI_HEIGHT, 0, 0);
+    over.textBaseline = 'alphabetic';
     for (const { run, alpha } of words) {
       if (alpha <= 0) continue;
-      ctx.globalAlpha = Math.min(1, alpha);
+      over.globalAlpha = Math.min(1, alpha);
       if (run.panel) {
         // A dark box for the words after it (the gypsy's question over the smoke).
         const [x1, y1, x2, y2] = run.panel;
-        ctx.fillStyle = PANEL;
-        ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+        over.fillStyle = PANEL;
+        over.fillRect(x1, y1, x2 - x1, y2 - y1);
         continue;
       }
-      ctx.font = this.runFont(run.size, run.face);
-      ctx.fillStyle = `#${run.colour.toString(16).padStart(6, '0')}`;
-      ctx.fillText(run.text, run.x, run.y);
+      over.font = this.runFont(run.size, run.face);
+      over.fillStyle = `#${run.colour.toString(16).padStart(6, '0')}`;
+      over.fillText(run.text, run.x, run.y);
     }
-    ctx.globalAlpha = 1;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    over.globalAlpha = 1;
+    over.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   /** The harpsichord's keyboard over the view (harpsichord.ts), or null. */
@@ -765,10 +782,48 @@ export class Screen implements Platform {
     return face === 'mono' ? (this.reading() ?? FACES.mono) : FACES[face];
   }
 
+  /** Whether a shader over the canvas reads the picture a row of the art at a time (setArtRows). */
+  private artRows = false;
+  /** Where the lettering that goes over such a shader is drawn: made when there is first any. */
+  private over: LetterLayer | null = null;
+  private solidAsked = false;
+
+  /**
+   * Whether the shader now over the canvas reads the picture a row of the art at a time (Hyllian CRT, Sameboy LCD:
+   * shaders/index.ts READS_ART_ROWS). Under one SixtyFour is set solid on the art's pixels (SOLID), and the fonts
+   * for reading, the runes and the story's words, which stand on none of them, are drawn over the shader (show).
+   */
+  setArtRows(on: boolean): void {
+    if (on === this.artRows) return;
+    this.artRows = on;
+    this.fb.dirty = true;
+    if (on) this.loadSolid();
+  }
+
+  /** SOLID's file, fetched when first wanted: SixtyFour goes over the shader until it comes, or if it never does. */
+  private loadSolid(): void {
+    if (this.solidAsked || typeof FontFace === 'undefined' || typeof document === 'undefined') return;
+    this.solidAsked = true;
+    new FontFace(SOLID.family, `url(${import.meta.env.BASE_URL}fonts/${SOLID.file})`)
+      .load()
+      .then((f) => {
+        document.fonts.add(f);
+        this.measure(SOLID);
+        this.fb.dirty = true;
+      })
+      .catch(() => (this.solidAsked = false));
+  }
+
+  /** A face as it is set on the canvas shown: SixtyFour solid under a shader that reads the art's rows. */
+  private shownSpec(face: Face): FaceSpec {
+    const f = this.spec(face);
+    return f === FACES.mono && this.artRows && this.metrics.has(SOLID.family) ? SOLID : f;
+  }
+
   /** The CSS font of a face at `size`: SixtyFour after it, for a letter the font chosen has not got (an arrow). */
   private faceFont(spec: FaceSpec, size: number): string {
     const w = spec.weight ? `${spec.weight} ` : '';
-    return spec === FACES.mono ? `${size}px "${spec.family}"` : `${w}${size}px "${spec.family}", "${FACES.mono.family}"`;
+    return spec === FACES.mono || spec === SOLID ? `${size}px "${spec.family}"` : `${w}${size}px "${spec.family}", "${FACES.mono.family}"`;
   }
 
   /**
@@ -793,20 +848,22 @@ export class Screen implements Platform {
     this.lettersLoaded = Promise.all(faces.map((f) => f.load()))
       .then((loaded) => {
         for (const f of loaded) document.fonts.add(f);
-        const ctx = document.createElement('canvas').getContext('2d');
-        if (!ctx) return;
-        for (const f of [...Object.values(FACES), ...Object.values(READING)]) {
-          if (!f.file) continue;
-          ctx.font = `${f.weight ? `${f.weight} ` : ''}100px "${f.family}"`;
-          this.metrics.set(f.family, {
-            advance: ctx.measureText('M').width / 100,
-            cap: ctx.measureText('H').actualBoundingBoxAscent / 100,
-          });
-        }
+        for (const f of [...Object.values(FACES), ...Object.values(READING)]) if (f.file) this.measure(f);
         this.letterFonts = true;
         this.theme();
       })
       .catch(() => undefined);
+  }
+
+  /** A loaded face's width and height to its size, kept (metrics). */
+  private measure(f: FaceSpec): void {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) return;
+    ctx.font = `${f.weight ? `${f.weight} ` : ''}100px "${f.family}"`;
+    this.metrics.set(f.family, {
+      advance: ctx.measureText('M').width / 100,
+      cap: ctx.measureText('H').actualBoundingBoxAscent / 100,
+    });
   }
 
   /**
@@ -837,9 +894,10 @@ export class Screen implements Platform {
   }
 
   /** How a face sits in a cell `cell` pixels square. */
-  private fit(face: Face, cell: number): Fit {
-    const f = this.spec(face);
+  private fit(f: FaceSpec, cell: number): Fit {
     const m = this.metrics.get(f.family) ?? { advance: 0.6, cap: 0.7 };
+    // Eight of the art's pixels wide, its feet on the seventh row's lower edge and its tails in the eighth.
+    if (f.solid) return { size: cell / m.advance, baseline: (cell * 7) / 8 };
     const share = f.share;
     const size = Math.min((cell * share) / m.advance, (cell * share * 0.78) / m.cap);
     return { size, baseline: cell / 2 + (m.cap * size) / 2 };
@@ -898,7 +956,7 @@ export class Screen implements Platform {
     return path;
   }
 
-  /** One letter set in a cell `cell` pixels square at (x, y) of a context, in `colour` (0xRRGGBB). */
+  /** One letter set in a cell `cell` pixels square at (x, y) of a context, in `colour` (0xRRGGBB), in its face or `f`. */
   private setLetter(
     ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
     { face, text }: { face: Face; text: string },
@@ -906,6 +964,7 @@ export class Screen implements Platform {
     y: number,
     cell: number,
     colour: number,
+    f: FaceSpec = this.spec(face),
   ): void {
     const css = `#${colour.toString(16).padStart(6, '0')}`;
     if (face === 'symbol') {
@@ -917,8 +976,7 @@ export class Screen implements Platform {
       ctx.restore();
       return;
     }
-    const { size, baseline } = this.fit(face, cell);
-    const f = this.spec(face);
+    const { size, baseline } = this.fit(f, cell);
     ctx.font = this.faceFont(f, size);
     ctx.fillStyle = css;
     const width = ctx.measureText(text).width;

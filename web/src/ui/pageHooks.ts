@@ -14,7 +14,7 @@ import type { GameCore } from '../game/gameCore.ts';
 import { asPad } from '../game/input.ts';
 import { learnLayout, type LayoutSource } from '../game/keyPlaces.ts';
 import { LOST_FOCUS, Pad } from '../game/io.ts';
-import { effectsOf, saveOptions, soundtrackOf, type Options } from '../game/settings.ts';
+import { effectsOf, saveOptions, shaderOf, soundtrackOf, type Options } from '../game/settings.ts';
 import { clearInstalled } from '../install/store.ts';
 import { reportArgs, steamLaunch, steamNative } from '../install/sources.ts';
 import { cloudSaves } from '../game/keyStore.ts';
@@ -23,7 +23,9 @@ import { InTwos } from './inTwos.ts';
 import { fieldView, nameBoxStyle, type NameBoxStyle } from './nameBox.ts';
 import type { CapacitorLike } from './platform.ts';
 import { menuUp } from './pageMenu.ts';
+import { READS_ART_ROWS, ShaderOverlay, SHADERS } from '../shaders/index.ts';
 import { ScanlineOverlay } from './scanlines.ts';
+import { HEIGHT, WIDTH } from './framebuffer.ts';
 import type { Screen } from './screen.ts';
 import type { PcSound } from './sound.ts';
 import { fullScreen } from './fullScreen.ts';
@@ -305,6 +307,26 @@ export interface PageMap {
 export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvasElement, sound: PcSound, map?: PageMap): void {
   const native = Boolean((window as { Capacitor?: CapacitorLike }).Capacitor?.isNativePlatform?.());
   const scanlines = new ScanlineOverlay(canvas);
+  // The screen shaders (Appearance's Shader, in a game with it): made when one is first shown. Where they cannot run, or
+  // while the GPU has let go of theirs, the plain scanlines.
+  let shaders: ShaderOverlay | null = null;
+  const look = (o: Options): void => {
+    const shader = shaderOf(o);
+    let lined = shader === 'Scanlines';
+    let artRows = false;
+    if (shader === 'Off' || shader === 'Scanlines') shaders?.hide();
+    else {
+      shaders ??= new ShaderOverlay(canvas, {
+        grid: { width: WIDTH, height: HEIGHT },
+        onLost: () => look(g.options),
+        onRestored: () => look(g.options),
+      });
+      lined = !shaders.show(SHADERS[shader]);
+      artRows = !lined && READS_ART_ROWS.has(shader);
+    }
+    screen.setArtRows(artRows);
+    scanlines.enabled = lined;
+  };
   // A tab nobody is looking at holds where it is, music and all, and takes up again when it comes back - unless
   // the pause menu is up, whose own hold outlives the window's return (the u3 port's two holds).
   // The Android app sent to the background is held too, by Capacitor's App plugin (pause, resume): its web view may
@@ -346,7 +368,7 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
   const apply = (o: Options): void => {
     wakeInput();
     screen.holds.pace = INPUT_PACES[o.maxInput];
-    scanlines.enabled = o.tileSet === 'standard' ? o.scanlines : o.pcScanlines;
+    look(o);
     g.soundOff = o.effectsLevel === 0;
     sound.setEffects(effectsOf(o.soundChoice), o.effectsLevel);
     sound.setMusicVoice(soundtrackOf(o.soundChoice));
@@ -432,6 +454,7 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
   const steam = steamNative();
   g.hooks = {
     applyOptions: apply,
+    shadersRun: () => !shaders?.unavailable,
     transfer: {
       copy,
       paste: () => navigator.clipboard.readText(),

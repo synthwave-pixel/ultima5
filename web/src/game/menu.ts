@@ -22,6 +22,12 @@ import {
   AUTO_COMBAT,
   FONTS,
   type FontChoice,
+  hasShaders,
+  PLAIN_SHADERS,
+  SHADER_CHOICES,
+  type ShaderChoice,
+  shaderOf,
+  takeLook,
   RULES,
   LEVELS,
   lookNote,
@@ -1228,9 +1234,35 @@ const FONT_NOTES: Record<FontChoice, string> = {
   dos: "DOS: the 1988 game's own letters, 8 by 8.",
 };
 
+/** What each of the Shader line's choices is. */
+const SHADER_NOTES: Record<ShaderChoice, string> = {
+  Off: 'Off: the picture as it is drawn. Each look brings its own shader.',
+  Scanlines: 'Scanlines: dark bands over the picture, as an old monitor had.',
+  'Hyllian CRT': "Hyllian CRT: a colour monitor's soft lines and mask.",
+  CRT: 'CRT: a curved tube, its edges darker and a little cropped.',
+  'Aperture grille': "Aperture grille: a Trinitron's fine upright stripes.",
+  'Soft glow': 'Soft glow: scanlines, and a halo round what is bright.',
+  'Sameboy LCD': "Sameboy LCD: a handheld's screen, every pixel a cell.",
+};
+
+/** The Shader line: what the picture is seen through. Where the shaders cannot run (no WebGL2), Off and Scanlines alone. */
+function shaderLine(g: GameCore): Setting {
+  const o = g.options;
+  const run = g.hooks.shadersRun?.() ?? true;
+  const choices = run ? SHADER_CHOICES : PLAIN_SHADERS;
+  const chosen = shaderOf(o);
+  const shown = choices.includes(chosen) ? chosen : 'Scanlines';
+  return {
+    // (Its whole name is wider than the list: the note has it.)
+    label: `Shader: ${shown === 'Aperture grille' ? 'Aperture' : shown}`,
+    note: SHADER_NOTES[shown],
+    act: () => void (o.shader = choices[(choices.indexOf(shown) + 1) % choices.length]),
+  };
+}
+
 /**
  * Appearance: how the game looks - its look (the tiles, the frame and the dungeon), the party's status letters, the
- * font (any font in either interface), where dialog is shown, scanlines, smooth motion and the Retro interface's
+ * font (any font in either interface), where dialog is shown, its shader or scanlines, smooth motion and the Retro interface's
  * dungeon map. The Pause menu's, and Settings' at the title.
  */
 export function appearanceLines(g: GameCore): Setting[] {
@@ -1245,7 +1277,7 @@ export function appearanceLines(g: GameCore): Setting[] {
       note: lookNote(o.tiles) ?? TILES_NOTES[o.tiles],
       act: () => {
         const offered = looksOffered(o.tileSet);
-        o.tiles = offered[(offered.indexOf(o.tiles) + 1) % offered.length];
+        takeLook(o, offered[(offered.indexOf(o.tiles) + 1) % offered.length]);
       },
     },
     {
@@ -1268,12 +1300,15 @@ export function appearanceLines(g: GameCore): Setting[] {
       note: 'Play: what is said, in the play area. Log: in the message log.',
       act: () => void (o.dialog = o.dialog === 'play' ? 'log' : 'play'),
     },
-    {
-      // Each look its own: the PC (1988) look's on until turned off.
-      label: `Scanlines: ${onOff(pc ? o.pcScanlines : o.scanlines)}`,
-      note: 'Dark bands over the picture, as an old monitor had; each interface its own.',
-      act: () => void (pc ? (o.pcScanlines = !o.pcScanlines) : (o.scanlines = !o.scanlines)),
-    },
+    // Each look its own shader, where the game has them (useLookShaders). Else Scanlines, each interface its own: the
+    // PC (1988) look's on until turned off.
+    hasShaders()
+      ? shaderLine(g)
+      : {
+          label: `Scanlines: ${onOff(pc ? o.pcScanlines : o.scanlines)}`,
+          note: 'Dark bands over the picture, as an old monitor had; each interface its own.',
+          act: () => void (pc ? (o.pcScanlines = !o.pcScanlines) : (o.scanlines = !o.scanlines)),
+        },
     // The Modern look's alone: the PC (1988) look steps from square to square, as 1988 did.
     ...(pc
       ? []
@@ -1306,7 +1341,7 @@ export async function appearanceMenu(g: GameCore): Promise<number> {
 function appearanceLine(g: GameCore): Setting {
   return {
     label: 'Appearance',
-    note: 'How the game looks: the look, font, dialog, scanlines, smooth motion.',
+    note: 'How the game looks: the look, font, dialog, shader, smooth motion.',
     act: () => appearanceMenu(g).then(() => undefined),
   };
 }
@@ -1360,7 +1395,7 @@ export function gameplayLines(g: GameCore): Setting[] {
         }
         if (o.tiles === 'modern-pc') {
           if (!(await confirm(g, 'Retro has no Remastered look: it changes to PC EGA, the look it is drawn from.'))) return;
-          o.tiles = 'pc-ega';
+          takeLook(o, 'pc-ega');
         }
         o.tileSet = 'original';
       },

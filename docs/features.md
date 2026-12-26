@@ -1146,14 +1146,24 @@ other hurt in the game kills as it always did.
   <img src="screens/gameplay.jpg" alt="The Gameplay menu, the bar on Rules: Modern and its note at the foot - Poison, hunger never kill; XP shared; fights eased; a deeper Path." width="640">
 
 - **Appearance** (Pause menu below Gameplay, and Settings at the title): the **Look** (its tiles, dungeon and
-  frame), status letters, the **Font**, the dialog (a townsman's words in the view or in the log), scanlines (each
-  interface its own: on in Retro until turned off), Smooth motion (the Enhanced interface's, on to begin with: the
+  frame), status letters, the **Font**, the dialog (a townsman's words in the view or in the log), the **Shader**, Smooth motion (the Enhanced interface's, on to begin with: the
   map slides under the party and whoever walks glides to the next square - in towns, out of doors, in a fight and on
   the dungeon's whole-level map - the game itself still moving a square at a time) and the dungeon map (Retro's).
   The Font is any of four, in either interface: **SixtyFour**, the Enhanced interface's own; **Legible**, Atkinson Hyperlegible Mono, made to be easy to read, in its ExtraBold;
   **Dyslexic**, OpenDyslexic Mono, for dyslexic readers; and **DOS**, the 1988 game's own 8-by-8 letters. Legible
   and Dyslexic set the story pages too, in either interface; SixtyFour and DOS leave them in their period faces. A
   player already in the Retro interface begins on DOS.
+  The **Shader** (2026-12-26, Ultima IV's v1.0.18, from Ultima III's port) lays the look of an old screen over the
+  whole game: Off, Scanlines, or a shader run on the GPU - Hyllian CRT, CRT, Aperture grille, Soft glow or Sameboy
+  LCD. Each look starts with its own (`web/src/game/lookShaders.ts`): Hyllian CRT for PC EGA and Apple Color, Sameboy
+  LCD for PC CGA, Aperture grille for Remastered, Apple //e, Apple //c, the two Sharp looks and C64. Changing the look
+  brings its shader, and another can be chosen after, under any look; it is one setting for both interfaces, in place
+  of a Scanlines setting for each. A player from before it goes on seeing what their Scanlines showed until they
+  change the shader or the look. The shaders (`web/src/shaders`, shared with the Ultima III and IV ports) run on
+  WebGL2, on a canvas over the game's, drawn only when the game draws; where WebGL2 is not to be had, the plain
+  scanlines stand in and the line offers only those and Off. Hyllian CRT and Sameboy LCD read the picture one row of
+  the art at a time, so under those two SixtyFour is set without its gaps (`Sixtyfour-Solid.ttf`), each of its pixels
+  on one of the art's, and the Legible and Dyslexic fonts, the runes and the story's words are drawn over the shader.
 - **Settings** (Pause menu): Battery saver (off to
   begin with: on, the map stops moving a minute after the last press,
   until the next, and the screen is drawn and a gamepad read only when
@@ -1582,7 +1592,7 @@ is built from those that gives the same counts. The game made knows the
 mantras learnt and has each shrine reached found on the map (but
 Spirituality's, which Ultima V finds when the Avatar kneels there), the
 companions wear the looks they had, and the game's own settings come
-too (the tiles, font, scanlines and the like; Ranged fights are Ultima
+too (the tiles, font, shader and the like; Ranged fights are Ultima
 IV's alone, and input and volume stay the device's). An Ultima V export,
 a newer Ultima IV's or anything else is refused with why, and the plain
 Import, given an Ultima IV export, points here.
