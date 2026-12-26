@@ -151,7 +151,7 @@ describe('the music under a menu', () => {
           return steps++ < 30 ? K.Down : Pad.B;
         },
       ]);
-      await (where === 'pause' ? pauseMenu(g) : settingsMenu(g, true)).catch((e: unknown) => {
+      await (where === 'pause' ? pauseMenu(g) : settingsMenu(g)).catch((e: unknown) => {
         if (!(e instanceof Landed)) throw e;
       });
       expect(onMusic, where).toBe(true);
@@ -192,7 +192,7 @@ describe('the music under lists of settings, one over another', () => {
       afterGameplay ??= { held: held.has('settings'), hearing };
       return Pad.B;
     };
-    await settingsMenu(g, true);
+    await settingsMenu(g);
     expect(afterGameplay).toEqual({ held: true, hearing: false });
     expect(held.size).toBe(0); // let go as Settings closes
   });

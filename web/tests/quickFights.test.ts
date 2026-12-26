@@ -100,12 +100,12 @@ describe('the Quick fights setting', () => {
     expect('quickFights' in normaliseOptions({ quickFights: 'yes' as unknown as boolean })).toBe(false);
   });
 
-  it('is on the Gameplay page after Max input, with its note, and turns On and Off', async () => {
+  it('is on the Gameplay page after Auto combat, with its note, and turns On and Off', async () => {
     const { g } = newGame();
     const lines = gameplayLines(g);
     const labels = lines.map((l) => l.label);
     const at = labels.indexOf('Quick fights: Off');
-    expect(at).toBe(labels.findIndex((l) => l.startsWith('Max input')) + 1);
+    expect(at).toBe(labels.findIndex((l) => l.startsWith('Auto combat')) + 1);
     expect(lines[at].note).toMatch(/weak wandering monsters/i);
     await lines[at].act!();
     expect(g.options.quickFights).toBe(true);

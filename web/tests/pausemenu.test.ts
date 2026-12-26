@@ -50,7 +50,7 @@ describe('the Pause menu', () => {
     expect(seen).toEqual(['Paused']);
   });
 
-  it('offers Load a save in a fight, where saving is greyed, and not inside a command', async () => {
+  it("offers Manage Saves' Load a save in a fight, where saving is greyed, and not inside a command", async () => {
     const { g, p } = newGame();
     journeyOnward(g);
     g.options.input = 'controller';
@@ -59,14 +59,25 @@ describe('the Pause menu', () => {
       return Object.fromEntries(m.labels.map((l, i) => [l, m.enabled[i]]));
     };
     let seen: Record<string, boolean> = {};
+    let paused: Record<string, boolean> = {};
+    let opened = false;
     p.next = () => {
+      const m = g.menuShown!;
+      if (m.title === 'Paused') {
+        paused = offered();
+        if (opened) return Pad.B;
+        if (m.labels[m.at] !== 'Manage Saves') return K.Down;
+        opened = true;
+        return Pad.A;
+      }
       seen = offered();
       return Pad.B;
     };
     g.s.mapId = 0xff;
     await pauseMenu(g);
     expect(seen['Load a save']).toBe(true);
-    expect(seen['Save game']).toBe(false);
+    expect(paused['Save game']).toBe(false);
+    opened = false;
     await pauseMenu(g, true);
     expect(seen['Load a save']).toBe(false);
   });
@@ -127,7 +138,9 @@ describe('the Pause menu', () => {
       let foot = '';
       p.next = () => {
         const m = g.menuShown!;
-        if (m.at !== 1) return K.Down; // the bar on Auto combat
+        // Gameplay from the Pause menu, then the bar on Auto combat there.
+        if (m.title === 'Paused') return foot ? Pad.B : m.labels[m.at] === 'Gameplay' ? Pad.A : K.Down;
+        if (!m.labels[m.at].startsWith('Auto combat')) return K.Down;
         foot = p.rows
           .slice(14, 24)
           .map((r) => r.slice(0, 24).join('').trim())
@@ -139,14 +152,20 @@ describe('the Pause menu', () => {
     }
   });
 
-  it('holds Auto combat, turned on and off in place; the command menu no longer offers it, Pass, Pause or saving', async () => {
+  it("holds Auto combat in Gameplay (the Ultima IV port's layout), turned on and off in place; the command menu no longer offers it, Pass, Pause or saving", async () => {
     const { g, p } = newGame();
     g.options.input = 'controller';
     g.options.autoCombat = 'off';
     const labels: string[][] = [];
+    let paused: string[] = [];
     let step = 0;
     p.next = () => {
       const m = g.menuShown!;
+      if (m.title === 'Paused') {
+        paused = [...m.labels];
+        if (step > 0) return Pad.B;
+        return m.labels[m.at] === 'Gameplay' ? Pad.A : K.Down;
+      }
       labels.push([...m.labels]);
       const want = m.labels.findIndex((l) => l.startsWith('Auto combat'));
       if (step === 0 && m.at !== want) return K.Down;
@@ -157,7 +176,8 @@ describe('the Pause menu', () => {
     expect(g.options.autoCombat).toBe('allies'); // Off, then Allies, then All
     expect(labels[0]).toContain('Auto combat: Off');
     expect(labels.at(-1)).toContain('Auto combat: Allies');
-    expect(labels.at(-1)).toEqual(expect.arrayContaining(['Resume', 'Save game', 'Save and quit']));
+    expect(paused).toEqual(expect.arrayContaining(['Resume', 'Save game', 'Save and quit']));
+    expect(paused.some((l) => l.startsWith('Auto combat'))).toBe(false);
 
     const { commandMenu } = await import('../src/game/offers.ts');
     for (const where of ['town', 'combat'] as const) {
@@ -212,7 +232,7 @@ describe('Party order, in the Pause menu', () => {
     return { key, ...seen };
   };
 
-  it('sits below Auto combat, and leaves the menu with New order’s key, the command asking which two to swap', async () => {
+  it('sits below Resume, and leaves the menu with New order’s key, the command asking which two to swap', async () => {
     const { g, p } = newGame();
     journeyOnward(g);
     g.options.input = 'controller';
@@ -236,8 +256,8 @@ describe('Party order, in the Pause menu', () => {
   });
 });
 
-describe('the Pause menu, Gameplay and Settings', () => {
-  it("lay the screen out again when Gameplay's Interface is changed in play: Retro's log two rows lower", async () => {
+describe("the Pause menu's lists", () => {
+  it("lay the screen out again when Appearance's Interface is changed in play: Retro's log two rows lower", async () => {
     const { g, p } = newGame();
     Object.assign(g.options, { input: 'controller', tileSet: 'standard', tiles: 'c64' });
     g.inPlay = true;
@@ -249,8 +269,8 @@ describe('the Pause menu, Gameplay and Settings', () => {
     p.next = () => {
       const m = g.menuShown;
       if (!m) return Pad.B;
-      if (m.title === 'Paused') return switched ? Pad.B : m.labels[m.at] === 'Gameplay' ? Pad.A : K.Down;
-      if (m.title === 'Gameplay') {
+      if (m.title === 'Paused') return switched ? Pad.B : m.labels[m.at] === 'Appearance' ? Pad.A : K.Down;
+      if (m.title === 'Appearance') {
         if (switched) return Pad.B;
         if (m.labels[m.at].startsWith('Interface:')) {
           switched = true;
@@ -265,7 +285,7 @@ describe('the Pause menu, Gameplay and Settings', () => {
     expect(top()).toBe(0xb);
   });
 
-  it('put Audio, Gameplay, Appearance and Settings in Pause - the sound in Audio, the interface and rules in Gameplay, the look in Appearance', async () => {
+  it('lays the settings out as the Ultima IV port does: Audio, Gameplay, Appearance (the interface first), System, Manage Saves', async () => {
     const { g, p } = newGame();
     g.options.input = 'controller';
     g.lastSource = 'keyboard';
@@ -275,35 +295,50 @@ describe('the Pause menu, Gameplay and Settings', () => {
       return Pad.B;
     };
     await pauseMenu(g);
-    expect(paused.slice(0, 7)).toEqual(['Resume', 'Auto combat: Off', 'Party order', 'Audio', 'Gameplay', 'Appearance', 'Settings']);
-    expect(paused).not.toContain('Journal');
-    expect(paused).not.toContain('Map');
-    const { appearanceLines, audioLines, gameplayLines, settingLines } = await import('../src/game/menu.ts');
+    expect(paused.slice(0, 7)).toEqual(['Resume', 'Party order', 'Audio', 'Gameplay', 'Appearance', 'System', 'Manage Saves']);
+    for (const gone of ['Journal', 'Map', 'Settings', 'Load a save']) expect(paused).not.toContain(gone);
+    expect(paused.some((l) => l.startsWith('Auto combat'))).toBe(false);
+    const { appearanceMenuLines, audioLines, gameplayLines, settingLines, systemLines } = await import('../src/game/menu.ts');
     const name = (l: { label: string }): string => l.label.replace(/:.*/, '');
     expect(audioLines(g).map((l) => l.label)).toEqual(['Back', 'Sound: Classical', 'Music level: 60%', 'Sound FX level: 80%']);
-    expect(gameplayLines(g).map(name)).toEqual([
+    expect(gameplayLines(g).map(name)).toEqual(['Back', 'Rules', 'Auto combat', 'Quick fights', 'Snap attacks', 'Snap targets']);
+    expect(appearanceMenuLines(g).map(name)).toEqual([
       'Back',
       'Interface',
-      'Input',
-      'Keyboard',
-      'Auto Pause',
-      'Rules',
-      'Snap attacks',
-      'Snap targets',
-      'Max input',
-      'Quick fights',
+      'Look',
+      'Status letters',
+      'Font',
+      'Dialog',
+      'Scanlines',
+      'Smooth motion',
     ]);
-    expect(appearanceLines(g).map(name)).toEqual(['Back', 'Look', 'Status letters', 'Font', 'Dialog', 'Scanlines', 'Smooth motion']);
-    expect(settingLines(g).map(name)).toEqual(['Back', 'Battery saver', 'Export saved game', 'Import saved game', 'Enhanced Edition']);
-    // At the title there is no Pause menu: Settings holds Audio, Gameplay and Appearance.
-    expect(settingLines(g, true).map(name)).toEqual(expect.arrayContaining(['Audio', 'Gameplay', 'Appearance']));
-    // And not the saves', which are Manage Saves' there (characterMenu.ts).
-    expect(settingLines(g, true).map(name)).not.toEqual(expect.arrayContaining(['Export saved game']));
-    expect(
-      settingLines(g, true)
-        .map(name)
-        .filter((n) => /saved game|game files/.test(n)),
-    ).toEqual([]);
+    expect(systemLines(g).map(name)).toEqual(['Back', 'Input', 'Keyboard', 'Max input', 'Auto Pause', 'Battery saver']);
+    // At the title, Settings holds every list (no settings split in Ultima V: they are the chosen character's).
+    expect(settingLines(g).map(name)).toEqual(['Back', 'Audio', 'Gameplay', 'Appearance', 'System']);
+  });
+
+  it('opens Manage Saves in play: Load a save, Export and Import, and the edition, greyed', async () => {
+    const { g, p } = newGame();
+    journeyOnward(g);
+    g.options.input = 'controller';
+    g.hooks.version = () => '1.1.300';
+    let managed: { labels: string[]; enabled: boolean[] } | null = null;
+    p.next = () => {
+      const m = g.menuShown!;
+      if (m.title === 'Paused') return managed ? Pad.B : m.labels[m.at] === 'Manage Saves' ? Pad.A : K.Down;
+      managed = { labels: [...m.labels], enabled: [...m.enabled] };
+      return Pad.B;
+    };
+    await pauseMenu(g);
+    expect(managed!.labels).toEqual([
+      'Back',
+      'Load a save',
+      'Export saved game',
+      'Import saved game',
+      'Enhanced Edition',
+      'Version 1.1.300',
+    ]);
+    expect(managed!.enabled.slice(-2)).toEqual([false, false]);
   });
 
   it("dials Music down to Off from Pause's Audio, heard as it turns, kept and taken up", async () => {

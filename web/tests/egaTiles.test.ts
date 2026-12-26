@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lzwDecompress } from '../src/data/lzw.ts';
-import { appearanceLines, gameplayLines, wrap } from '../src/game/menu.ts';
+import { appearanceLines, appearanceMenuLines, gameplayLines, wrap } from '../src/game/menu.ts';
 import { K, Pad } from '../src/game/io.ts';
 import { loadOptions, PC_TILES, SETTINGS_KEY, TILES } from '../src/game/settings.ts';
 import { egaTileArt } from '../src/ui/egaTiles.ts';
@@ -46,15 +46,17 @@ describe('the interface and the tiles', () => {
     return {
       g,
       p,
-      iface: () => gameplayLines(g).find((l) => l.label.startsWith('Interface:'))!,
+      iface: () => appearanceMenuLines(g).find((l) => l.label.startsWith('Interface:'))!,
       set: () => appearanceLines(g).find((l) => l.label.startsWith('Look:'))!,
     };
   };
 
-  it('call the interface Enhanced or Retro, in Gameplay, and Appearance no longer; and Outlines no setting', () => {
+  it("call the interface Enhanced or Retro, first in Appearance's menu (the Ultima IV port's layout), Gameplay no longer; and Outlines no setting", () => {
     expect(lines('standard', 'modern-pc').iface().label).toBe('Interface: Enhanced');
     expect(lines('original', 'pc-ega').iface().label).toBe('Interface: Retro');
     const { g } = lines('standard', 'modern-pc');
+    expect(appearanceMenuLines(g)[1].label).toBe('Interface: Enhanced');
+    expect(gameplayLines(g).some((l) => l.label.startsWith('Interface:'))).toBe(false);
     expect(appearanceLines(g).some((l) => /^(UX|Interface|Tiles|Outlines):/.test(l.label))).toBe(false);
     expect('outlines' in g.options).toBe(false);
     expect(wrap(lines('standard', 'modern-pc').iface().note!).length).toBeLessThanOrEqual(3);

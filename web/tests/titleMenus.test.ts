@@ -20,7 +20,7 @@ describe('the menus at the title', () => {
       }
       return ++backs > 4 ? undefined : Pad.B;
     };
-    await settingsMenu(g, true);
+    await settingsMenu(g);
     expect(went).toBe(true);
     // The party's names are what the stats would print.
     expect(p.log).not.toContain('Shamino');

@@ -331,7 +331,9 @@ describe('the Pause menu', () => {
     p.next = () => {
       const m = g.menuShown;
       if (!m) return Pad.A;
-      if (m.title === 'Paused') return m.labels[m.at] === 'Load a save' ? Pad.A : K.Down;
+      // Manage Saves (the Ultima IV port's layout), then its Load a save.
+      if (m.title === 'Paused') return m.labels[m.at] === 'Manage Saves' ? Pad.A : K.Down;
+      if (m.title === 'Manage Saves') return m.labels[m.at] === 'Load a save' ? Pad.A : K.Down;
       if (m.title === 'Load a save') {
         list = m.labels;
         return m.at === 2 ? Pad.A : K.Down;

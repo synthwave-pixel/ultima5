@@ -5,7 +5,7 @@ import { asPad, getChar, getString, menuKey } from '../src/game/input.ts';
 import { keyLabel, learnLayout } from '../src/game/keyPlaces.ts';
 import { DEFAULTS, normaliseOptions } from '../src/game/settings.ts';
 import { helpPages } from '../src/game/help.ts';
-import { gameplayLines } from '../src/game/menu.ts';
+import { gameplayLines, systemLines } from '../src/game/menu.ts';
 import { menuKey as pageMenuKey } from '../src/ui/pageMenu.ts';
 import { newGame } from './helpers.ts';
 
@@ -138,7 +138,7 @@ describe('the keys named as the keyboard prints them (Keyboard: Auto, QWERTY, AZ
     const { g } = newGame();
     g.options.input = 'controller';
     expect(g.options.keyboard).toBe('auto');
-    const line = () => gameplayLines(g).find((l) => l.label.startsWith('Keyboard:'));
+    const line = () => systemLines(g).find((l) => l.label.startsWith('Keyboard:'));
     expect(line()?.label).toBe('Keyboard: Auto');
     await line()?.act?.();
     expect(line()?.label).toBe('Keyboard: QWERTY');

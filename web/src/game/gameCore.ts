@@ -35,6 +35,13 @@ export interface GameHooks {
    * has no use for (Ultima IV's Ranged). None by default.
    */
   gameplayLines?: (() => Setting[]) | undefined;
+  /**
+   * The title's Settings, where a game lays it out its own way (Ultima IV's: the machine's settings alone, settings
+   * kept with the character being chosen at the new game); Ultima V's settingsMenu(g, true) by default.
+   */
+  titleSettings?: (() => Promise<number>) | undefined;
+  /** Lines of the game's own at the foot of the title's Manage Saves (Ultima IV's: the edition's). None by default. */
+  manageSavesLines?: (() => Setting[]) | undefined;
   /** The clipboard and files, for carrying a game between browsers, devices and the apps (transfer.ts). */
   transfer?: Transfer;
   /** Forget the installed game files and start the installer again. */

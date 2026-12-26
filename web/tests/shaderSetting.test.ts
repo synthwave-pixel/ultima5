@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { appearanceLines, gameplayLines, WIDTH, wrap } from '../src/game/menu.ts';
+import { appearanceLines, interfaceLine, WIDTH, wrap } from '../src/game/menu.ts';
 import { chooseCharacter, charKey, newCharacter } from '../src/game/characters.ts';
 import type { Game } from '../src/game/game.ts';
 import { U5_LOOK_SHADERS } from '../src/game/lookShaders.ts';
@@ -135,9 +135,7 @@ describe('the Shader setting', () => {
 
   it('is one for both interfaces: switching keeps it, unless the look changes too', async () => {
     const g = game({ tiles: 'c64', shader: 'Soft glow' });
-    await gameplayLines(g)
-      .find((l) => l.label.startsWith('Interface:'))!
-      .act?.();
+    await interfaceLine(g).act?.();
     expect(g.options).toMatchObject({ tileSet: 'original', tiles: 'c64', shader: 'Soft glow' });
     const o: Options = { ...DEFAULTS };
     takeLook(o, 'pc-ega');

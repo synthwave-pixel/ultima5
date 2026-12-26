@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { helpPages } from '../src/game/help.ts';
-import { appearanceLines, audioLines, gameplayLines, PAGE_LINES, PAGE_WIDTH, settingLines, wrap } from '../src/game/menu.ts';
+import {
+  appearanceMenuLines,
+  audioLines,
+  gameplayLines,
+  PAGE_LINES,
+  PAGE_WIDTH,
+  settingLines,
+  systemLines,
+  wrap,
+} from '../src/game/menu.ts';
 import { FONTS, RULES, SOUND_CHOICES, TILES } from '../src/game/settings.ts';
 import { newGame } from './helpers.ts';
 
@@ -32,7 +41,7 @@ describe('the Help pages and the Settings notes', () => {
           for (const soundChoice of SOUND_CHOICES)
             for (const rules of RULES) {
               Object.assign(g.options, { tileSet, tiles, font, soundChoice, rules });
-              for (const s of [...settingLines(g, true), ...gameplayLines(g), ...appearanceLines(g), ...audioLines(g)])
+              for (const s of [...settingLines(g), ...gameplayLines(g), ...appearanceMenuLines(g), ...audioLines(g), ...systemLines(g)])
                 expect(wrap(s.note ?? '').length, `${tileSet} ${tiles} ${s.label}: ${s.note}`).toBeLessThanOrEqual(4);
             }
   });
@@ -41,7 +50,7 @@ describe('the Help pages and the Settings notes', () => {
     const { DEFAULTS } = await import('../src/game/settings.ts');
     expect(DEFAULTS.autoPause).toBe(false);
     const { g } = newGame();
-    const line = (): ReturnType<typeof gameplayLines>[number] => gameplayLines(g).find((s) => s.label.startsWith('Auto Pause'))!;
+    const line = (): ReturnType<typeof systemLines>[number] => systemLines(g).find((s) => s.label.startsWith('Auto Pause'))!;
     expect(line().label).toBe('Auto Pause: Off');
     await line().act?.();
     expect(g.options.autoPause).toBe(true);

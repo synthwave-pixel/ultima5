@@ -220,11 +220,12 @@ describe('Steam (beta) on the title', () => {
   // and version are in Settings (and the desktop window's title) instead.
   it('prints no edition label above the menu, in the desktop app or on the web', async () => {
     storage();
-    /** What the title printed, up to Manage Saves (up from Create New Character), which waits for a key. */
+    /** What the title printed, up to Settings (two up from Create New Character), which waits for a key - not Manage
+     * Saves, which lists the edition at its foot. */
     const printed = async (version?: string): Promise<string> => {
       const { g, p } = newGame();
       if (version) g.hooks.version = () => version;
-      p.keys.push(K.Escape, K.Escape, K.Escape, K.Up, Pad.A);
+      p.keys.push(K.Escape, K.Escape, K.Escape, K.Up, K.Up, Pad.A);
       await expect(new Intro(g).run()).rejects.toThrow('script ran out of keys');
       return p.log;
     };
@@ -265,12 +266,11 @@ describe('Steam (beta) on the title', () => {
   it('is no longer a line of Settings', () => {
     const { g } = newGame();
     g.hooks.steam = fake().hook;
-    for (const title of [false, true])
-      expect(
-        settingLines(g, title)
-          .map((l) => l.label)
-          .filter((l) => /steam/i.test(l)),
-      ).toEqual([]);
+    expect(
+      settingLines(g)
+        .map((l) => l.label)
+        .filter((l) => /steam/i.test(l)),
+    ).toEqual([]);
   });
 });
 

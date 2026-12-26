@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { appearanceLines, gameplayLines } from '../src/game/menu.ts';
+import { appearanceLines, gameplayLines, interfaceLine } from '../src/game/menu.ts';
 import { settingWords, useSettingWords, type FontChoice, type Rules } from '../src/game/settings.ts';
 import { newGame } from './helpers.ts';
 
@@ -27,7 +27,7 @@ function notes(g: ReturnType<typeof newGame>['g']): { rules: string; interface: 
     lines.find((l) => l.label.startsWith(start))?.note ?? '';
   return {
     rules: note(gameplayLines(g), 'Rules:'),
-    interface: note(gameplayLines(g), 'Interface:'),
+    interface: interfaceLine(g).note ?? '',
     status: note(appearanceLines(g), 'Status letters:'),
     font: note(appearanceLines(g), 'Font:'),
   };

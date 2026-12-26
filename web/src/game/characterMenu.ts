@@ -9,7 +9,7 @@
 
 import { GAME_NAME } from '../brand.ts';
 import type { GameCore } from './gameCore.ts';
-import { choose, confirm, transferLines, WIDTH, type Item, type Setting } from './menu.ts';
+import { choose, confirm, editionLines, transferLines, WIDTH, type Item, type Setting } from './menu.ts';
 import { characters, chooseSave, deleteCharacter, keptOf, savedWhen, type Character } from './storage.ts';
 import { saveCodec, type StoredSave } from './saveCodec.ts';
 import type { U4Avatar } from './u4Import.ts';
@@ -212,6 +212,8 @@ export async function manageSavesMenu(
           return 0;
         },
       },
+      // At the foot, which edition this is and its version (GameHooks.manageSavesLines, a game's own; else Ultima V's).
+      ...(g.hooks.manageSavesLines?.() ?? editionLines(g)),
     ];
     await box();
     // A line greyed since it was chosen (Delete Character, the last one gone): the bar from the top again (choose then

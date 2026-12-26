@@ -132,8 +132,8 @@ keep it updated:
 
 The game saves itself in the browser's storage (the desktop and Android
 apps each keep their own), and resumes on the next visit. Export saved
-game and Import saved game (Manage Saves on the title menu, or Settings
-in play) carry a game between browsers,
+game and Import saved game (Manage Saves, on the title menu or the Pause
+menu) carry a game between browsers,
 devices and the apps, as text on the clipboard or in a file. Import
 Ultima IV Save, also in Manage Saves, brings an Avatar over from the
 Ultima IV port: their name, look, mantras, shrines and gypsy answers,
@@ -205,7 +205,7 @@ what it wants, never the mantra or the Word itself. On a world map, Y
 slides the map back to the party, wherever the d-pad has taken it.
 
 At a yes-or-no question Y and N answer too, a number can be typed as
-well as dialled, and a name is typed. Classic input (Gameplay) makes every
+well as dialled, and a name is typed. Classic input (System) makes every
 command a letter again, as in 1988.
 
 ![The keyboard as a controller](docs/controls.svg)
@@ -236,8 +236,8 @@ The game saves itself when you enter or leave a town, castle, hut or
 dungeon, and says "(saved)"; you can also save from the Pause menu. It
 keeps your last eight saves made by hand and its own last four autosaves
 apart, so neither pushes the other out, and you can go back to any of
-them: when all is lost, from the Pause menu's Load a save, or from the
-title's Manage Saves, Load save.
+them: when all is lost, or from Manage Saves - Load a save on the Pause
+menu, Load save at the title.
 
 **More than one character.** Create New Character adds a character
 beside any you have; it never replaces one. With two or more, Journey

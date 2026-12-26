@@ -254,7 +254,7 @@ function dungeonPage(g: GameCore): Page {
   const standard = g.options.tileSet === 'standard';
   const map = standard
     ? ['Change View, in the', ' menu: the whole', ' level, the d-pad', ' walking by the', ' compass. Map: look.']
-    : ['The map over the', 'view: Settings,', 'Dungeon map.'];
+    : ['The map over the', 'view: Appearance,', 'Dungeon map.'];
   const walk = ['Up: step ahead', 'Down: step back', 'Left, right: turn', 'Enter: turn about', 'I: light a torch'];
   // The right stick turns where the party stands, in either view (ui/gamepad.ts).
   return { title: 'Dungeons', lines: pad ? [...map, '', 'Right stick: turn'] : standard ? walk : [...walk, '', ...map] };

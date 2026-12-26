@@ -479,6 +479,7 @@ describe('the title’s Manage Saves', () => {
       'Import Ultima IV Save',
       'Delete Character',
       'Remove game files',
+      'Enhanced Edition',
     ]);
     // Nothing kept to load, export or delete. (Import and Remove game files follow the page's hooks, which the test
     // platform has not.)
@@ -825,7 +826,7 @@ describe('going back to a save, with several characters', () => {
     expect(g.s.gold).toBe(1);
   });
 
-  it('the Pause menu’s Load a save lists the one in play’s saves alone, and takes one up', async () => {
+  it('the Pause menu’s Manage Saves, Load a save, lists the one in play’s saves alone, and takes one up', async () => {
     const { g, p } = await wipedIolo();
     for (const m of g.s.members.slice(0, g.s.partySize)) m.hp = 100;
     g.s.mapId = 0;
@@ -833,7 +834,9 @@ describe('going back to a save, with several characters', () => {
     p.next = () => {
       const m = g.menuShown;
       if (!m) return Pad.A;
-      if (m.title === 'Paused') return m.labels[m.at] === 'Load a save' ? Pad.A : K.Down;
+      // Manage Saves (the Ultima IV port's layout), then its Load a save.
+      if (m.title === 'Paused') return m.labels[m.at] === 'Manage Saves' ? Pad.A : K.Down;
+      if (m.title === 'Manage Saves') return m.labels[m.at] === 'Load a save' ? Pad.A : K.Down;
       if (m.title === 'Load a save') {
         listed = m.labels;
         return m.at === 4 ? Pad.A : K.Down; // the oldest

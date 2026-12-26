@@ -83,7 +83,7 @@ describes how the Enhanced interface and the Remastered look are drawn.
 
 ## Looks and sound
 
-- **Two interfaces**, chosen in Gameplay (Interface). *Enhanced* (the
+- **Two interfaces**, chosen in Appearance (Interface). *Enhanced* (the
   default) is the port's own screen, at the ultima3 port's scale, with its
   conveniences: smooth motion, the combat aids, the full-screen dungeon
   and its map, carved signs, the compact panel. *Retro* is the 1988 PC
@@ -1060,7 +1060,7 @@ other hurt in the game kills as it always did.
   breathes (a daemon's fire, a python's spit) a foe within its own reach
   along a clear line, a foe with a friend beside it passed over as for a
   shot. Aimed by hand, its crosshair goes as far as that reach and no further.
-- **Auto combat** (Pause menu): Off, Allies or All, a press turning it on
+- **Auto combat** (Gameplay, and a fight's own menu): Off, Allies or All, a press turning it on
   through them. *All* plays the party, and the creatures summoned or
   charmed to its side, until it is turned off (below) or hands the fight
   back. *Allies* plays all of them
@@ -1074,8 +1074,8 @@ other hurt in the game kills as it always did.
   player, "(treasure lies here)". While it
   plays a turn, in either, "Auto" stands in the middle of the map's top
   border, over the sun and moons a fight out of doors shows there;
-  Start, Select or Escape opens the Pause menu, where Auto combat can be
-  turned off or changed; B twice in quick succession turns it off ("Auto
+  Start, Select or Escape opens the Pause menu, whose Gameplay has Auto combat to
+  turn off or change; B twice in quick succession turns it off ("Auto
   combat off"); and every other button pressed is let go, so none is left
   over to act in a turn of the player's. A turn it plays is quiet in the
   log: no arms named, nothing for a step or a Pass, and for the rest only
@@ -1138,17 +1138,18 @@ other hurt in the game kills as it always did.
   fight at sea, aboard ship or with pirates. Each time the Avatar rises
   a level with it Off, a tip says where it is: "Tip: Turn on Quick
   fights in Gameplay to defeat weak monsters at once!"
-- **Gameplay** (Pause menu, and Settings at the title): the Interface (Enhanced or Retro), input, Keyboard
-  (how Controller input's keys are named: Auto, QWERTY or AZERTY, #98), Auto Pause, the rules, Snap attacks, Snap targets (small arrows round the foe X would strike), Max input
-  (how fast a held key, button or direction repeats - Very slow, Slow, Medium or Fast, the same on a keyboard, a
-  gamepad and the touch pad, and only while the game is waiting, so no steps pile up to walk on after the key is let
-  go; a fight beginning or ending, a place or level entered or left, or a moongate stops a held key until it is
-  pressed again) and Quick fights (weak wandering monsters fought for the player at once: see Auto combat).
+- **The settings** are laid out as the Ultima IV port lays them out (2026-12-26): the Pause menu's Audio, Gameplay,
+  Appearance, System and Manage Saves, and at the title Settings - Audio, Gameplay, Appearance and System, the chosen
+  character's settings as ever - with Manage Saves beside it. In each list, each setting says what it does at the foot
+  while the bar is on it.
+- **Gameplay** (Pause menu, and Settings at the title): the rules, Auto combat, Quick fights (weak wandering monsters
+  fought for the player at once: see Auto combat), Snap attacks and Snap targets (small arrows round the foe X would
+  strike).
 
   <img src="screens/gameplay.jpg" alt="The Gameplay menu, the bar on Rules: Modern and its note at the foot - Poison, hunger never kill; XP shared; fights eased; a deeper Path." width="640">
 
-- **Appearance** (Pause menu below Gameplay, and Settings at the title): the **Look** (its tiles, dungeon and
-  frame), status letters, the **Font**, the dialog (a townsman's words in the view or in the log), the **Shader**, Smooth motion (the Enhanced interface's, on to begin with: the
+- **Appearance** (Pause menu below Gameplay, and Settings at the title): the **Interface** (Enhanced or Retro), the
+  **Look** (its tiles, dungeon and frame), status letters, the **Font**, the dialog (a townsman's words in the view or in the log), the **Shader**, Smooth motion (the Enhanced interface's, on to begin with: the
   map slides under the party and whoever walks glides to the next square - in towns, out of doors, in a fight and on
   the dungeon's whole-level map - the game itself still moving a square at a time) and the dungeon map (Retro's).
   The Font is any of four, in either interface: **SixtyFour**, the Enhanced interface's own; **Legible**, Atkinson Hyperlegible Mono, made to be easy to read, in its ExtraBold;
@@ -1166,14 +1167,15 @@ other hurt in the game kills as it always did.
   scanlines stand in and the line offers only those and Off. Hyllian CRT and Sameboy LCD read the picture one row of
   the art at a time, so under those two SixtyFour is set without its gaps (`Sixtyfour-Solid.ttf`), each of its pixels
   on one of the art's, and the Legible and Dyslexic fonts, the runes and the story's words are drawn over the shader.
-- **Settings** (Pause menu): Battery saver (off to
-  begin with: on, the map stops moving a minute after the last press,
-  until the next, and the screen is drawn and a gamepad read only when
-  there is something to show or a pad to read - for a phone left with the
-  game open), the export and
-  import of the saved game, and forgetting the installed files. In each,
-  each setting says what it does at the foot of the list while the bar is
-  on it.
+- **System** (Pause menu, and Settings at the title): input and the Keyboard (how Controller input's keys are named:
+  Auto, QWERTY or AZERTY, #98), Max input (how fast a held key, button or direction repeats - Very slow, Slow, Medium
+  or Fast, the same on a keyboard, a gamepad and the touch pad, and only while the game is waiting, so no steps pile up
+  to walk on after the key is let go; a fight beginning or ending, a place or level entered or left, or a moongate stops
+  a held key until it is pressed again), Auto Pause, and Battery saver (off to begin with: on, the map stops moving a
+  minute after the last press, until the next, and the screen is drawn and a gamepad read only when there is something
+  to show or a pad to read - for a phone left with the game open).
+- **Manage Saves** (Pause menu): Load a save, the export and import of the saved game, and the edition. At the title,
+  Manage Saves holds Load save, Export and Import, Delete Character and Remove game files, and the edition too.
 
 ## Journal, map, help, tips and cheats
 
@@ -1516,7 +1518,7 @@ a copy of Ultima V bought there (the title's Steam (beta) menu, every option off
 saves are kept with Steam, in the game's folder per account and synced by
 Steam Cloud, apart from any other launch's; Export and Import carry a game
 across. The window title and the title screen say Ultima V Enhanced
-Edition and the version, and Settings ends with the two, a line each.
+Edition and the version, and Manage Saves ends with the two, a line each.
 
 Saving is checked: each save is read back before the game says "(saved)"
 or "Done.", and where it cannot be kept (the storage full or shut, as in
@@ -1537,7 +1539,7 @@ When all is lost, three choices are offered: Load the last save, Load an
 earlier save, and Lord British's aid. The earlier saves are listed newest
 first, each with the time it was made by the player's own clock ("Oct 1,
 4:35 PM") and where ("Yew", "Wrong, level 3", "Britannia"); B goes back
-to the three choices. The Pause menu's Load a save offers the same list,
+to the three choices. The Pause menu's Manage Saves, Load a save, offers the same list,
 the last save first, and asks before taking one up. At the title, Manage
 Saves' Load save (2026-12-26, from the Ultima IV port) asks *Whose
 save?* - each character's card, as Journey Onward shows them, skipped
@@ -1560,7 +1562,7 @@ also checks its own code as it loads (Electron's ASAR integrity and
 load-only-from-ASAR fuses, with running as Node, NODE_OPTIONS and the
 inspector turned off): an altered copy refuses to start.
 
-Export and Import (Manage Saves on the title menu, Settings in play) work all on the screen, so a controller can
+Export and Import (Manage Saves, on the title menu and the Pause menu) work all on the screen, so a controller can
 do them, a character at a time: the game in play, or at the title the
 one chosen (*Export whose game?*, where there are more), goes with its
 settings to the clipboard or to a file (`ultima5-Name-YYYYMMDD-HHMM.json`),

@@ -939,17 +939,7 @@ export async function pauseMenu(g: Game, midCommand = false): Promise<number> {
         // The journal and the map are the command menu's, where play is (everything below).
         { label: 'Resume' },
         {
-          // At hand wherever the next fight may be (the ultima3 port's). A press turns it on through Off, Allies and
-          // All. Turned on in the thick of a fight, it takes up the turn when the menu closes; changing it spends no turn.
-          label: `Auto combat: ${AUTO_COMBAT_NAMES[g.options.autoCombat]}`,
-          note: AUTO_COMBAT_NOTES[g.options.autoCombat],
-          act: () => {
-            setAutoCombat(g, AUTO_COMBAT[(AUTO_COMBAT.indexOf(g.options.autoCombat) + 1) % AUTO_COMBAT.length]);
-          },
-        },
-        {
-          // New order (cmds.ts), the port's Party order: set seldom, so here beside Auto combat rather than among the
-          // commands of play. Chosen, the menu closes and the command asks which two to swap, as it always has.
+          // New order (cmds.ts), the port's Party order: set seldom, so here rather than among the commands of play. Chosen, the menu closes and the command asks which two to swap, as it always has.
           label: 'Party order',
           ...partyOrder(),
           act: async () => {
@@ -957,12 +947,16 @@ export async function pauseMenu(g: Game, midCommand = false): Promise<number> {
             return c('N');
           },
         },
+        // The settings as the Ultima IV port lays them out (the owner's, 2026-12-26): Audio, Gameplay, Appearance (the
+        // interface first), System; then Manage Saves - a save loaded, the game carried out or in, the edition.
         audioLine(g),
-        gameplayLine(g, true),
-        appearanceLine(g),
+        gameplayLine(g),
+        appearanceLine(g, true),
+        systemLine(g),
         {
-          label: 'Settings',
-          act: () => settingsMenu(g).then(() => undefined),
+          label: 'Manage Saves',
+          note: 'Load a save, Export or Import a game, and which edition this is.',
+          act: () => manageSavesInPlay(g, midCommand),
         },
         {
           label: 'Help',
@@ -994,30 +988,6 @@ export async function pauseMenu(g: Game, midCommand = false): Promise<number> {
           act: async () => {
             await restoreView(g);
             return SAVE_NOW;
-          },
-        },
-        {
-          // The last save or one of those before it, taken up again (storage.ts), as All is lost offers them: asked
-          // first, all played since being undone. In a fight too - a fight going badly is when it is wanted - but not
-          // inside a command.
-          label: 'Load a save',
-          enabled: !midCommand,
-          ...noSave(!midCommand),
-          act: async () => {
-            const { chooseSave, localSave, savedWhen } = await import('./storage.ts');
-            const { takeUp } = await import('./ultima5Saves.ts');
-            const kept = localSave.all();
-            if (kept.length === 0) {
-              await showText(g, 'Load a save', wrap('No game has been saved yet.'));
-              return;
-            }
-            const chosen = await chooseSave(g, 'Load a save', kept);
-            if (!chosen) return;
-            if (
-              !(await confirm(g, `Back to the game saved ${savedWhen(chosen.data.written, Date.now(), true)}? All played since is undone.`))
-            )
-              return;
-            await takeUp(g, chosen.data);
           },
         },
         {
@@ -1055,6 +1025,54 @@ export async function pauseMenu(g: Game, midCommand = false): Promise<number> {
   }
 }
 
+/**
+ * Manage Saves in play (the Ultima IV port's layout, 2026-12-26): Load a save, Export and Import saved game, and the
+ * edition - a list of what can be done, not of settings, so nothing is saved or applied as its lines are gone through.
+ * `midCommand`: the Pause menu opened inside a command, where no save is loaded.
+ */
+async function manageSavesInPlay(g: Game, midCommand: boolean): Promise<number | undefined> {
+  const lines = (): Setting[] => [
+    { label: 'Back', note: '' },
+    {
+      // The last save or one of those before it, taken up again (storage.ts), as All is lost offers them: asked
+      // first, all played since being undone. In a fight too - a fight going badly is when it is wanted - but not
+      // inside a command.
+      label: 'Load a save',
+      note: midCommand
+        ? 'Not in the middle of a command: finish it, then pause.'
+        : 'An earlier save of this game, all played since undone.',
+      ...(midCommand ? { enabled: false, rest: true } : {}),
+      act: async () => {
+        const { chooseSave, localSave, savedWhen } = await import('./storage.ts');
+        const { takeUp } = await import('./ultima5Saves.ts');
+        const kept = localSave.all();
+        if (kept.length === 0) {
+          await showText(g, 'Load a save', wrap('No game has been saved yet.'));
+          return;
+        }
+        const chosen = await chooseSave(g, 'Load a save', kept);
+        if (!chosen) return;
+        if (!(await confirm(g, `Back to the game saved ${savedWhen(chosen.data.written, Date.now(), true)}? All played since is undone.`)))
+          return;
+        await takeUp(g, chosen.data);
+      },
+    },
+    ...transferLines(g),
+    ...editionLines(g),
+  ];
+  let at = 0;
+  for (;;) {
+    const now = lines();
+    at = await choose(g, 'Manage Saves', now, at);
+    if (at <= 0) {
+      await restoreView(g);
+      return undefined;
+    }
+    const done = await now[at].act?.();
+    if (typeof done === 'number') return done;
+  }
+}
+
 // --- Settings ---------------------------------------------------------------------------------------------
 
 const onOff = (b: boolean): string => (b ? 'On' : 'Off');
@@ -1076,7 +1094,7 @@ const INTERFACE_NOTES: Record<TileSet, string> = {
 const STATUS_LETTERS_NOTE = "P, S, D or C on the frame beside a member, as well as their name's colour.";
 
 /** The edition and the app's version as Settings' last lines, greyed: the version where the page has one. */
-function editionLines(g: GameCore): Setting[] {
+export function editionLines(g: GameCore): Setting[] {
   const version = g.hooks.version?.();
   return [{ label: 'Enhanced Edition', enabled: false }, ...(version ? [{ label: `Version ${version}`, enabled: false }] : [])];
 }
@@ -1127,7 +1145,7 @@ async function dialLevel(g: GameCore, title: string, start: number, set: (n: num
 }
 
 /** The music's level (Audio). */
-function musicLine(g: GameCore): Setting {
+export function musicLine(g: GameCore): Setting {
   const o = g.options;
   return {
     label: `Music level: ${percent(o.musicLevel)}`,
@@ -1153,7 +1171,7 @@ const SOUND_NOTES: Record<SoundChoice, string> = {
 };
 
 /** The Sound: the music and its effects together (Audio). */
-function soundLine(g: GameCore): Setting {
+export function soundLine(g: GameCore): Setting {
   const o = g.options;
   return {
     label: `Sound: ${SOUND_NAMES[o.soundChoice]}`,
@@ -1164,7 +1182,7 @@ function soundLine(g: GameCore): Setting {
 }
 
 /** The sound effects' level, a step's sound played at each step (Audio). */
-function effectsLevelLine(g: GameCore): Setting {
+export function effectsLevelLine(g: GameCore): Setting {
   const o = g.options;
   return {
     label: `Sound FX level: ${percent(o.effectsLevel)}`,
@@ -1184,30 +1202,22 @@ function effectsLevelLine(g: GameCore): Setting {
 }
 
 /**
- * Settings: what is left over - the battery saver - and in play the keeping of the saved game.
- * At the title, with no Pause menu to hold them, Audio and Gameplay too. Each line carries what it does, so lines may
- * be added or moved without any numbering to keep in step.
+ * Settings at the title (the Ultima IV port's layout, 2026-12-26): every list the Pause menu holds - Audio, Gameplay,
+ * Appearance and System - as the chosen character's settings (the latest's) are kept whole with them. Each line carries
+ * what it does, so lines may be added or moved without any numbering to keep in step.
  */
-export function settingLines(g: GameCore, title = false): Setting[] {
+export function settingLines(g: GameCore): Setting[] {
+  return [{ label: 'Back', note: '' }, audioLine(g), gameplayLine(g), appearanceLine(g), systemLine(g)];
+}
+
+/** The map at rest after a quiet minute, till a press (screen.ts waitKey): for a phone left with the game open. */
+export function batterySaverLine(g: GameCore): Setting {
   const o = g.options;
-  return [
-    { label: 'Back', note: '' },
-    {
-      // The map at rest after a quiet minute, till a press (screen.ts waitKey): for a phone left with the game open.
-      label: `Battery saver: ${onOff(o.batterySaver)}`,
-      note: 'The map stops moving after a minute with nothing pressed, until the next press.',
-      act: () => void (o.batterySaver = !o.batterySaver),
-    },
-    // At the title, with no Pause menu to hold them, Audio, Gameplay and Appearance too: the same lists as the Pause
-    // menu's.
-    ...(title ? [audioLine(g), gameplayLine(g), appearanceLine(g)] : []),
-    // A game carried in and out (transfer.ts): at the title these are Manage Saves' (characterMenu.ts), with Delete
-    // Character and Remove game files.
-    ...(title ? [] : transferLines(g)),
-    // Which edition this is and its version, for a tester's report: grey, and the bar steps over them - a line each,
-    // as the whole name and version are wider than the menu.
-    ...editionLines(g),
-  ];
+  return {
+    label: `Battery saver: ${onOff(o.batterySaver)}`,
+    note: 'The map stops moving after a minute with nothing pressed, until the next press.',
+    act: () => void (o.batterySaver = !o.batterySaver),
+  };
 }
 
 /** What each look is, as Appearance's Look line says it (three rows at most): Ultima V's words, a game's own first (lookNote). */
@@ -1332,17 +1342,29 @@ export function appearanceLines(g: GameCore): Setting[] {
   ];
 }
 
-/** Appearance (appearanceLines). */
-export async function appearanceMenu(g: GameCore): Promise<number> {
-  return optionsMenu(g, 'Appearance', () => appearanceLines(g));
+/** Appearance as its menu lists it: the Interface first (the Ultima IV port's layout, 2026-12-26), then the look's lines. */
+export function appearanceMenuLines(g: GameCore): Setting[] {
+  return [{ label: 'Back', note: '' }, interfaceLine(g), ...appearanceLines(g).slice(1)];
 }
 
-/** The line that opens Appearance: on the Pause menu, below Gameplay, and in Settings at the title. */
-function appearanceLine(g: GameCore): Setting {
+/** Appearance (appearanceMenuLines). */
+export async function appearanceMenu(g: GameCore): Promise<number> {
+  return optionsMenu(g, 'Appearance', () => appearanceMenuLines(g));
+}
+
+/**
+ * The line that opens Appearance: on the Pause menu, below Gameplay, and in Settings at the title. In play, a new
+ * interface lays the screen out again: the Enhanced panel and its borders, or 1988's (layout.ts).
+ */
+function appearanceLine(g: GameCore, inPlay = false): Setting {
   return {
     label: 'Appearance',
-    note: 'How the game looks: the look, font, dialog, shader, smooth motion.',
-    act: () => appearanceMenu(g).then(() => undefined),
+    note: 'How the game looks: interface, look, font, dialog, shader and more.',
+    act: async () => {
+      const ux = g.options.tileSet;
+      await appearanceMenu(g);
+      if (inPlay && g.options.tileSet !== ux) await g.play.relayout?.();
+    },
   };
 }
 
@@ -1376,92 +1398,166 @@ export function transferLines(g: GameCore): Setting[] {
 }
 
 /**
- * Gameplay: how the game plays - the interface, its input, and the rules the port lets the player soften or keep as
- * 1988's.
+ * The interface (settings.ts tileSet, its values the looks' old names): the port's screen and conveniences, or 1988's.
+ * Remastered is Enhanced's alone: Retro asks first, then takes PC EGA, the set it is drawn from.
  */
-export function gameplayLines(g: GameCore): Setting[] {
+export function interfaceLine(g: GameCore): Setting {
   const o = g.options;
+  return {
+    label: `Interface: ${o.tileSet === 'standard' ? 'Enhanced' : 'Retro'}`,
+    note: settingWords().interface?.[o.tileSet] ?? INTERFACE_NOTES[o.tileSet],
+    act: async () => {
+      if (o.tileSet === 'original') {
+        o.tileSet = 'standard';
+        return;
+      }
+      if (o.tiles === 'modern-pc') {
+        if (!(await confirm(g, 'Retro has no Remastered look: it changes to PC EGA, the look it is drawn from.'))) return;
+        takeLook(o, 'pc-ega');
+      }
+      o.tileSet = 'original';
+    },
+  };
+}
+
+/** Input and the Keyboard's names: letters want a keyboard, so the choice is a keyboard's to make (game.ts lastSource; the ultima3 port's). */
+export function inputLines(g: GameCore): Setting[] {
+  const o = g.options;
+  if (g.lastSource !== 'keyboard') return [];
   return [
-    { label: 'Back', note: '' },
     {
-      // The interface (settings.ts tileSet, its values the looks' old names): the port's screen and conveniences, or
-      // 1988's. Remastered is Enhanced's alone: Retro asks first, then takes PC EGA, the set it is drawn from.
-      label: `Interface: ${o.tileSet === 'standard' ? 'Enhanced' : 'Retro'}`,
-      note: settingWords().interface?.[o.tileSet] ?? INTERFACE_NOTES[o.tileSet],
-      act: async () => {
-        if (o.tileSet === 'original') {
-          o.tileSet = 'standard';
-          return;
-        }
-        if (o.tiles === 'modern-pc') {
-          if (!(await confirm(g, 'Retro has no Remastered look: it changes to PC EGA, the look it is drawn from.'))) return;
-          takeLook(o, 'pc-ega');
-        }
-        o.tileSet = 'original';
-      },
-    },
-    // Letters want a keyboard: the choice is a keyboard's to make (game.ts lastSource; the ultima3 port's).
-    ...(g.lastSource === 'keyboard'
-      ? [
-          {
-            label: `Input: ${INPUT_NAMES[o.input]}`,
-            note: "Controller: keys act as a pad's buttons. Classic: a key for each command.",
-            act: () => void (o.input = o.input === 'controller' ? 'letters' : 'controller'),
-          },
-          {
-            // The names of the keys that stand for a pad's (keyPlaces.ts, issue #98): they are read by their place
-            // whatever this says, so it is Controller input's alone.
-            label: `Keyboard: ${KEYBOARD_NAMES[o.keyboard]}`,
-            note: 'How keys are named: as this keyboard prints them (Auto), QWERTY or AZERTY.',
-            enabled: o.input === 'controller',
-            act: () => void (o.keyboard = KEYBOARDS[(KEYBOARDS.indexOf(o.keyboard) + 1) % KEYBOARDS.length]),
-          },
-        ]
-      : []),
-    {
-      label: `Auto Pause: ${onOff(o.autoPause)}`,
-      note: 'The Pause menu opens when the game loses focus, waiting for a command.',
-      act: () => void (o.autoPause = !o.autoPause),
+      label: `Input: ${INPUT_NAMES[o.input]}`,
+      note: "Controller: keys act as a pad's buttons. Classic: a key for each command.",
+      act: () => void (o.input = o.input === 'controller' ? 'letters' : 'controller'),
     },
     {
-      label: `Rules: ${RULES_NAMES[o.rules]}`,
-      note: settingWords().rules?.[o.rules] ?? RULES_NOTES[o.rules],
-      act: () => void (o.rules = RULES[(RULES.indexOf(o.rules) + 1) % RULES.length]),
-    },
-    {
-      // Snap attacks (settings.ts autoAim, its name once Auto aim).
-      label: `Snap attacks: ${onOff(o.autoAim)}`,
-      note: `X (keyboard ${keyLabel(o.keyboard, 'KeyQ')} or ${keyLabel(o.keyboard, 'KeyC')}), or walking into a foe, strikes it, no crosshair.`,
-      act: () => void (o.autoAim = !o.autoAim),
-    },
-    {
-      // The foe a snap attack would strike, marked in a fight (combat.ts snapMark): Snap attacks' own.
-      label: `Snap targets: ${onOff(o.snapTargets)}`,
-      note: 'In a fight, small arrows round the foe X would strike. LB/RB or [ ] pick another.',
-      enabled: o.autoAim,
-      act: () => void (o.snapTargets = !o.snapTargets),
-    },
-    // The game's own lines (GameHooks.gameplayLines): none for Ultima V.
-    ...(g.hooks.gameplayLines?.() ?? []),
-    {
-      label: `Max input: ${INPUT_PACE_LABELS[o.maxInput]}`,
-      note: 'How fast a held key, button or direction repeats.',
-      act: () => void (o.maxInput = INPUT_PACE_NAMES[(INPUT_PACE_NAMES.indexOf(o.maxInput) + 1) % INPUT_PACE_NAMES.length]),
-    },
-    {
-      // Quick fights (settings.ts quickFights, quickFights.ts).
-      label: `Quick fights: ${onOff(o.quickFights)}`,
-      note: 'Weak wandering monsters fought for you at once.',
-      act: () => void (o.quickFights = !o.quickFights),
+      // The names of the keys that stand for a pad's (keyPlaces.ts, issue #98): they are read by their place
+      // whatever this says, so it is Controller input's alone.
+      label: `Keyboard: ${KEYBOARD_NAMES[o.keyboard]}`,
+      note: 'How keys are named: as this keyboard prints them (Auto), QWERTY or AZERTY.',
+      enabled: o.input === 'controller',
+      act: () => void (o.keyboard = KEYBOARDS[(KEYBOARDS.indexOf(o.keyboard) + 1) % KEYBOARDS.length]),
     },
   ];
+}
+
+export function autoPauseLine(g: GameCore): Setting {
+  const o = g.options;
+  return {
+    label: `Auto Pause: ${onOff(o.autoPause)}`,
+    note: 'The Pause menu opens when the game loses focus, waiting for a command.',
+    act: () => void (o.autoPause = !o.autoPause),
+  };
+}
+
+export function rulesLine(g: GameCore): Setting {
+  const o = g.options;
+  return {
+    label: `Rules: ${RULES_NAMES[o.rules]}`,
+    note: settingWords().rules?.[o.rules] ?? RULES_NOTES[o.rules],
+    act: () => void (o.rules = RULES[(RULES.indexOf(o.rules) + 1) % RULES.length]),
+  };
+}
+
+/**
+ * Auto combat (the ultima3 port's), in Gameplay (the Ultima IV port's layout, 2026-12-26): a press turns it on through
+ * Off, Allies and All. Turned on in the thick of a fight, it takes up the turn when the menu closes; changing it spends
+ * no turn. A fight's own A menu has it too.
+ */
+export function autoCombatLine(g: GameCore): Setting {
+  const o = g.options;
+  return {
+    label: `Auto combat: ${AUTO_COMBAT_NAMES[o.autoCombat]}`,
+    note: AUTO_COMBAT_NOTES[o.autoCombat],
+    // Ultima V's game is its Game (main.ts); a port with an Auto combat of its own lays out its own Gameplay (Ultima IV's
+    // settingsLists.ts), as its save codec reaches its own game.
+    act: () => setAutoCombat(g as Game, AUTO_COMBAT[(AUTO_COMBAT.indexOf(o.autoCombat) + 1) % AUTO_COMBAT.length]),
+  };
+}
+
+/** Snap attacks (settings.ts autoAim, its name once Auto aim); `note`, a game's own words in place of Ultima V's. */
+export function snapAttacksLine(g: GameCore, note?: string): Setting {
+  const o = g.options;
+  return {
+    label: `Snap attacks: ${onOff(o.autoAim)}`,
+    note:
+      note ??
+      `X (keyboard ${keyLabel(o.keyboard, 'KeyQ')} or ${keyLabel(o.keyboard, 'KeyC')}), or walking into a foe, strikes it, no crosshair.`,
+    act: () => void (o.autoAim = !o.autoAim),
+  };
+}
+
+/** The foe a snap attack would strike, marked in a fight (combat.ts snapMark): Snap attacks' own. */
+export function snapTargetsLine(g: GameCore): Setting {
+  const o = g.options;
+  return {
+    label: `Snap targets: ${onOff(o.snapTargets)}`,
+    note: 'In a fight, small arrows round the foe X would strike. LB/RB or [ ] pick another.',
+    enabled: o.autoAim,
+    act: () => void (o.snapTargets = !o.snapTargets),
+  };
+}
+
+export function maxInputLine(g: GameCore): Setting {
+  const o = g.options;
+  return {
+    label: `Max input: ${INPUT_PACE_LABELS[o.maxInput]}`,
+    note: 'How fast a held key, button or direction repeats.',
+    act: () => void (o.maxInput = INPUT_PACE_NAMES[(INPUT_PACE_NAMES.indexOf(o.maxInput) + 1) % INPUT_PACE_NAMES.length]),
+  };
+}
+
+/** Quick fights (settings.ts quickFights, quickFights.ts). */
+export function quickFightsLine(g: GameCore): Setting {
+  const o = g.options;
+  return {
+    label: `Quick fights: ${onOff(o.quickFights)}`,
+    note: 'Weak wandering monsters fought for you at once.',
+    act: () => void (o.quickFights = !o.quickFights),
+  };
+}
+
+/**
+ * Gameplay: how the game plays - the rules the port lets the player soften or keep as 1988's, and its help in a fight
+ * (the Ultima IV port's layout, the owner's 2026-12-26). The interface is Appearance's now; input, System's.
+ */
+export function gameplayLines(g: GameCore): Setting[] {
+  return [
+    { label: 'Back', note: '' },
+    rulesLine(g),
+    autoCombatLine(g),
+    quickFightsLine(g),
+    snapAttacksLine(g),
+    snapTargetsLine(g),
+    // The game's own lines (GameHooks.gameplayLines): none for Ultima V.
+    ...(g.hooks.gameplayLines?.() ?? []),
+  ];
+}
+
+/** System: the machine's - how the game is played on this device (the Ultima IV port's layout, 2026-12-26). */
+export function systemLines(g: GameCore): Setting[] {
+  return [{ label: 'Back', note: '' }, ...inputLines(g), maxInputLine(g), autoPauseLine(g), batterySaverLine(g)];
+}
+
+/** System (systemLines). */
+export async function systemMenu(g: GameCore): Promise<number> {
+  return optionsMenu(g, 'System', () => systemLines(g));
+}
+
+/** The line that opens System: on the Pause menu, and in Settings at the title. */
+function systemLine(g: GameCore): Setting {
+  return {
+    label: 'System',
+    note: 'Input, the keyboard, Max input, Auto Pause, the battery saver.',
+    act: () => systemMenu(g).then(() => undefined),
+  };
 }
 
 /** How many lists of settings are open, one over another (optionsMenu). */
 let settingsDepth = 0;
 
 /** A menu of settings (`lines` as they now stand), each change kept and taken up as it is made. Returns a command key, or 0. */
-async function optionsMenu(g: GameCore, title: string, lines: () => Setting[]): Promise<number> {
+export async function optionsMenu(g: GameCore, title: string, lines: () => Setting[]): Promise<number> {
   let at = 0;
   const o = g.options;
   // The music paused while the settings are gone through (at the title too, where nothing else holds it), but on the
@@ -1491,9 +1587,9 @@ async function optionsMenu(g: GameCore, title: string, lines: () => Setting[]): 
   }
 }
 
-/** Settings (settingLines); `title`, opened from the title, where it holds the Pause menu's Audio and Gameplay too. */
-export async function settingsMenu(g: GameCore, title = false): Promise<number> {
-  return optionsMenu(g, 'Settings', () => settingLines(g, title));
+/** The title's Settings (settingLines). */
+export async function settingsMenu(g: GameCore): Promise<number> {
+  return optionsMenu(g, 'Settings', () => settingLines(g));
 }
 
 /** Gameplay (gameplayLines). */
@@ -1520,19 +1616,12 @@ function audioLine(g: GameCore): Setting {
   };
 }
 
-/**
- * The line that opens Gameplay: on the Pause menu, and in Settings at the title. In play, a new interface lays the
- * screen out again: the Enhanced panel and its borders, or 1988's (layout.ts).
- */
-function gameplayLine(g: GameCore, inPlay = false): Setting {
+/** The line that opens Gameplay: on the Pause menu, and in Settings at the title. */
+function gameplayLine(g: GameCore): Setting {
   return {
     label: 'Gameplay',
-    note: 'How the game plays: interface, input, rules and more.',
-    act: async () => {
-      const look = g.options.tileSet;
-      await gameplayMenu(g);
-      if (inPlay && g.options.tileSet !== look) await g.play.relayout?.();
-    },
+    note: 'How the game plays: rules, Auto combat, Quick fights, snap attacks.',
+    act: () => gameplayMenu(g).then(() => undefined),
   };
 }
 

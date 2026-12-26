@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Pad } from '../src/game/io.ts';
-import { gameplayMenu } from '../src/game/menu.ts';
+import { systemMenu } from '../src/game/menu.ts';
 import { journeyOnward } from '../src/game/run.ts';
 import { newGame } from './helpers.ts';
 import { fly, Landed } from './pilot.ts';
@@ -19,7 +19,7 @@ describe('the Input setting', () => {
         return Pad.B;
       },
     ]);
-    await gameplayMenu(g).catch((e: unknown) => {
+    await systemMenu(g).catch((e: unknown) => {
       if (!(e instanceof Landed)) throw e;
     });
     return seen;
