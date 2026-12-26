@@ -1116,8 +1116,11 @@ export function spawned(g: Game, n: number, by = -1): void {
   g.splitLimit.set(n, Math.max(0, splitLimit(g, by) - 1));
 }
 
-/** COMBAT_1574: damage to combatant `i`; the experience it is worth if it dies. */
-export async function damage(g: Game, i: number, amount: number): Promise<number> {
+/**
+ * COMBAT_1574: damage to combatant `i`; the experience it is worth if it dies. `ground`: the ground's harm (a fire
+ * field, lava: squareEffect), which never ends Solo Mode (playtest F14; the owner's, 2026-12-18).
+ */
+export async function damage(g: Game, i: number, amount: number, ground = false): Promise<number> {
   const s = g.s;
   const c = g.combat[i];
   let worth = 0;
@@ -1125,8 +1128,8 @@ export async function damage(g: Game, i: number, amount: number): Promise<number
     s.d58a2 = 0x20;
     amount = 0;
   }
-  // Solo Mode ends at anyone's hurt (solo.ts): not a blow that does nothing, nor a body already fallen.
-  if (amount > 0 && (c.flags & CF.Dead) === 0) soloStruck(g, i, 'hit');
+  // Solo Mode ends at anyone's hurt (solo.ts): not a blow that does nothing, nor a body already fallen, nor the ground.
+  if (amount > 0 && !ground && (c.flags & CF.Dead) === 0) soloStruck(g, i, 'hit');
   // The eased rules (the port's): a sleeper hurt, and left standing, has an even chance to wake.
   if (easedRules(g) && amount > 0 && amount !== 99 && c.flags & CF.Asleep && g.random(0, 1) === 0) {
     const left = c.flags & CF.Player ? s.members[c.who].hp - amount : c.hp - amount;
@@ -1216,12 +1219,15 @@ export async function damage(g: Game, i: number, amount: number): Promise<number
   return worth;
 }
 
-/** COMBAT_18ba: poison: a healthy member is poisoned; anyone else takes 0-20 damage. */
+/**
+ * COMBAT_18ba: poison: a healthy member is poisoned; anyone else takes 0-20 damage. A poison field or swamp's
+ * (`attacker` -1: squareEffect) never ends Solo Mode (playtest F14).
+ */
 export async function poison(g: Game, i: number, attacker: number): Promise<void> {
   const s = g.s;
   const c = g.combat[i];
   if (c.flags & CF.Player && s.members[c.who].status === Status.Good) {
-    soloStruck(g, i, 'poisoned'); // no hurt, but a blow landed (solo.ts)
+    if (attacker >= 0) soloStruck(g, i, 'poisoned'); // no hurt, but a blow landed (solo.ts)
     s.members[c.who].status = Status.Poisoned;
     g.print(s.members[c.who].name);
     g.say(0x6f4e); // " is poisoned!\n"
@@ -2902,7 +2908,7 @@ async function squareEffect(g: Game, i: number): Promise<void> {
     case 100:
       void cue(g, 'Immolate');
       await hitFlash(g, i, true); // a fire field
-      await damage(g, i, g.rng.upTo(10));
+      await damage(g, i, g.rng.upTo(10), true); // the ground's: Solo Mode kept
       await report(g, i, 0xff);
       g.vitalsDirty = 1;
       break;

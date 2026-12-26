@@ -129,10 +129,16 @@ describe('Solo Mode', () => {
     startSolo(g);
     await damage(g, 3, 5); // the foe
     expect(g.s.activeMember).toBe(0xff);
-    // A trap or a fall that hurts members in the fight ends it too.
+  });
+
+  it('is not ended by the ground’s harm: a fire field or lava, a poison field or swamp, a trap, poison or a fall (playtest F14)', async () => {
+    const { g } = fight();
     startSolo(g);
-    await damageMember(g, 1, 3);
-    expect(g.s.activeMember).toBe(0xff);
+    await damage(g, 1, 5, true); // a fire field's burn, or lava's (squareEffect)
+    await poison(g, 2, -1); // a poison field, or swamp
+    await damageMember(g, 1, 3); // a trap, poison at a turn's end, a fall
+    expect(g.s.members[2].status).toBe(Status.Poisoned);
+    expect(g.s.activeMember).toBe(0);
   });
 
   it('is not ended by a blow that does nothing, and the keyboard’s active player is not ended by a hit', async () => {

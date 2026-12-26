@@ -9,7 +9,6 @@
 
 import { drawClock, drawMoons, drawVitals, invertMember, showsTime } from './frame.ts';
 import { Game } from './game.ts';
-import { soloHurt } from './solo.ts';
 import { Status } from './save.ts';
 import { cue, deathCue } from './cues.ts';
 import { poisonKills, starvation } from './settings.ts';
@@ -153,7 +152,7 @@ export async function damageMembers(
   }
   for (const [k, i] of who.entries()) {
     const m = s.members[i];
-    if ((typeof damage === 'number' ? damage : (damage[k] ?? 0)) > 0) soloHurt(g, m.name); // Solo Mode ends (solo.ts)
+    // Poison, hunger, a trap, a fall: the ground's harm and the turn's, no blow - Solo Mode kept (playtest F14).
     m.hp = Math.max(m.hp - (typeof damage === 'number' ? damage : (damage[k] ?? 0)), floor);
     if (m.hp <= 0) {
       m.hp = 0;

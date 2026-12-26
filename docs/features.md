@@ -573,7 +573,9 @@ describes how the Enhanced interface and the Remastered look are drawn.
   anyone in the fight, member or foe - a blow that hurts, sleep, poison or
   a charm, the party's own spells as much as a foe's ("Solo off: Iolo is
   hit!", "...is asleep!") - so a foe behind a secret door or a ghost come
-  back does not catch the party standing idle. Any change to Auto combat
+  back does not catch the party standing idle. The ground's harm never
+  ends it (2026-12-18, from the Ultima IV port): lava, fire and poison
+  fields, swamp, poison, traps and falls. Any change to Auto combat
   ends it too, and so does the fight's end. Once no foe stands, the solo
   member walking off the field - or up or down a room's ladder - takes
   the whole party with them by the same way, asleep or not, in a dungeon
