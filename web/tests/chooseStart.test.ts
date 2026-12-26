@@ -74,7 +74,7 @@ describe('Manage Saves with no character kept', () => {
     delete (globalThis as { localStorage?: unknown }).localStorage;
   });
 
-  it('opens with the bar on Import, not on the greyed Export', async () => {
+  it('opens with the bar on Import, not on the greyed Load save or Export', async () => {
     const { g, p } = newGame();
     g.inPlay = false;
     g.hooks.transfer = {} as Transfer; // the app's: Import offered (its workings are not reached)
@@ -84,6 +84,6 @@ describe('Manage Saves with no character kept', () => {
     };
     p.keys.push(Pad.B);
     expect(await manageSavesMenu(g, async () => {})).toBeNull();
-    expect(seen).toEqual([1]);
+    expect(seen).toEqual([2]);
   });
 });

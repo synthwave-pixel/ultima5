@@ -475,7 +475,7 @@ export class TitleMenu {
           break;
         }
         case 0x4d: {
-          // Manage Saves: Export and Import saved game, Delete Character, Remove game files (characterMenu.ts).
+          // Manage Saves: Load save, Export and Import saved game, Delete Character, Remove game files (characterMenu.ts).
           const { manageSavesMenu } = await import('./characterMenu.ts');
           const redraw = async (): Promise<void> => {
             await this.content.drawTitle();
@@ -483,6 +483,12 @@ export class TitleMenu {
           };
           const done = await manageSavesMenu(g, redraw);
           if (done === 'deleted') this.useCharacter(null);
+          // Load save: that character's, that save of theirs taken up, as Journey Onward takes up their last.
+          else if (typeof done === 'object' && done !== null && 'data' in done) {
+            this.useCharacter(done.id);
+            saveCodec().restore(g, done.data, true);
+            return;
+          }
           // An Ultima IV Avatar to bring in: made as a new character is, their answers chosen already (u4Import.ts).
           else if (typeof done === 'object' && done !== null) {
             // The title under it again, Manage Saves' boxes gone, as Create New Character finds it.

@@ -422,7 +422,7 @@ describe('the picker’s edges', () => {
 describe('the title’s Manage Saves', () => {
   // (A keyboard read as a controller takes the letters as WASD's or as nothing: the line is reached as the title's
   // last, up from Journey Onward; and each run ends at a menu waiting for keys, or taking up a game.) In Manage Saves
-  // the bar starts on Export saved game; Delete Character is two lines down.
+  // the bar starts on Load save (Export saved game with none kept); Delete Character is four lines down.
   it('is a line of the title always, a character kept or none (Import brings in the first)', async () => {
     expect((await atTitle(Pad.A)).lines).toMatch(/SM$/); // none kept (A: Create New Character, to end there)
     make('Iolo', 7);
@@ -430,20 +430,66 @@ describe('the title’s Manage Saves', () => {
     expect((await atTitle(Pad.A)).lines).toMatch(/SM$/); // (A: Journey Onward, straight in)
   });
 
-  it('offers Export, Import, Delete Character and Remove game files; with none kept, Export and Delete grey', async () => {
+  it('offers Load save, Export, Import, Delete Character and Remove game files; with none kept, Load, Export and Delete grey', async () => {
     const { g } = await atTitle(K.Up, Pad.A);
     expect(g.menuShown?.title).toBe('Manage Saves');
     expect(g.menuShown?.labels).toEqual([
+      'Load save',
       'Export saved game',
       'Import saved game',
       'Import Ultima IV Save',
       'Delete Character',
       'Remove game files',
     ]);
-    // Nothing kept to export or delete. (Import and Remove game files follow the page's hooks, which the test
+    // Nothing kept to load, export or delete. (Import and Remove game files follow the page's hooks, which the test
     // platform has not.)
     const enabled = g.menuShown?.enabled ?? [];
-    expect([enabled[0], enabled[3]]).toEqual([false, false]);
+    expect([enabled[0], enabled[1], enabled[4]]).toEqual([false, false, false]);
+  });
+
+  /** Iolo saved at 1, 2, 3 gold; Dupre since, at 10, 20 (the newest last save, first of the characters); none chosen. */
+  function ioloAndDupre(): string {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 3, 10));
+    const iolo = make('Iolo', 1, 2, 3);
+    vi.setSystemTime(new Date(2026, 9, 3, 11));
+    make('Dupre', 10, 20);
+    chooseCharacter(null);
+    vi.useRealTimers(); // the title's ticks go by the clock
+    return iolo;
+  }
+
+  it('Load save: whose, then which of their saves, the newest first - and plays it, theirs from then on', async () => {
+    const iolo = ioloAndDupre();
+    // Manage Saves; Load save (the bar's first); Iolo (Dupre first); the save before the last; taken up.
+    const { g, done } = await atTitle(K.Up, Pad.A, Pad.A, K.Down, Pad.A, K.Down, Pad.A);
+    expect(done).toBe(true);
+    expect(g.s.gold).toBe(2);
+    expect(currentCharacter()).toBe(iolo);
+  });
+
+  it('Load save lists the characters by their cards, then the chosen one’s saves', async () => {
+    ioloAndDupre();
+    const whose = await atTitle(K.Up, Pad.A, Pad.A);
+    expect(whose.g.menuShown?.title).toBe('Whose save?');
+    expect(whose.g.menuShown?.labels.filter((_, i) => i % 3 === 0).map((l) => l.split(',')[0])).toEqual(['Dupre', 'Iolo']);
+    const which = await atTitle(K.Up, Pad.A, Pad.A, K.Down, Pad.A);
+    expect(which.g.menuShown?.title).toBe('Which save?');
+    expect(which.g.menuShown?.labels).toHaveLength(3 * 2); // Iolo's three, each its time and where
+  });
+
+  it('Load save goes back a step on B: to whose, then to Manage Saves', async () => {
+    ioloAndDupre();
+    expect((await atTitle(K.Up, Pad.A, Pad.A, Pad.A, Pad.B)).g.menuShown?.title).toBe('Whose save?');
+    expect((await atTitle(K.Up, Pad.A, Pad.A, Pad.A, Pad.B, Pad.B)).g.menuShown?.title).toBe('Manage Saves');
+  });
+
+  it('Load save with one character kept goes straight to their saves', async () => {
+    make('Iolo', 1, 2, 3);
+    chooseCharacter(null);
+    const { g } = await atTitle(K.Up, Pad.A, Pad.A);
+    expect(g.menuShown?.title).toBe('Which save?');
+    expect(g.menuShown?.labels).toHaveLength(3 * 2);
   });
 
   it('deletes the only character, after which Journey Onward is grey, the settings as they were', async () => {
@@ -452,7 +498,7 @@ describe('the title’s Manage Saves', () => {
     chooseCharacter(null);
     // Manage Saves; Delete Character; Iolo; Yes; out (B); then up from Create New Character (Journey Onward grey)
     // past Manage Saves to Settings, to end there.
-    const { g } = await atTitle(K.Up, Pad.A, K.Down, K.Down, Pad.A, Pad.A, K.Down, Pad.A, Pad.B, K.Up, K.Up, Pad.A);
+    const { g } = await atTitle(K.Up, Pad.A, K.Down, K.Down, K.Down, Pad.A, Pad.A, K.Down, Pad.A, Pad.B, K.Up, K.Up, Pad.A);
     expect(g.menuShown?.title).toBe('Settings');
     expect(characters()).toEqual([]);
     expect(characterIds()).toEqual([]);
@@ -464,7 +510,7 @@ describe('the title’s Manage Saves', () => {
   it('goes back to the top, not on to Remove game files, once the last character is deleted', async () => {
     make('Iolo', 7);
     chooseCharacter(null);
-    // Manage Saves; Delete Character (past Import Ultima IV Save); Iolo; Yes - then Manage Saves again, waiting.
+    // Manage Saves; Delete Character (past Load save and Import Ultima IV Save); Iolo; Yes - then Manage Saves again, waiting.
     const { g } = await atTitleWith(
       (g) => {
         g.hooks.transfer = {} as Transfer;
@@ -472,6 +518,7 @@ describe('the title’s Manage Saves', () => {
       },
       K.Up,
       Pad.A,
+      K.Down,
       K.Down,
       K.Down,
       K.Down,
@@ -494,7 +541,7 @@ describe('the title’s Manage Saves', () => {
     saveOptions({ ...loadOptions(), musicLevel: 0 });
     chooseCharacter(null);
     // Manage Saves; Delete Character; Jaana (first); Yes; out; Journey Onward, the picker (to end there).
-    const { g } = await atTitle(K.Up, Pad.A, K.Down, K.Down, Pad.A, Pad.A, K.Down, Pad.A, Pad.B, Pad.A);
+    const { g } = await atTitle(K.Up, Pad.A, K.Down, K.Down, K.Down, Pad.A, Pad.A, K.Down, Pad.A, Pad.B, Pad.A);
     expect(g.menuShown?.title).toBe('Whose journey?');
     expect(names()).toEqual(['Dupre', 'Iolo']);
     expect(g.options.musicLevel).toBe(0); // Dupre's, the latest now
@@ -504,7 +551,7 @@ describe('the title’s Manage Saves', () => {
     make('Iolo', 7);
     chooseCharacter(null);
     // Manage Saves; Delete Character, back; again, Iolo, No; out; then Journey Onward, straight in.
-    const { done, p } = await atTitle(K.Up, Pad.A, K.Down, K.Down, Pad.A, Pad.B, Pad.A, Pad.A, Pad.A, Pad.B, Pad.A);
+    const { done, p } = await atTitle(K.Up, Pad.A, K.Down, K.Down, K.Down, Pad.A, Pad.B, Pad.A, Pad.A, Pad.A, Pad.B, Pad.A);
     expect(p.log.split('Delete whom?')).toHaveLength(3); // asked whom, both times
     expect(p.log).toContain('Delete Iolo and all');
     expect(names()).toEqual(['Iolo']);

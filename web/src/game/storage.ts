@@ -219,7 +219,7 @@ function store(key: string, text: () => string, id: string, ix: Index, spare: st
 }
 
 /** Every save of character `id`'s that reads, newest first: the last, then those before it. */
-function keptOf(id: string): Kept[] {
+export function keptOf(id: string): Kept[] {
   const out: Kept[] = [];
   try {
     const last = parsed(kept().getItem(lastKey(id)));
@@ -480,14 +480,14 @@ export function savedWhen(written: number, now = Date.now(), inProse = false): s
  * A list of saves to go back to, each on two lines: when it was made, to be chosen, and where under it in grey,
  * newest first. The save chosen, or null for B.
  */
-export async function chooseSave(g: GameCore, title: string, saves: Kept[]): Promise<Kept | null> {
+export async function chooseSave(g: GameCore, title: string, saves: Kept[], boxed = false): Promise<Kept | null> {
   const { choose } = await import('./menu.ts');
   const items = saves.flatMap((k) => {
     const where = saveCodec().where(g, k.data);
     return [{ label: savedWhen(k.data.written) }, { label: where.charAt(0).toUpperCase() + where.slice(1), enabled: false }];
   });
   for (;;) {
-    const i = await choose(g, title, items);
+    const i = await choose(g, title, items, 0, boxed);
     if (i === -2) continue; // to be drawn anew
     return i < 0 ? null : saves[i >> 1];
   }

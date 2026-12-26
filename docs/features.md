@@ -1537,7 +1537,11 @@ earlier save, and Lord British's aid. The earlier saves are listed newest
 first, each with the time it was made by the player's own clock ("Oct 1,
 4:35 PM") and where ("Yew", "Wrong, level 3", "Britannia"); B goes back
 to the three choices. The Pause menu's Load a save offers the same list,
-the last save first, and asks before taking one up.
+the last save first, and asks before taking one up. At the title, Manage
+Saves' Load save (2026-12-26, from the Ultima IV port) asks *Whose
+save?* - each character's card, as Journey Onward shows them, skipped
+with only one kept - then *Which save?*, their saves newest first, and
+plays the one chosen as theirs; B goes back a step.
 
 **When something breaks.** An error nothing catches - a crash mid-game,
 or a failure to start - puts a box over the screen saying the game has
