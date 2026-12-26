@@ -234,8 +234,10 @@ pad):
 
 The game saves itself when you enter or leave a town, castle, hut or
 dungeon, and says "(saved)"; you can also save from the Pause menu. It
-keeps the seven saves before the last, and when all is lost you can go
-back to any of them.
+keeps your last eight saves made by hand and its own last four autosaves
+apart, so neither pushes the other out, and you can go back to any of
+them: when all is lost, from the Pause menu's Load a save, or from the
+title's Manage Saves, Load save.
 
 **More than one character.** Create New Character adds a character
 beside any you have; it never replaces one. With two or more, Journey

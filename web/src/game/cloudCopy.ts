@@ -14,7 +14,7 @@
 import { GAME_ID_PATTERN, storageKey } from '../brand.ts';
 import { CHARACTERS_KEY, charKey, listedIn, listText } from './characters.ts';
 import { isSteamKey } from './keyStore.ts';
-import { EARLIER, parsed, parseIndex, saveKeys } from './storage.ts';
+import { EARLIER, keptKeys, parsed, parseIndex, saveKeys } from './storage.ts';
 import { type StoredSave } from './saveCodec.ts';
 
 type Keys = Record<string, string>;
@@ -163,7 +163,7 @@ export function planCopy(from: Keys, to: Keys): CopyPlan {
 /**
  * The writes for clash `id` once the player has chosen which version to keep: on the receiving side, the version kept
  * is the last save and the other its newest earlier save, in a slot of its own, with the rest of that side's earlier
- * saves after it as they were (the oldest past EARLIER let go). The settings block is the kept version's. Nothing for
+ * saves after it as they were (the oldest of each kind past its number let go: storage.ts keptKeys). The settings block is the kept version's. Nothing for
  * an id not among the plan's clashes.
  */
 export function applyChoice(plan: CopyPlan, id: string, keep: 'from' | 'to'): Copy {
@@ -175,18 +175,22 @@ export function applyChoice(plan: CopyPlan, id: string, keep: 'from' | 'to'): Co
   const theirs = a.saves[0];
   const [kept, other] = keep === 'from' ? [a.keys[theirs.key], b.keys[ours.key]] : [b.keys[ours.key], a.keys[theirs.key]];
   const ix = parseIndex(b.keys[index] ?? null, last);
+  // Whether each side's last save is an autosave (storage.ts Index): the kept one's the last's kind, the other's its slot's.
+  const fromAuto = parseIndex(a.keys[index] ?? null, last).lastAuto === true;
+  const [keptAuto, otherAuto] = keep === 'from' ? [fromAuto, ix.lastAuto === true] : [ix.lastAuto === true, fromAuto];
   // A slot no key of this side's is in or the index names, so that no save of theirs is written over.
   let n = ix.next;
   while (`${last}.${n}` in b.keys || ix.keys.includes(`${last}.${n}`)) n++;
   const slot = `${last}.${n}`;
   // The receiving side's last save may have been one of its earlier ones (its own slot would not read): now the last
-  // save or the other version, it is no longer one of them, and its old slot goes.
-  const keys = [slot, ...ix.keys.filter((k) => k !== ours.key)].slice(0, EARLIER);
+  // save or the other version, it is no longer one of them, and its old slot goes. Each kind kept to its number.
+  const autos = [...(otherAuto ? [slot] : []), ...(ix.autos ?? [])];
+  const keys = keptKeys([slot, ...ix.keys.filter((k) => k !== ours.key)].slice(0, EARLIER), autos, keptAuto);
   const writes: Keys = {
     ...(keep === 'from' ? besides(a, id) : {}),
     [last]: kept,
     [slot]: other,
-    [index]: JSON.stringify({ next: n + 1, keys }),
+    [index]: JSON.stringify({ next: n + 1, keys, autos: autos.filter((k) => keys.includes(k)), lastAuto: keptAuto }),
   };
   return { writes: changes(writes, b.keys), removes: displaced(b, id, keys) };
 }

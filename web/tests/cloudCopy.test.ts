@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { applyChoice, planCopy } from '../src/game/cloudCopy.ts';
 import { CHARACTERS_KEY, charKey } from '../src/game/characters.ts';
 import { SAVE_SIZE } from '../src/game/save.ts';
-import { EARLIER, packSave, saveKeys, unpackSave } from '../src/game/storage.ts';
+import { MANUAL_SAVES, packSave, saveKeys, unpackSave } from '../src/game/storage.ts';
 import { SAVE_VERSION, type SaveData } from '../src/game/ultima5Saves.ts';
 import { fromBase64, toBase64, useSaves } from '../src/game/saveCodec.ts';
 import { ultima5Saves } from '../src/game/ultima5Saves.ts';
@@ -137,15 +137,28 @@ describe('copying saves between Steam and this computer', () => {
     for (const key of Object.keys(writes)) if (key !== saveKeys('iolo')!.index) expect(to[key]).toBeUndefined();
   });
 
-  it('keeps the newest of the history within EARLIER after a choice', () => {
-    const history = Array.from({ length: EARLIER }, (_, i) => save(10 - i)); // 10 down to 4
+  it('keeps the newest of the history within the saves made by hand after a choice', () => {
+    const history = Array.from({ length: MANUAL_SAVES - 1 }, (_, i) => save(10 - i)); // 10 down to 4
     const from = { ...list('iolo'), ...character('iolo', [save(20)]) };
     const to = { ...list('iolo'), ...character('iolo', [save(11), ...history]) };
     const choice = applyChoice(planCopy(from, to), 'iolo', 'from');
     const after = applied(to, choice);
     expect(marks(after, 'iolo')).toEqual([20, 11, 10, 9, 8, 7, 6, 5]);
-    // The oldest, past EARLIER, let go as storage.ts lets it go, not left behind where nothing names it.
+    // The oldest, past MANUAL_SAVES, let go as storage.ts lets it go, not left behind where nothing names it.
     expect(choice.removes).toEqual([`${saveKeys('iolo')!.last}.1`]);
+  });
+
+  it('keeps which saves are autosaves after a choice, each kind to its number', () => {
+    const { last, index } = saveKeys('iolo')!;
+    const from = { ...list('iolo'), ...character('iolo', [save(20)]) };
+    from[index] = JSON.stringify({ ...(JSON.parse(from[index]) as object), lastAuto: true }); // their last an autosave
+    const to = { ...list('iolo'), ...character('iolo', [save(11), save(10), save(9)]) };
+    to[index] = JSON.stringify({ ...(JSON.parse(to[index]) as object), autos: [`${last}.2`] }); // 10 an autosave
+    const after = applied(to, applyChoice(planCopy(from, to), 'iolo', 'from'));
+    const ix = JSON.parse(after[index]) as { keys: string[]; autos: string[]; lastAuto: boolean };
+    expect(marks(after, 'iolo')).toEqual([20, 11, 10, 9]);
+    expect(ix.lastAuto).toBe(true); // the kept version's kind
+    expect(ix.autos).toEqual([`${last}.2`]); // 11 (theirs) saved by hand; 10 still an autosave
   });
 
   it('lets go only of the receiving side’s own saves that the copy put out of its index', () => {
@@ -157,11 +170,11 @@ describe('copying saves between Steam and this computer', () => {
     // Played on both sides apart, the receiving side's history full.
     const apart = {
       ...list('iolo'),
-      ...character('iolo', [save(50), ...Array.from({ length: EARLIER }, (_, i) => save(49 - i))], '{}', 30),
+      ...character('iolo', [save(50), ...Array.from({ length: MANUAL_SAVES - 1 }, (_, i) => save(49 - i))], '{}', 30),
     };
     const full = {
       ...list('iolo'),
-      ...character('iolo', [save(40), ...Array.from({ length: EARLIER }, (_, i) => save(39 - i))], '{}', 12),
+      ...character('iolo', [save(40), ...Array.from({ length: MANUAL_SAVES - 1 }, (_, i) => save(39 - i))], '{}', 12),
     };
     const plan = planCopy(apart, full);
     for (const [from, to, copy] of [

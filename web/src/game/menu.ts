@@ -997,7 +997,7 @@ export async function pauseMenu(g: Game, midCommand = false): Promise<number> {
           },
         },
         {
-          // The last save or one of the seven before it, taken up again (storage.ts), as All is lost offers them: asked
+          // The last save or one of those before it, taken up again (storage.ts), as All is lost offers them: asked
           // first, all played since being undone. In a fight too - a fight going badly is when it is wanted - but not
           // inside a command.
           label: 'Load a save',

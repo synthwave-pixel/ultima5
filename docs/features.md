@@ -1482,7 +1482,7 @@ and an iOS browser tab is warned, once a day, of WebKit's seven days.
 
 **Characters.** Several characters can be kept on one machine - people
 sharing it, or one player's games side by side - each with their own
-saves (their last and the seven before it) and all their own settings,
+saves (eight made by hand and four autosaves) and all their own settings,
 gameplay, look, sound and input alike. Create New Character adds one,
 with a copy of the settings in use, and replaces nobody. With one
 character Journey Onward goes straight in; with more it asks *Whose
@@ -1494,7 +1494,7 @@ the same for any of them, the only one too (Journey Onward then grey).
 A newer version (in the apps, a newer release; in the browser, a build
 downloaded) has a line of its own, Update (1.1.44), and the title's lines
 scroll where they are more than its box's eight. Eight characters are the
-most kept - each with up to eight saves, well within the browser's few
+most kept - each with up to twelve saves, well within the browser's few
 megabytes: at eight, Create New Character offers to delete one instead,
 and Import takes only a game of one already kept (Replace). The list of
 characters cannot lose anyone: should it be damaged, or not written as a
@@ -1521,16 +1521,17 @@ Edition and the version, and Settings ends with the two, a line each.
 Saving is checked: each save is read back before the game says "(saved)"
 or "Done.", and where it cannot be kept (the storage full or shut, as in
 a private window) the log says "Not saved!" and the saves before it are
-left as they were. The game keeps the seven saves before the last, eight in all, whether
-made by hand or at a door, and a save of a game with nothing played since
-is not kept twice; when the storage is full, the oldest earlier save -
-anyone's - makes room, and nobody's last save ever does. If the last
+left as they were. The game keeps eight saves made by hand and four made at a door, each
+kind apart so that neither pushes the other out (the lists mark the autosaves), and a save
+of a game with nothing played since is not kept twice; when the storage is full, the oldest
+earlier autosave - anyone's - makes room, then the oldest earlier save made by hand, and
+nobody's last save ever does. If the last
 save will not read, the newest earlier one is taken up instead. Saves
 are kept packed (deflate, as plain ASCII): a long game's save - every
 map walked, the whole vocabulary heard, a full journal - is over a
 hundred thousand characters as text and well under half that kept, so
-eight such characters keep all eight saves each in a browser's five
-million characters. Saves kept as text before still read.
+eight such characters keep all eight saves made by hand each in a
+browser's five million characters. Saves kept as text before still read.
 
 When all is lost, three choices are offered: Load the last save, Load an
 earlier save, and Lord British's aid. The earlier saves are listed newest

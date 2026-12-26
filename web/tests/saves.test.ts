@@ -5,7 +5,7 @@ import { Relocate } from '../src/game/cheats.ts';
 import type { Game } from '../src/game/game.ts';
 import { journeyOnward } from '../src/game/run.ts';
 import { Save } from '../src/game/save.ts';
-import { autosave, EARLIER, localSave, SAVE_KEY, saveKeys, unpackSave, savedWhen } from '../src/game/storage.ts';
+import { autosave, localSave, MANUAL_SAVES, SAVE_KEY, saveKeys, unpackSave, savedWhen } from '../src/game/storage.ts';
 import { parseSave, saveCommand, savedWhere, serialize, type SaveData } from '../src/game/ultima5Saves.ts';
 import { fromBase64 } from '../src/game/saveCodec.ts';
 import { newGame } from './helpers.ts';
@@ -148,8 +148,8 @@ describe('a save', () => {
 });
 
 describe('the earlier saves', () => {
-  it('are the seven before the last - eight saves in all - newest first, each with when and where it was made', () => {
-    expect(EARLIER + 1).toBe(8);
+  it('are the seven saved by hand before the last - eight in all - newest first, each with when and where it was made', () => {
+    expect(MANUAL_SAVES).toBe(8);
     vi.useFakeTimers({ toFake: ['Date'] });
     const { g } = game();
     for (let i = 0; i < 12; i++) {
@@ -158,11 +158,11 @@ describe('the earlier saves', () => {
       expect(localSave.write(g)).toBe(true);
     }
     const kept = localSave.all<SaveData>();
-    expect(kept).toHaveLength(EARLIER + 1);
+    expect(kept).toHaveLength(MANUAL_SAVES);
     expect(kept.map((k) => goldOf(k.data))).toEqual([111, 110, 109, 108, 107, 106, 105, 104]);
     expect(kept.map((k) => k.data.written)).toEqual([...kept.map((k) => k.data.written)].sort((a, b) => b - a));
     // The oldest let go from the storage, not only the index.
-    expect([...store.keys()].filter((k) => k.startsWith(`${lastKey()}.`))).toHaveLength(EARLIER);
+    expect([...store.keys()].filter((k) => k.startsWith(`${lastKey()}.`))).toHaveLength(MANUAL_SAVES - 1);
     expect(savedWhen(kept[7].data.written, Date.now())).toBe('Oct 1, 4:39 PM');
     expect(savedWhere(g, kept[7].data)).toBe('Britannia');
   });

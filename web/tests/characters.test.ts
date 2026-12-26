@@ -13,8 +13,9 @@ import {
   characters,
   currentCharacter,
   deleteCharacter,
-  EARLIER,
+  AUTOSAVES,
   localSave,
+  MANUAL_SAVES,
   SAVE_KEY,
   SAVES_KEY,
   saveKeys,
@@ -101,9 +102,47 @@ describe('characters', () => {
     chooseCharacter(iolo);
     expect(localSave.all<SaveData>().map((k) => goldOf(k.data))).toEqual([3, 2, 1]);
     chooseCharacter(dupre);
-    expect(localSave.all<SaveData>()).toHaveLength(EARLIER + 1);
+    expect(localSave.all<SaveData>()).toHaveLength(MANUAL_SAVES); // saved by hand, each
     expect(goldOf(localSave.read<SaveData>())).toBe(114);
     expect(names()).toEqual(['Dupre', 'Iolo']); // the newest last save first
+  });
+
+  it('keep eight saves made by hand and four autosaves, each kind its own, newest first', () => {
+    const g = game('Iolo');
+    for (let gold = 1; gold <= 10; gold++) {
+      g.s.gold = gold;
+      expect(localSave.write(g)).toBe(true);
+    }
+    for (let gold = 101; gold <= 106; gold++) {
+      g.s.gold = gold;
+      expect(localSave.write(g, true)).toBe(true);
+    }
+    const all = localSave.all<SaveData>();
+    expect(all.map((k) => goldOf(k.data))).toEqual([106, 105, 104, 103, 10, 9, 8, 7, 6, 5, 4, 3]);
+    expect(all.map((k) => !!k.auto)).toEqual([true, true, true, true, ...Array<boolean>(8).fill(false)]);
+    expect(MANUAL_SAVES + AUTOSAVES).toBe(12);
+  });
+
+  it('never let an autosave push out a save made by hand, nor a save made by hand an autosave', () => {
+    const g = game('Iolo');
+    for (let gold = 1; gold <= 3; gold++) {
+      g.s.gold = gold;
+      localSave.write(g, true);
+    }
+    for (let gold = 11; gold <= 30; gold++) {
+      g.s.gold = gold;
+      localSave.write(g);
+    }
+    for (let gold = 101; gold <= 120; gold++) {
+      g.s.gold = gold;
+      localSave.write(g, true);
+    }
+    const golds = localSave.all<SaveData>().map((k) => goldOf(k.data));
+    expect(golds).toEqual([120, 119, 118, 117, 30, 29, 28, 27, 26, 25, 24, 23]);
+    // The last saved by hand, then: the autosaves before it still kept.
+    g.s.gold = 999;
+    localSave.write(g);
+    expect(localSave.all<SaveData>().map((k) => goldOf(k.data))).toEqual([999, 120, 119, 118, 117, 30, 29, 28, 27, 26, 25, 24]);
   });
 
   it('are the latest when none is chosen, and none at all on a fresh machine', () => {
@@ -476,6 +515,21 @@ describe('the title’s Manage Saves', () => {
     const which = await atTitle(K.Up, Pad.A, Pad.A, K.Down, Pad.A);
     expect(which.g.menuShown?.title).toBe('Which save?');
     expect(which.g.menuShown?.labels).toHaveLength(3 * 2); // Iolo's three, each its time and where
+  });
+
+  it('Load save marks the autosaves under their times', async () => {
+    const id = newCharacter();
+    chooseCharacter(id);
+    const g = game('Iolo', 1);
+    localSave.write(g);
+    g.s.gold = 2;
+    localSave.write(g, true);
+    chooseCharacter(null);
+    const { g: title } = await atTitle(K.Up, Pad.A, Pad.A);
+    expect(title.menuShown?.title).toBe('Which save?');
+    const grey = title.menuShown!.labels.filter((_, i) => i % 2 === 1);
+    expect(grey[0]).toMatch(/, autosave$/); // the newest, the autosave
+    expect(grey[1]).not.toMatch(/autosave/);
   });
 
   it('Load save goes back a step on B: to whose, then to Manage Saves', async () => {
@@ -859,29 +913,35 @@ describe('saves kept packed', () => {
     expect(packSave(text).length).toBeLessThan(text.length / 2);
   });
 
-  // (Eighty heavy saves written: some seconds.)
-  it('let eight heavy characters keep all eight saves each in a browser’s five million characters', { timeout: 60_000 }, () => {
-    const id = (): string => {
-      const made = newCharacter();
-      chooseCharacter(made);
-      return made;
-    };
-    room = 5_000_000;
-    const evicted = localSave.evicted;
-    for (let c = 1; c <= MAX_CHARACTERS; c++) {
-      id();
-      const g = heavy(`C${c}`);
-      for (let n = 0; n <= EARLIER; n++) {
-        g.s.gold = n;
-        expect(localSave.write(g)).toBe(true);
+  // (Ninety-six heavy saves written: some seconds.)
+  it(
+    'let eight heavy characters keep all eight saves made by hand in a browser’s five million characters, autosaves going first',
+    { timeout: 60_000 },
+    () => {
+      const id = (): string => {
+        const made = newCharacter();
+        chooseCharacter(made);
+        return made;
+      };
+      room = 5_000_000;
+      const evicted = localSave.evicted;
+      for (let c = 1; c <= MAX_CHARACTERS; c++) {
+        id();
+        const g = heavy(`C${c}`);
+        for (let n = 0; n < MANUAL_SAVES + AUTOSAVES; n++) {
+          g.s.gold = n;
+          expect(localSave.write(g, n >= MANUAL_SAVES)).toBe(true);
+        }
       }
-    }
-    expect(localSave.evicted).toBe(evicted);
-    for (const c of characters()) {
-      chooseCharacter(c.id);
-      expect(localSave.all<SaveData>()).toHaveLength(EARLIER + 1);
-    }
-  });
+      // (This save is made hard to pack, past any game's: where the room runs out, autosaves go first, never one saved
+      // by hand.)
+      expect(localSave.evicted - evicted).toBeLessThanOrEqual(MAX_CHARACTERS * AUTOSAVES);
+      for (const c of characters()) {
+        chooseCharacter(c.id);
+        expect(localSave.all<SaveData>().filter((k) => !k.auto)).toHaveLength(MANUAL_SAVES);
+      }
+    },
+  );
 
   it('carry a heavy game out and in again through 7-bit ASCII and a mangling channel, whole', async () => {
     const g = heavy('Iolo');

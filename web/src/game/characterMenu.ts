@@ -116,7 +116,7 @@ export async function pickCharacter(g: GameCore, redraw: () => Promise<void>): P
 
 /**
  * The title's Load save (the Ultima IV port's, 2026-12-14): whose - each character's card, as Journey Onward's picker
- * shows them, skipped where only one is kept - then which of their saves, the last and the seven before it
+ * shows them, skipped where only one is kept - then which of their saves, the last and those before it
  * (storage.ts), newest first. B on their saves goes back to whose, B there out. The character and the save chosen, or
  * null.
  */

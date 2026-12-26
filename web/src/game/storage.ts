@@ -5,8 +5,10 @@
  * two worlds' actor lists (SAVED.OOL), base64, beside JSON for what the
  * modern engine adds. Kept in the browser's local storage, each
  * character's apart (characters.ts): their last save in its own slot, and
- * the seven before it each in one of theirs, to go back to (localSave) -
- * eight saves for each of eight characters.
+ * those before it each in one of theirs, to go back to (localSave) - eight
+ * saved by hand and four autosaves, each kind kept apart so that neither
+ * pushes the other out (the owner's, 2026-12-14): twelve saves for each of
+ * eight characters.
  *
  * What is each game's own - what a save holds, how it is checked and taken up, who and where it says - is the game's
  * SaveCodec (saveCodec.ts): Ultima V's is ultima5Saves.ts.
@@ -38,8 +40,12 @@ export const SAVE_KEY = storageKey('save');
 export const SAVES_KEY = storageKey('saves');
 /** Before characters, how many saves before the last were kept. */
 const OLD_EARLIER = 9;
-/** How many saves before the last are kept: seven, eight saves in all (the virtues', and the characters' number). */
-export const EARLIER = 7;
+/** How many saves made by hand a character keeps, the last among them where it is one (the virtues' number). */
+export const MANUAL_SAVES = 8;
+/** How many autosaves a character keeps, apart from those made by hand, the last among them where it is one. */
+export const AUTOSAVES = 4;
+/** The most saves before the last ever kept: eleven, twelve in all. */
+export const EARLIER = MANUAL_SAVES + AUTOSAVES - 1;
 
 /**
  * The ultima3 port's autosave: the game saves itself at Journey onward
@@ -56,7 +62,7 @@ export const EARLIER = 7;
 export function autosave(g: GameCore): boolean {
   // Only where the game says (Ultima V's: outdoors, someone alive: ultima5Saves.ts canAutosave).
   if (!saveCodec().canAutosave(g) || localSave.off) return false;
-  const saved = localSave.write(g);
+  const saved = localSave.write(g, true);
   // In the log, whatever window was being drawn in: coming back from "All is lost" to the last save, the screen's
   // was, and the note was printed over the frame's corner.
   const t = g.text;
@@ -72,12 +78,30 @@ export function autosave(g: GameCore): boolean {
 export interface Kept<D extends StoredSave = StoredSave> {
   key: string;
   data: D;
+  /** An autosave (the game's own, as the party came and went), not one saved by hand. */
+  auto?: boolean;
 }
 
-/** The saves before the last, by key, newest first; `next` numbers the next one kept. */
+/**
+ * The saves before the last, by key, newest first; `next` numbers the next one kept. `autos`: those of them that are
+ * autosaves, and `lastAuto` whether the last is one (an index written before autosaves were kept apart has neither:
+ * every save in it saved by hand).
+ */
 export interface Index {
   next: number;
   keys: string[];
+  autos?: string[];
+  lastAuto?: boolean;
+}
+
+/**
+ * The earlier saves `keys` (newest first) that are kept: no more autosaves (`autos`) than AUTOSAVES, nor saves made by
+ * hand than MANUAL_SAVES, the last (an autosave where `lastAuto`) counted among its kind. The newest of each kind kept.
+ */
+export function keptKeys(keys: readonly string[], autos: readonly string[], lastAuto: boolean): string[] {
+  let auto = lastAuto ? 1 : 0;
+  let manual = lastAuto ? 0 : 1;
+  return keys.filter((k) => (autos.includes(k) ? ++auto <= AUTOSAVES : ++manual <= MANUAL_SAVES));
 }
 
 /**
@@ -124,7 +148,9 @@ export function parseIndex(text: string | null, prefix: string, most = EARLIER):
   try {
     const d = JSON.parse(text ?? '') as Partial<Index>;
     const keys = Array.isArray(d.keys) ? d.keys.filter((k): k is string => typeof k === 'string' && k.startsWith(`${prefix}.`)) : [];
-    return { next: typeof d.next === 'number' && d.next > 0 ? d.next : 1, keys: keys.slice(0, most) };
+    const kept = keys.slice(0, most);
+    const autos = Array.isArray(d.autos) ? d.autos.filter((k): k is string => typeof k === 'string' && kept.includes(k)) : [];
+    return { next: typeof d.next === 'number' && d.next > 0 ? d.next : 1, keys: kept, autos, lastAuto: d.lastAuto === true };
   } catch {
     return { next: 1, keys: [] };
   }
@@ -161,18 +187,24 @@ function writtenAt(key: string): number {
 }
 
 /**
- * The oldest of every character's earlier saves let go to make room - never `spare`, nor anyone's last save - and
+ * The oldest of every character's earlier autosaves let go to make room, else of their earlier saves made by hand -
+ * never `spare`, nor anyone's last save - and
  * its index written again (but for `writing`, the index about to be written anyway). Character `id`'s index is `ix`,
  * the one in hand, changed in place. False with none left to go, or where the one chosen could not be removed.
  */
 function evictOldest(id: string, ix: Index, spare: string | null, writing: string): boolean {
   let oldest: { owner: string; key: string; at: number } | null = null;
-  for (const owner of characterIds()) {
-    const keys = (owner === id ? ix : readIndex(owner)).keys.filter((k) => k !== spare);
-    const key = keys[keys.length - 1]; // newest first: the last is the oldest
-    if (key === undefined) continue;
-    const at = writtenAt(key);
-    if (oldest === null || at < oldest.at) oldest = { owner, key, at };
+  // An autosave first, of anyone's: a save made by hand only where none is left (the owner's, 2026-12-14).
+  for (const autosOnly of [true, false]) {
+    for (const owner of characterIds()) {
+      const own = owner === id ? ix : readIndex(owner);
+      const keys = own.keys.filter((k) => k !== spare && (!autosOnly || (own.autos ?? []).includes(k)));
+      const key = keys[keys.length - 1]; // newest first: the last is the oldest
+      if (key === undefined) continue;
+      const at = writtenAt(key);
+      if (oldest === null || at < oldest.at) oldest = { owner, key, at };
+    }
+    if (oldest !== null) break;
   }
   if (oldest === null) return false;
   forget(oldest.key);
@@ -185,6 +217,7 @@ function evictOldest(id: string, ix: Index, spare: string | null, writing: strin
   localSave.evicted++;
   const owned = oldest.owner === id ? ix : readIndex(oldest.owner);
   owned.keys.splice(owned.keys.indexOf(oldest.key), 1);
+  owned.autos = (owned.autos ?? []).filter((k) => k !== oldest.key);
   if (indexKey(oldest.owner) !== writing) {
     try {
       kept().setItem(indexKey(oldest.owner), JSON.stringify(owned));
@@ -222,11 +255,12 @@ function store(key: string, text: () => string, id: string, ix: Index, spare: st
 export function keptOf(id: string): Kept[] {
   const out: Kept[] = [];
   try {
+    const ix = readIndex(id);
     const last = parsed(kept().getItem(lastKey(id)));
-    if (last) out.push({ key: lastKey(id), data: last });
-    for (const key of readIndex(id).keys) {
+    if (last) out.push({ key: lastKey(id), data: last, ...(ix.lastAuto ? { auto: true } : {}) });
+    for (const key of ix.keys) {
       const data = parsed(kept().getItem(key));
-      if (data) out.push({ key, data });
+      if (data) out.push({ key, data, ...(ix.autos?.includes(key) ? { auto: true } : {}) });
     }
   } catch {
     /* no storage here */
@@ -342,7 +376,7 @@ function migrate(): void {
       ids.push(id);
       const text = (k: Kept): string => packSave(JSON.stringify(k.data));
       put(lastKey(id), text(saves[0]));
-      const keys = saves.slice(1, 1 + EARLIER).map((k, i) => {
+      const keys = saves.slice(1, MANUAL_SAVES).map((k, i) => {
         const key = `${lastKey(id)}.${i + 1}`;
         put(key, text(k));
         return key;
@@ -382,8 +416,8 @@ export const localSave = {
     const id = currentCharacter();
     return id === null ? [] : (keptOf(id) as Kept<D>[]);
   },
-  /** The game saved, as `write` saves it; true once it is read back whole. */
-  write(g: GameCore): boolean {
+  /** The game saved (an autosave where `auto`), as `put` saves it; true once it is read back whole. */
+  write(g: GameCore, auto = false): boolean {
     if (this.off) return false;
     this.writes++;
     let text: string;
@@ -392,16 +426,16 @@ export const localSave = {
     } catch {
       return false;
     }
-    return this.put(text);
+    return this.put(text, auto);
   },
   /**
-   * A save's text made the current character's last save (a new character's, with none), and true once it is read
-   * back whole. Their last save before it is first copied to a slot of its own among their earlier ones (the oldest
-   * past seven let go), and that copy read back, so that it is never lost to a new one that fails: where the new one
-   * cannot be written whole, the last is as it was and the copy goes again. A save of the very game last saved
-   * (nothing played since) is not kept twice.
+   * A save's text made the current character's last save (a new character's, with none) - an autosave where `auto` -
+   * and true once it is read back whole. Their last save before it is first copied to a slot of its own among their
+   * earlier ones (the oldest of its kind past their number let go: keptKeys), and that copy read back, so that it is
+   * never lost to a new one that fails: where the new one cannot be written whole, the last is as it was and the copy
+   * goes again. A save of the very game last saved (nothing played since) is not kept twice.
    */
-  put(text: string): boolean {
+  put(text: string, auto = false): boolean {
     let fresh: StoredSave;
     let packed: string;
     try {
@@ -421,6 +455,7 @@ export const localSave = {
       const lastText = kept().getItem(last);
       const before = parsed(lastText);
       let copy: string | null = null;
+      const wasAuto = ix.lastAuto === true;
       if (before && lastText !== null && !saveCodec().same(before, fresh)) {
         const key = `${last}.${ix.next++}`;
         if (!store(key, () => lastText, id, ix) || parsed(kept().getItem(key)) === null) {
@@ -428,14 +463,20 @@ export const localSave = {
           return false;
         }
         ix.keys.unshift(key);
-        const gone = ix.keys.splice(EARLIER);
-        if (!store(indexKey(id), () => JSON.stringify(ix), id, ix, key)) {
-          forget(key);
-          return false;
-        }
-        for (const k of gone) forget(k);
+        if (wasAuto) ix.autos = [key, ...(ix.autos ?? [])];
         copy = key;
       }
+      // The new last's kind, and the earlier saves past their kinds' numbers let go once it is written.
+      ix.lastAuto = auto;
+      const keep = keptKeys(ix.keys, ix.autos ?? [], auto);
+      const gone = ix.keys.filter((k) => !keep.includes(k));
+      ix.keys = keep;
+      ix.autos = (ix.autos ?? []).filter((k) => keep.includes(k));
+      if (!store(indexKey(id), () => JSON.stringify(ix), id, ix, copy)) {
+        if (copy !== null) forget(copy);
+        return false;
+      }
+      for (const k of gone) forget(k);
       if (store(last, () => packed, id, ix, copy) && parsed(kept().getItem(last)) !== null) return true;
       // Not kept: the last save as it was - written back from its copy, should the failed write have touched it -
       // and then the copy let go, or kept among the earlier ones where the last could not be put back.
@@ -449,6 +490,8 @@ export const localSave = {
         }
         if (kept().getItem(last) === lastText) {
           ix.keys = ix.keys.filter((k) => k !== copy);
+          ix.autos = ix.autos?.filter((k) => k !== copy);
+          ix.lastAuto = wasAuto;
           store(indexKey(id), () => JSON.stringify(ix), id, ix);
           forget(copy);
         }
@@ -477,14 +520,17 @@ export function savedWhen(written: number, now = Date.now(), inProse = false): s
 }
 
 /**
- * A list of saves to go back to, each on two lines: when it was made, to be chosen, and where under it in grey,
- * newest first. The save chosen, or null for B.
+ * A list of saves to go back to, each on two lines: when it was made, to be chosen, and where under it in grey (an
+ * autosave marked so), newest first. The save chosen, or null for B.
  */
 export async function chooseSave(g: GameCore, title: string, saves: Kept[], boxed = false): Promise<Kept | null> {
   const { choose } = await import('./menu.ts');
   const items = saves.flatMap((k) => {
     const where = saveCodec().where(g, k.data);
-    return [{ label: savedWhen(k.data.written) }, { label: where.charAt(0).toUpperCase() + where.slice(1), enabled: false }];
+    const place = where.charAt(0).toUpperCase() + where.slice(1);
+    // An autosave said so after its place, or alone where the two would run past the box (menu.ts WIDTH, 21).
+    const grey = !k.auto ? place : `${place}, autosave`.length <= 21 ? `${place}, autosave` : 'Autosave';
+    return [{ label: savedWhen(k.data.written) }, { label: grey, enabled: false }];
   });
   for (;;) {
     const i = await choose(g, title, items, 0, boxed);

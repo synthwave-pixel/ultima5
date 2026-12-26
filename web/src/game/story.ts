@@ -73,7 +73,7 @@ async function dying(g: Game): Promise<void> {
   const { keyToGoOn } = await import('./input.ts');
   g.print('\nThe party has perished!\n');
   await keyToGoOn(g);
-  // The port's (from the ultima3 port): the choice to take up the last save again instead, or one of the seven before
+  // The port's (from the ultima3 port): the choice to take up the last save again instead, or one of those before
   // it - each greyed, and said, where there is none - each line saying what it does. A choice, not a question to be
   // backed out of: B is no answer (from the earlier saves' list, it is back to this).
   const { chooseSave, localSave, savedWhen } = await import('./storage.ts');
