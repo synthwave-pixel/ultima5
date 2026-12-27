@@ -27,23 +27,28 @@ import lookC64 from './img/look-c64.jpg';
 
 /** Each platform's name, its note, and its main button's words (the second choice's where it has one). */
 const PLATFORMS: Record<Platform, { name: string; note: string; button: string; also?: string }> = {
-  windows: { name: 'Windows', note: 'For Windows 10 and 11.', button: 'Download for Windows', also: 'Portable version' },
-  mac: { name: 'macOS', note: 'For Macs with Apple Silicon and macOS 13 or later.', button: 'Download for Mac' },
-  linux: { name: 'Linux', note: 'For 64-bit Linux desktops.', button: 'Download the AppImage' },
+  windows: {
+    name: 'Windows',
+    note: 'Windows 10 or 11. If SmartScreen stops it, choose More info, then Run anyway.',
+    button: 'Download for Windows',
+    also: 'Portable version',
+  },
+  mac: { name: 'macOS', note: 'Apple Silicon, macOS 13 or later.', button: 'Download for Mac' },
+  linux: { name: 'Linux', note: '64-bit AppImage. Make it executable, then run it.', button: 'Download the AppImage' },
   steamos: { name: 'Steam Deck / SteamOS', note: 'Install it in Desktop Mode, then add it to Steam.', button: 'Install on SteamOS' },
   android: {
     name: 'Android',
-    note: 'For Android 8 and later. You install it from the downloaded file.',
+    note: 'Android 6 or later. Open the APK and allow the install when Android asks.',
     button: 'Download for Android',
   },
   ios: {
     name: 'iPhone & iPad',
-    note: 'Play in Safari. To keep it, tap Share and then Add to Home Screen.',
+    note: 'Safari deletes your saves if you stay away for a week. To keep them, tap Share, then Add to Home Screen, and play from there.',
     button: 'Play on iPhone or iPad',
   },
   chromeos: {
     name: 'Chromebook',
-    note: 'Play in Chrome. To keep it, install it from the address bar.',
+    note: 'Runs in Chrome. The install button in the address bar makes it an app.',
     button: 'Play on your Chromebook',
   },
 };
@@ -64,15 +69,18 @@ const LOOKS: [string, string][] = [
 ];
 
 const WHATS_NEW: [string, string][] = [
+  ['Menus for commands', 'Press A or Enter to see what you can do where you are. If you miss the letter keys, turn on Classic input.'],
   [
-    'Made for a controller',
-    'Play the whole game with a gamepad, a Steam Deck or a touch screen. Every choice is on a menu, so there are no keys to memorise. The keyboard still works too.',
+    'Three sets of rules',
+    "Modern is the default. Poison and hunger can't kill you, and the whole party gets experience. Story is easier still. Classic keeps the 1988 rules.",
   ],
-  ['Play your way', 'Choose Modern, the easier Story mode, or Classic, which plays just like the 1988 original.'],
-  ['A journal', 'It remembers places, clues and who told you what. Hints point the way without spoiling anything.'],
-  ['Your own Avatar', 'In the Remastered look, change how your Avatar looks at any mirror. You can dress your companions too.'],
+  ['A journal', 'It keeps track of places, clues and who told you what. Its hints say where to go and who to ask, but not the answer.'],
+  [
+    'Your own Avatar',
+    "In the Remastered look, you choose your Avatar's figure, skin, hair and clothes, and can change them at any mirror. Your companions can be changed there too.",
+  ],
   ["1988's bugs fixed", 'Armour protects you now. Every rule was checked against the original PC and Apple II versions.'],
-  ['Saves that travel', 'Move a game between your computer, your phone and your Steam Deck.'],
+  ['Portable saves', 'Export a save to a text file (JSON) and import it to another platform to keep playing.'],
 ];
 
 const GITHUB = `https://github.com/${REPO}`;
@@ -80,12 +88,12 @@ const DOC = (file: string): string => `${GITHUB}/blob/main/${file}`;
 
 /** Find out more: the repository's pages a player would want, the issues, and the maker's channel. */
 const MORE: [string, string, string][] = [
-  ['Report an issue', `${GITHUB}/issues`, "Found a bug, or something that doesn't feel right? Let us know on GitHub."],
-  ['More information', DOC('README.md'), 'How to install and play, the settings, and the credits.'],
-  ["Everything that's new", DOC('docs/features.md'), 'Every change the new engine makes, in full.'],
-  ['Fixing the 1988 game', DOC('docs/fixing-1988.md'), 'How the old bugs were found, down to the original Apple II disks.'],
-  ['For advanced players', DOC('docs/advanced.md'), 'Command-line options, and how each build keeps itself up to date.'],
-  ['History & Retrospective', 'https://youtu.be/mGlNGo1kQXo', 'The Tyranny of Virtue. A video retrospective of Ultima V by Majuular.'],
+  ['Report an issue', `${GITHUB}/issues`, 'Report a bug or suggest a change on GitHub.'],
+  ['More information', DOC('README.md'), 'Install steps for each platform, controls and credits.'],
+  ['The full list of changes', DOC('docs/features.md'), "Every look, setting and rule change. It's long."],
+  ['Fixing the 1988 game', DOC('docs/fixing-1988.md'), 'Which bugs were fixed, and the evidence for each.'],
+  ['For advanced players', DOC('docs/advanced.md'), 'Command-line options and how updates work.'],
+  ['History & Retrospective', 'https://youtu.be/mGlNGo1kQXo', "Majuular's video about Ultima V, The Tyranny of Virtue."],
   ['ChangeNode on YouTube', 'https://www.youtube.com/@ChangeNode', 'Video essays on software and game development.'],
 ];
 
@@ -139,12 +147,12 @@ export function showLanding(
   const others = ORDER.filter((k) => k !== here)
     .map((k) => `<a href="${esc(links[k].href)}"><b>${PLATFORMS[k].name}</b><span aria-hidden="true">›</span></a>`)
     .join('');
-  const intel = here === 'mac' ? ` <a href="?play">Intel Mac? Play in your browser instead.</a>` : '';
-  const deck = here === 'linux' ? ` <a href="${esc(links.steamos.href)}">Steam Deck? Use the SteamOS version.</a>` : '';
+  const intel = here === 'mac' ? ` <a href="?play">On an Intel Mac, play in your browser.</a>` : '';
+  const deck = here === 'linux' ? ` <a href="${esc(links.steamos.href)}">For a Steam Deck, get the SteamOS version.</a>` : '';
   // An Android tablet asking for the desktop site looks like Linux, but with touch.
   const tablet =
     here === 'linux' && (navigator.maxTouchPoints ?? 0) > 1
-      ? ` <a href="${esc(links.android.href)}">On an Android tablet? Get the Android version.</a>`
+      ? ` <a href="${esc(links.android.href)}">For an Android tablet, get the Android version.</a>`
       : '';
   const also = links[here].also && p.also ? `<a class="btn secondary" href="${esc(links[here].also.href)}">${p.also}</a>` : '';
 
@@ -156,13 +164,15 @@ export function showLanding(
   <main>
     <h1 class="visually-hidden">Ultima V: Warriors of Destiny</h1>
     <img class="plate" src="${remastered}" width="960" height="600" alt="">
-    <h2>The classic, rebuilt to play today</h2>
-    <p>Lord British is lost in the Underworld. Blackthorn rules in his place, and the Shadowlords walk the land. You return to Britannia as the Avatar to set things right. The world and the story are just as you remember them. What's new is how it plays. You choose what to do from a menu instead of memorising commands. A journal keeps track of what people tell you. It all runs on your own copy of the game.</p>
+    <h2>Ultima V on a new engine</h2>
+    <p>This is a new engine for the 1988 DOS version of Ultima V. You supply the game files, and it runs them on Windows, Mac, Linux, Steam Deck and Android, or in your browser.</p>
+    <p>The maps, the dialogue and the quest come from your files. The engine adds the menus, a journal, music and the Remastered look. You can play with a controller, a keyboard or a touch screen.</p>
     <h2>What's new</h2>
     <div class="cards">${WHATS_NEW.map(([t, d]) => `<div><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
-    <h2>Nine looks, one game</h2>
+    <h2>Nine looks</h2>
+    <p>You can change the look at any time from the Pause menu.</p>
     <div class="looks">${LOOKS.map(([src, name]) => `<figure><img src="${src}" loading="lazy" alt="Lord British's castle in the ${name} look">${name}</figure>`).join('')}</div>
-    <h2>Below Britannia</h2>
+    <h2>Dungeons</h2>
     <img class="plate" src="${fight}" width="960" height="600" loading="lazy" alt="A fight in a dungeon cave, against a daemon and its gargoyles">
     <h2>Find out more</h2>
     <div class="cards more-links">${MORE.map(([t, href, d]) => `<div><h3><a href="${esc(href)}">${esc(t)}</a></h3><p>${d}</p></div>`).join('')}</div>
@@ -175,7 +185,7 @@ export function showLanding(
       ${also}
       ${plays ? '' : '<a class="btn secondary" href="?play">Play in your browser</a>'}
       <div class="list"><div>Other platforms</div>${others}</div>
-      <div class="need"><b>You'll need a copy of Ultima V.</b> Get it from <a href="${STORE.url}">GOG</a>, <a href="https://store.steampowered.com/app/3067520/">Steam</a> or another store. Show the game where your copy is once, and it remembers.</div>
+      <div class="need"><b>You need your own copy of the DOS version.</b> <a href="${STORE.url}">GOG</a> and <a href="https://store.steampowered.com/app/3067520/">Steam</a> both sell it. The game asks for the files the first time you play.</div>
     </aside>
     <div class="more">
       <h2 class="panel-title small">Also try Ultima III and Ultima IV</h2>
