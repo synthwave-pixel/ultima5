@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { K } from '../src/game/io.ts';
 import { cardLines } from '../src/game/readyCard.ts';
 import { journeyOnward } from '../src/game/run.ts';
 import { tooHeavy } from '../src/game/shopCard.ts';
-import { canReady, readyFromPack } from '../src/game/zstats.ts';
+import { canReady, pickItem, readyFromPack } from '../src/game/zstats.ts';
 import { newGame } from './helpers.ts';
 
 const LARGE_SHIELD = 0x05;
@@ -69,5 +70,28 @@ describe('Ready packs the other hand where the weight asks it', () => {
   it('marks on the card what readying it would pack: the shield', () => {
     const { g } = member(11, { 1: RING_MAIL, 3: LARGE_SHIELD });
     expect(cardLines(g, 1, GLASS_SWORD).top.find((l) => l.startsWith('Defence'))).toMatch(/-$/);
+  });
+});
+
+/** Classic input's Ready list, in the stats window: what is put away goes to the pack, and is listed there still. */
+describe("Classic's Ready list", () => {
+  it('keeps the only one of an armament when it is put away, to be readied again', async () => {
+    const { g, p } = member(20, { 3: LARGE_SHIELD }); // none in the pack
+    g.options.input = 'letters';
+    const lists: string[][] = [];
+    const worn: boolean[] = [];
+    const keys = [K.Enter, K.Enter, K.Escape]; // put away, readied again, done
+    p.next = () => {
+      if (g.menuShown?.title === 'Ready') {
+        lists.push([...g.menuShown.labels]);
+        worn.push(g.s.members[1].equips.includes(LARGE_SHIELD));
+      }
+      return keys.shift() ?? K.Escape;
+    };
+    await pickItem(g, LARGE_SHIELD, 1, 0x52);
+    expect(worn).toEqual([true, false, true]);
+    expect(lists[0]).toHaveLength(2); // the shield, and the glass sword
+    expect(lists[1]).toEqual(lists[0]);
+    expect(lists[2]).toEqual(lists[0]);
   });
 });

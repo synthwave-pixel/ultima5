@@ -772,7 +772,7 @@ export async function readyPurchase(g: Game, m: number, item: number): Promise<b
 export async function pickItem(g: Game, first: number, m: number, mode: number): Promise<number> {
   const t = g.text;
   if (g.options.input === 'controller') return pickFromMenu(g, m, mode);
-  const counts = mode === 0x52 ? armCounts(g) : useCounts(g);
+  const countsNow = (): ArrayLike<number> => (mode === 0x52 ? armCounts(g) : useCounts(g));
   const n = mode === 0x52 ? 0x30 : USE_ITEMS;
   const ord = mode === 0x52 ? undefined : itemOrder(g);
   const armNames = shortArmNames(g);
@@ -783,6 +783,8 @@ export async function pickItem(g: Game, first: number, m: number, mode: number):
   let row = 1;
   let picked = 0;
   while (!done) {
+    // Afresh each pass, as the menu's are (pickFromMenu): an armament put away is in the pack now, and stays listed.
+    const counts = countsNow();
     t.select(1);
     t.moveTo(1, 1);
     let rows = 0;
