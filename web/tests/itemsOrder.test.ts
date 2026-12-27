@@ -238,4 +238,18 @@ describe('the Items list order (discussion #91)', () => {
       expect([...at].sort((a, b) => a - b)).toEqual(at);
     });
   }
+
+  for (const input of ['letters', 'controller'] as const) {
+    it(`leaves Use's torches out of the Z-stats Items page (no "NaN" line), Input at ${input}`, async () => {
+      const { g, p } = newGame();
+      g.options.rules = 'modern';
+      g.options.input = input;
+      g.s.pocketWatch = 1;
+      g.s.torches = 5;
+      p.keys.push(K.Enter, K.Left, K.Left, K.Escape);
+      await ztatsCommand(g);
+      expect(p.log).toContain('Pocket Watch');
+      expect(p.log).not.toContain('NaN');
+    });
+  }
 });
