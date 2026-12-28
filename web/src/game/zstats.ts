@@ -443,7 +443,9 @@ async function ztats(g: Game): Promise<number> {
     } else if (page === 0xe) {
       k = await listPage(g, g.t(0x97b6), 0x30, s.mixtures, g.data.table(0x19e2, 0x31));
     } else if (page === 0xf) {
-      k = await listPage(g, g.t(0x97be), 0x26, items, g.data.table(0x1916, 0x26), itemOrder(g));
+      // The eased order has Use's torches too (TORCHES), past the end of this page's list: the Equipment page counts them.
+      const order = itemOrder(g)?.filter((i) => i !== TORCHES);
+      k = await listPage(g, g.t(0x97be), 0x26, items, g.data.table(0x1916, 0x26), order);
     } else {
       k = await listPage(g, g.t(0x97c4), 0x30, armCounts(g), shortArmNames(g));
     }
