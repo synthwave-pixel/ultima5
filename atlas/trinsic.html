@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trinsic: The Atlas of Britannia</title>
+<meta name="description" content="Knights walk the walls of this city of Honor, in the south of the mainland. Horses are sold within.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="atlas.css">
+<script>try { if (/(^|; )atlas\.playlist=off/.test(document.cookie) || sessionStorage.getItem('atlas.playlist') === 'off') document.documentElement.classList.add('no-playlist'); } catch {}</script>
+</head>
+<body>
+<a class="hero half" href="https://synthwave-pixel.github.io/ultima5/" aria-label="Ultima V: Warriors of Destiny: the game’s page"></a>
+<div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="https://changenode.com/ultima">Ultima</a> › <a href="https://synthwave-pixel.github.io/ultima5/">Ultima V: Warriors of Destiny</a> › <a href="index.html">Atlas</a> › Trinsic</nav>
+
+<h1>Trinsic</h1>
+<p class="lede">Knights walk the walls of this city of Honor, in the south of the mainland. Horses are sold within.</p>
+<div class="cols">
+<main><div class="map" data-floors="[{&quot;map&quot;:&quot;6.0&quot;,&quot;w&quot;:32,&quot;h&quot;:32},{&quot;map&quot;:&quot;6.1&quot;,&quot;w&quot;:32,&quot;h&quot;:32}]">
+<div class="floors" role="group" aria-label="Floor"><button type="button" data-go="0" aria-pressed="true">Ground</button><button type="button" data-go="1" aria-pressed="false">Upstairs</button></div><div class="bar">
+<label>Look <select id="look"><option value="remastered">Remastered</option><option value="pc-ega">PC EGA</option><option value="pc-cga">PC CGA</option><option value="apple-color">Apple Color</option><option value="apple-iie">Apple //e</option><option value="apple-iic">Apple //c</option><option value="sharp-shukumei">Sharp Shukumei</option><option value="sharp-senshi">Sharp Senshi</option><option value="c64">C64</option></select></label>
+<label class="switch"><input type="checkbox" role="switch" id="secrets"> Show secrets</label>
+<div class="zoom"><button type="button" data-do="out" aria-label="Zoom out">−</button><button type="button" data-do="in" aria-label="Zoom in">+</button><button type="button" data-do="fit">Whole map</button><button type="button" data-do="full">Full screen</button></div>
+</div>
+<div class="stage" tabindex="0" role="group" aria-label="Map of Trinsic" aria-busy="true"><canvas aria-hidden="true"></canvas><div class="pins"></div><div class="card" role="status" hidden></div></div>
+</div></main>
+<div class="rail"><aside class="playlist" data-list="PLbUx0bwEerbg" aria-label="Ultima videos from ChangeNode"><div class="head"><a href="https://www.youtube.com/playlist?list=PLbUx0bwEerbg">Ultima on ChangeNode</a><button type="button" class="x" aria-label="Hide the videos">×</button></div><div class="screen"></div></aside><aside class="side"><h2>On the map</h2><ul class="things"><li id="entrance" data-x="15" data-y="30" data-name="Entrance" data-floor="0"><details><summary><span class="num">1</span><h3>Entrance</h3></summary><div class="text"><p>You can leave by any edge of the map.</p></div></details></li><li id="stables" data-x="7" data-y="6" data-name="Horse &amp; Rider" data-floor="0"><details><summary><span class="num">2</span><h3>Horse &amp; Rider</h3></summary><div class="text"><p>Stables, kept by Hettar. Open 7 AM to 11 AM and noon to 6 PM.</p><p>Horses at 100 gold. A horse is twice as fast as walking.</p></div></details></li><li id="arms" data-x="24" data-y="11" data-name="The Paladin’s Protectorate" data-floor="0"><details><summary><span class="num">3</span><h3>The Paladin’s Protectorate</h3></summary><div class="text"><p>Arms, kept by Paul. Open 9 AM to noon and 1 PM to 7 PM.</p><p>Weapons and armour: two-handed axe, two-handed sword, halberd, iron helm, large shield, scale mail, plate mail. See <a href="equipment.html">prices</a>.</p></div></details></li><li id="healer" data-x="21" data-y="22" data-name="Wounds of Honour" data-floor="0"><details><summary><span class="num">4</span><h3>Wounds of Honour</h3></summary><div class="text"><p>Healer, kept by Leila. Open 7 AM to noon and 1 PM to 9 PM.</p><p>Healing costs 40 gold, curing poison 25, and raising the dead 215.</p></div></details></li><li id="f1-up" data-x="1" data-y="1" data-name="Ways up" data-floor="0" data-also="30,1 6,6 22,6 1,29 30,29"><div class="still"><span class="num">5</span><h3>Ways up</h3></div></li><li id="f2-down" data-x="1" data-y="1" data-name="Ways down" data-floor="1" data-also="30,1 6,6 22,6 1,29 30,29"><div class="still"><span class="num">1</span><h3>Ways down</h3></div></li><li id="f1-doors" data-x="22" data-y="7" data-name="2 hidden doors" data-floor="0" data-also="17,29" data-box class="secret"><details><summary><span class="num boxed secret"></span><h3>2 hidden doors</h3></summary><div class="text"><p>Search the wall to open it.</p></div></details></li><li id="f2-doors" data-x="7" data-y="5" data-name="Hidden door" data-floor="1" data-box class="secret"><details><summary><span class="num boxed secret"></span><h3>Hidden door</h3></summary><div class="text"><p>Search the wall to open it.</p></div></details></li><li id="find-54" data-x="24" data-y="6" data-name="4 gems" data-floor="1" class="secret"><div class="still"><span class="num secret">2</span><h3>4 gems</h3></div></li></ul><div data-floor="0"><p class="veil">One secret is hidden here. <button type="button">Show secrets</button></p></div><div data-floor="1"><p class="veil">2 secrets are hidden here. <button type="button">Show secrets</button></p></div></aside></div>
+</div>
+<div class="prose">
+<section><div><details class="fold"><summary><h2>Getting there</h2></summary><div class="text"><p>Walk south from Paws, or use its <a href="moongates.html">moongate</a>.</p></div></details></div><div><details class="fold"><summary><h2>When to come</h2></summary><div class="text"><p>Stop here on thy way to the southern shrines. Speak with the old wizard, and with the knight upon the wall.</p></div></details></div><p><a href="index.html#106,184">Show Trinsic on the main map</a></p></section>
+
+</div>
+<details class="fold"><summary><h2 id="who">Who’s here</h2></summary><div class="text"><div class="scroll"><table><thead><tr><th>Name</th><th>About</th><th>By day</th><th>By night</th></tr></thead><tbody><tr><td>Woolfe</td><td>The blacksmith, very proud of his armour. His son is unwell.</td><td><a href="#1:25,7">Ground</a></td><td><a href="#2:24,12">Upstairs</a></td></tr><tr><td>Sindar</td><td>An old wizard who seems to be asleep on his feet.<div class="secret">Ask WORD for the Word of Power for Shame, INFAMA.</div></td><td><a href="#1:22,25">Ground</a></td><td><a href="#1:22,25">Ground</a></td></tr><tr><td>Jimmy</td><td>The smith’s boy, by the lake. Ask about ships, and about the HMS Cape.<div class="secret">The plans for her rigging may still be with Hawkins in <a href="east-britanny.html#hidden-plans">East Britanny</a>.</div></td><td><a href="#1:24,25">Ground</a></td><td><a href="#1:24,25">Ground</a></td></tr><tr><td>Gruman</td><td>A knight who walks the walls waiting for a sign.<div class="secret">Ask MANTRA, then YES. If you are honourable he gives the mantra of Honor, SUMM.</div></td><td><a href="#2:29,2">Upstairs</a></td><td><a href="#1:11,30">Ground</a></td></tr></tbody></table></div></div></details>
+<footer><a href="https://synthwave-pixel.github.io/ultima5/">Play Ultima V: Warriors of Destiny</a> · Also: <a href="https://synthwave-pixel.github.io/ultima3/">Ultima III</a> · <a href="https://synthwave-pixel.github.io/ultima4/">Ultima IV</a><br>Ultima is a trademark of Electronic Arts. This is an independent project and isn't affiliated with or endorsed by Electronic Arts or Origin Systems.</footer>
+</div>
+<script type="application/json" id="atlas">{"game":"ultima5","looks":["remastered","pc-ega","pc-cga","apple-color","apple-iie","apple-iic","sharp-shukumei","sharp-senshi","c64"],"look":"remastered"}</script>
+<script src="atlas.js"></script>
+</body>
+</html>

@@ -86,13 +86,14 @@ const WHATS_NEW: [string, string][] = [
 const GITHUB = `https://github.com/${REPO}`;
 const DOC = (file: string): string => `${GITHUB}/blob/main/${file}`;
 
-/** Find out more: the repository's pages a player would want, the issues, and the maker's channel. */
-const MORE: [string, string, string][] = [
+/** Find out more: the repository's pages a player would want, the issues, the atlas, and the videos. `base` is the site's path. */
+const more = (base: string): [string, string, string][] => [
   ['Report an issue', `${GITHUB}/issues`, 'Report a bug or suggest a change on GitHub.'],
   ['More information', DOC('README.md'), 'Install steps for each platform, controls and credits.'],
   ['The full list of changes', DOC('docs/features.md'), "Every look, setting and rule change. It's long."],
   ['Fixing the 1988 game', DOC('docs/fixing-1988.md'), 'Which bugs were fixed, and the evidence for each.'],
   ['For advanced players', DOC('docs/advanced.md'), 'Command-line options and how updates work.'],
+  ['Atlas & Guide', `${base}atlas/`, 'Maps of Britannia and the Underworld, with guides to quests, spells and reagents.'],
   ['History & Retrospective', 'https://youtu.be/mGlNGo1kQXo', "Majuular's video about Ultima V, The Tyranny of Virtue."],
   ['ChangeNode on YouTube', 'https://www.youtube.com/@ChangeNode', 'Video essays on software and game development.'],
 ];
@@ -175,7 +176,9 @@ export function showLanding(
     <h2>Dungeons</h2>
     <img class="plate" src="${fight}" width="960" height="600" loading="lazy" alt="A fight in a dungeon cave, against a daemon and its gargoyles">
     <h2>Find out more</h2>
-    <div class="cards more-links">${MORE.map(([t, href, d]) => `<div><h3><a href="${esc(href)}">${esc(t)}</a></h3><p>${d}</p></div>`).join('')}</div>
+    <div class="cards more-links">${more(base)
+      .map(([t, href, d]) => `<div><h3><a href="${esc(href)}">${esc(t)}</a></h3><p>${d}</p></div>`)
+      .join('')}</div>
   </main>
   <div class="rail">
     <aside class="side">

@@ -1,0 +1,1 @@
+WALK.map("apple-iie","bestiary",{"file":"apple-iie-tiles.webp","cell":32,"cols":32,"w":48,"h":1,"cells":"dgBsAHcAawExACwAygBsAYwAjQBrAJAAMABtAW4BbwFwAVMBCAFIAXwApwAxASAB6QDrAMcAHAH2AHEB2AD9APkAMAFyARIB9wADAcEABwFpAfoA9QAtAVwBcwF7ANwA"});

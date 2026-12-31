@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ararat: The Atlas of Britannia</title>
+<meta name="description" content="A wrecked ship lies upon an isle beneath the earth. One man hath lived in it for years.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="atlas.css">
+<script>try { if (/(^|; )atlas\.playlist=off/.test(document.cookie) || sessionStorage.getItem('atlas.playlist') === 'off') document.documentElement.classList.add('no-playlist'); } catch {}</script>
+</head>
+<body>
+<a class="hero half" href="https://synthwave-pixel.github.io/ultima5/" aria-label="Ultima V: Warriors of Destiny: the game’s page"></a>
+<div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="https://changenode.com/ultima">Ultima</a> › <a href="https://synthwave-pixel.github.io/ultima5/">Ultima V: Warriors of Destiny</a> › <a href="index.html">Atlas</a> › Ararat</nav>
+
+<h1>Ararat</h1>
+<p class="lede">A wrecked ship lies upon an isle beneath the earth. One man hath lived in it for years.</p>
+<div class="cols">
+<main><div class="map" data-floors="[{&quot;map&quot;:&quot;25.0&quot;,&quot;w&quot;:32,&quot;h&quot;:32},{&quot;map&quot;:&quot;25.1&quot;,&quot;w&quot;:32,&quot;h&quot;:32}]">
+<div class="floors" role="group" aria-label="Floor"><button type="button" data-go="0" aria-pressed="true">Ground</button><button type="button" data-go="1" aria-pressed="false">Upstairs</button></div><div class="bar">
+<label>Look <select id="look"><option value="remastered">Remastered</option><option value="pc-ega">PC EGA</option><option value="pc-cga">PC CGA</option><option value="apple-color">Apple Color</option><option value="apple-iie">Apple //e</option><option value="apple-iic">Apple //c</option><option value="sharp-shukumei">Sharp Shukumei</option><option value="sharp-senshi">Sharp Senshi</option><option value="c64">C64</option></select></label>
+<label class="switch"><input type="checkbox" role="switch" id="secrets"> Show secrets</label>
+<div class="zoom"><button type="button" data-do="out" aria-label="Zoom out">−</button><button type="button" data-do="in" aria-label="Zoom in">+</button><button type="button" data-do="fit">Whole map</button><button type="button" data-do="full">Full screen</button></div>
+</div>
+<div class="stage" tabindex="0" role="group" aria-label="Map of Ararat" aria-busy="true"><canvas aria-hidden="true"></canvas><div class="pins"></div><div class="card" role="status" hidden></div></div>
+</div></main>
+<div class="rail"><aside class="playlist" data-list="PLbUx0bwEerbg" aria-label="Ultima videos from ChangeNode"><div class="head"><a href="https://www.youtube.com/playlist?list=PLbUx0bwEerbg">Ultima on ChangeNode</a><button type="button" class="x" aria-label="Hide the videos">×</button></div><div class="screen"></div></aside><aside class="side"><h2>On the map</h2><p class="veil-none" data-floor="1">Nothing to mark here.</p><ul class="things"><li id="f1-up" data-x="7" data-y="15" data-name="Way up" data-floor="0"><div class="still"><span class="num">1</span><h3>Way up</h3></div></li><li id="find-96" data-x="25" data-y="16" data-name="Scroll of Rel Hur" data-floor="0" class="secret"><div class="still"><span class="num secret">2</span><h3>Scroll of Rel Hur</h3></div></li></ul><div data-floor="0"><p class="veil">One secret is hidden here. <button type="button">Show secrets</button></p></div></aside></div>
+</div>
+<div class="prose">
+<section><div><details class="fold"><summary><h2>Getting there</h2></summary><div class="text"><p>It is in the <a href="underworld.html#ararat">Underworld</a>, on an island in a small lake. You need a magic carpet or a skiff.</p></div></details></div><div><details class="fold"><summary><h2>When to come</h2></summary><div class="text"><p>Seek him if thou wouldst know how the Shadowlords came to be.</p></div></details></div></section>
+
+</div>
+<details class="fold"><summary><h2 id="who">Who’s here</h2></summary><div class="text"><div class="scroll"><table><thead><tr><th>Name</th><th>About</th><th>By day</th><th>By night</th></tr></thead><tbody><tr><td>Captain Johne</td><td>A shipwrecked mage, alone for years.<div class="secret">He tells how the three Shadowlords came to be, and what they did with Lord British.</div></td><td><a href="#1:15,14">Ground</a></td><td><a href="#1:24,18">Ground</a></td></tr></tbody></table></div></div></details>
+<footer><a href="https://synthwave-pixel.github.io/ultima5/">Play Ultima V: Warriors of Destiny</a> · Also: <a href="https://synthwave-pixel.github.io/ultima3/">Ultima III</a> · <a href="https://synthwave-pixel.github.io/ultima4/">Ultima IV</a><br>Ultima is a trademark of Electronic Arts. This is an independent project and isn't affiliated with or endorsed by Electronic Arts or Origin Systems.</footer>
+</div>
+<script type="application/json" id="atlas">{"game":"ultima5","looks":["remastered","pc-ega","pc-cga","apple-color","apple-iie","apple-iic","sharp-shukumei","sharp-senshi","c64"],"look":"remastered"}</script>
+<script src="atlas.js"></script>
+</body>
+</html>

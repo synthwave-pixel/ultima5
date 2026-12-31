@@ -1,0 +1,1 @@
+WALK.map("c64","bestiary",{"file":"c64-tiles.webp","cell":32,"cols":32,"w":48,"h":1,"cells":"dgBsAHcAaQExACwAyQBqAYwAjQBrAJAAMABrAWwBbQFuAVEBBwFHAXwApgAwAR8B6ADqAMYAGwH1AG8B1wD8APgALwFwAREB9gACAcAABgFnAfkA9AAsAVoBcQF7ANsA"});

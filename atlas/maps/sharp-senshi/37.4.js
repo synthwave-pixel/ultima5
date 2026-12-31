@@ -1,0 +1,1 @@
+WALK.map("sharp-senshi","37.4",{"file":"sharp-senshi-tiles.webp","cell":32,"cols":32,"w":8,"h":8,"cells":"GgAMABoAigEMAAkADACKARoAGgAaAAkALAAJACwACQAJAAkACQAJAAkACQAJAAkAGgAaABoACQAsAAkALAAJABoADAAaAIoBDAAJAAwAigEJAIgBCQAJAAkACQAJAAkACQANAAkAGgANAAkADQAJAAkAiAEJAAkACQAJAAkACQA=","secrets":[]});

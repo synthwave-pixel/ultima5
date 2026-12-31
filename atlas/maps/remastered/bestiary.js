@@ -1,0 +1,1 @@
+WALK.map("remastered","bestiary",{"file":"remastered-tiles.webp","cell":32,"cols":56,"w":48,"h":1,"cells":"6AcCCAQIGAxoA+gAGQwaDBsMHAxrAukAMwAdDB4MHwwgDP4KDQohDNYI2ghgCiIMvAmlCXsJswmCCSMMJAwlDHgJJgwnDIAJfgm4CskJzgkoDHkJkwspDJULKgwrDCwM"});

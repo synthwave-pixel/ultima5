@@ -1,0 +1,1 @@
+WALK.map("sharp-shukumei","bestiary",{"file":"sharp-shukumei-tiles.webp","cell":32,"cols":32,"w":48,"h":1,"cells":"AQEGAQgBCAK7AJsACQIKApYAlwCjAJwAMwALAgwCDQIOAuABpAEPAg8BEwG/ARACeAFpARECbwFjARICEwIUAlkBFQIWAmEBXwHQAYABhAHUAFoBLAEXAvMBCgAKABgC"});

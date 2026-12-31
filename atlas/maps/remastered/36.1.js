@@ -1,0 +1,1 @@
+WALK.map("remastered","36.1",{"file":"remastered-tiles.webp","cell":32,"cols":56,"w":8,"h":8,"cells":"0gnSCdIJ0gnSCdIJ0gnSCdMJDQDTCdIJ0gnSCdIJ0gnSCQwA0gkaABoA0gkaABoADAAaAAwADAAMANIJDAAMANIJDADSCRoAGgDSCRoAGgAaAAwAGgDSCdIJ0gnSCdIJGgAMABoA0gnSCdIJ0gnSCdIJ0gnSCdIJ0gnSCdIJ0gk=","secrets":[]});

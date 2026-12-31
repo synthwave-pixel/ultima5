@@ -1,0 +1,1 @@
+WALK.map("pc-ega","bestiary",{"file":"pc-ega-tiles.webp","cell":32,"cols":32,"w":48,"h":1,"cells":"dgBsAHcAZQExACwAygBmAYwAjQBrAJAAMABnAWgBaQFqAU0BAgFCAXwApwArARoB4wDlAMcAFgHwAGsB2AD3APMAKgFsAQwB8QD9AMEAAQFjAfQA7wAnAVYBbQF7ANwA"});

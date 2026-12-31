@@ -1,0 +1,1 @@
+WALK.map("sharp-shukumei","37.8",{"file":"sharp-shukumei-tiles.webp","cell":32,"cols":32,"w":8,"h":8,"cells":"CQAJAA0ADAAMAAwACQAsAAkACQAJAAkAiAEJAAkACQAaABoACQAaABoAGgAJABoAGgAaAAkACQAJAAkACQAaABoAGgAJABoAGgAaAAkAGgCIAQkACQAJAIgBCQAJAAkADQAJACwADAAMAAwACQAsAAkACQAJAAwACQAMAAwAPQA=","secrets":[]});
