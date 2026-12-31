@@ -269,12 +269,12 @@ has the whole list; the highlights:
   in their machines' colours too - the //e's green, the CGA's four. Each starts with a screen
   shader to suit it - a CRT's lines and mask, a Trinitron's stripes or a
   handheld's LCD - and you can choose another, or none. The
-  Ultima V Upgrade's music plays where the Upgrade played it, and one
-  Sound setting chooses it with its effects: Classical, Electronic or
-  Ambient, each with effects in the same instruments and its magic made
-  as sound, not tunes - or Upgrade (2001), its MIDI with the 1988 PC
-  speaker. The Sound and the Music and Sound FX levels are set in the
-  Pause menu, under Audio. The story pages - the introduction, the gypsy, the
+  Ultima V Upgrade's music plays where the Upgrade played it: Classical,
+  Electronic or Ambient, or Upgrade (2001), its MIDI. The sound effects
+  match the music - in the same instruments, the magic made as sound, not
+  tunes, or the 1988 PC speaker with Upgrade (2001) - or are a set of your
+  choice whatever the music. Music, Sound FX and their levels are set in
+  the Pause menu, under Audio. The story pages - the introduction, the gypsy, the
   ending - are read a paragraph at a time, larger and in the game's own
   lettering.
 - **No more guessing at commands.** Menus offer what makes sense where you

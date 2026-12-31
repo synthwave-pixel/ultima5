@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { chooseCharacter } from '../src/game/characters.ts';
 import { audioLines } from '../src/game/menu.ts';
-import { DEFAULTS, effectsOf, loadOptions, SETTINGS_KEY, SOUND_CHOICES, soundtrackOf } from '../src/game/settings.ts';
+import { DEFAULTS, EFFECTS_CHOICES, effectsOf, loadOptions, SETTINGS_KEY, SOUND_CHOICES, soundtrackOf } from '../src/game/settings.ts';
 import { newGame } from './helpers.ts';
 
 const store = new Map<string, string>();
@@ -16,22 +16,18 @@ beforeEach(() => {
 });
 afterEach(() => delete (globalThis as { localStorage?: unknown }).localStorage);
 
-describe('the one Sound setting', () => {
-  it('is Classical to begin with, and the two settings it replaced are gone', () => {
-    expect(DEFAULTS.soundChoice).toBe('classical');
-    expect(DEFAULTS).not.toHaveProperty('soundSet');
-    expect(DEFAULTS).not.toHaveProperty('musicVoice');
-    expect(SOUND_CHOICES).toEqual(['classical', 'electronic', 'ambient', 'upgrade']);
+const MUSIC = ['classical', 'electronic', 'ambient', 'upgrade'] as const;
+
+describe('the Music and Sound FX settings', () => {
+  it('are Classical, its effects matched, to begin with', () => {
+    expect(DEFAULTS).toMatchObject({ soundChoice: 'classical', effectsChoice: 'match' });
+    expect(SOUND_CHOICES).toEqual(MUSIC);
+    expect(EFFECTS_CHOICES).toEqual(['match', 'classical', 'electronic', 'ambient', 'speaker']);
   });
 
-  it('plays each choice as its soundtrack and its effects', () => {
-    expect(['classical', 'electronic', 'ambient', 'upgrade'].map((c) => soundtrackOf(c as never))).toEqual([
-      'classical',
-      'electronic',
-      'remastered',
-      'original',
-    ]);
-    expect(['classical', 'electronic', 'ambient', 'upgrade'].map((c) => effectsOf(c as never))).toEqual([
+  it('play each music as its soundtrack, and matched effects as its own suite, the Upgrade’s the PC speaker', () => {
+    expect(MUSIC.map((c) => soundtrackOf(c))).toEqual(['classical', 'electronic', 'remastered', 'original']);
+    expect(MUSIC.map((soundChoice) => effectsOf({ soundChoice, effectsChoice: 'match' }))).toEqual([
       'classical',
       'electronic',
       'ambient',
@@ -39,7 +35,29 @@ describe('the one Sound setting', () => {
     ]);
   });
 
-  it('takes a player’s old soundtrack as their Sound, and drops the old effects set', () => {
+  it('play the effects chosen over any music', () => {
+    for (const soundChoice of MUSIC)
+      expect(
+        (['classical', 'electronic', 'ambient', 'speaker'] as const).map((effectsChoice) => effectsOf({ soundChoice, effectsChoice })),
+        soundChoice,
+      ).toEqual(['classical', 'electronic', 'ambient', 'original']);
+  });
+
+  it('leave settings kept before Sound FX sounding as they did: matched', () => {
+    for (const soundChoice of MUSIC) {
+      store.set(SETTINGS_KEY, JSON.stringify({ soundChoice }));
+      expect(loadOptions()).toMatchObject({ soundChoice, effectsChoice: 'match' });
+    }
+  });
+
+  it('keep the effects chosen, and take one this build does not have as matched', () => {
+    store.set(SETTINGS_KEY, JSON.stringify({ soundChoice: 'upgrade', effectsChoice: 'ambient' }));
+    expect(loadOptions()).toMatchObject({ soundChoice: 'upgrade', effectsChoice: 'ambient' });
+    store.set(SETTINGS_KEY, JSON.stringify({ soundChoice: 'upgrade', effectsChoice: 'kazoo' }));
+    expect(loadOptions()).toMatchObject({ soundChoice: 'upgrade', effectsChoice: 'match' });
+  });
+
+  it('take a player’s old soundtrack as their Music, and drop the old effects set', () => {
     for (const [musicVoice, soundChoice] of [
       ['classical', 'classical'],
       ['electronic', 'electronic'],
@@ -49,6 +67,7 @@ describe('the one Sound setting', () => {
       store.set(SETTINGS_KEY, JSON.stringify({ musicVoice, soundSet: 'original' }));
       const o = loadOptions();
       expect(o.soundChoice, musicVoice).toBe(soundChoice);
+      expect(o.effectsChoice, musicVoice).toBe('match');
       expect(o).not.toHaveProperty('soundSet');
       expect(o).not.toHaveProperty('musicVoice');
     }
@@ -58,19 +77,24 @@ describe('the one Sound setting', () => {
     expect(loadOptions().soundChoice).toBe('classical');
   });
 
-  it('is one line in Audio, cycling the four, each within the menu’s width; the levels stay', () => {
+  it('are a line each in Audio, each cycling its own choices alone, within the menu’s width', () => {
     const { g } = newGame();
     const labels = (): string[] => audioLines(g).map((l) => l.label);
-    expect(labels()).toEqual(['Back', 'Sound: Classical', 'Music level: 60%', 'Sound FX level: 80%']);
-    const seen: string[] = [];
-    for (let i = 0; i < 4; i++) {
-      const line = audioLines(g).find((l) => l.label.startsWith('Sound:'))!;
-      seen.push(line.label);
-      expect(line.label.length).toBeLessThanOrEqual(21);
-      expect(line.note?.length ?? 0).toBeGreaterThan(0);
-      void line.act?.();
+    const start = ['Back', 'Music: Classical', 'Music level: 60%', 'Sound FX: Match music', 'Sound FX level: 80%'];
+    expect(labels()).toEqual(start);
+    for (const [at, want] of [
+      [1, ['Music: Classical', 'Music: Electronic', 'Music: Ambient', 'Music: Upgrade (2001)']],
+      [3, ['Sound FX: Match music', 'Sound FX: Classical', 'Sound FX: Electronic', 'Sound FX: Ambient', 'Sound FX: PC speaker']],
+    ] as const) {
+      for (const label of want) {
+        const line = audioLines(g)[at];
+        expect(line.label).toBe(label);
+        expect(line.label.length).toBeLessThanOrEqual(21);
+        expect(line.note?.length ?? 0).toBeGreaterThan(0);
+        expect(labels().filter((_, i) => i !== at)).toEqual(start.filter((_, i) => i !== at));
+        void line.act?.();
+      }
+      expect(labels()).toEqual(start); // round again
     }
-    expect(seen).toEqual(['Sound: Classical', 'Sound: Electronic', 'Sound: Ambient', 'Sound: Upgrade (2001)']);
-    expect(labels()[1]).toBe('Sound: Classical');
   });
 });

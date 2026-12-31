@@ -48,11 +48,16 @@ export interface Options {
    */
   tiles: Tiles;
   /**
-   * The Sound setting: the music and its effects together - Classical (the default), Electronic or Ambient, each its
-   * soundtrack and the suite of effects in its sound, or Upgrade (2001), the Upgrade's MIDI and the PC speaker's effects.
-   * (Not `sound`: settings of an earlier build carry a `sound` of their own, an on or off.)
+   * The Music setting: Classical (the default), Electronic or Ambient, or Upgrade (2001), the Upgrade's MIDI. Its
+   * effects are effectsChoice's. (Named for the one Sound setting it was, music and effects together; not `sound`:
+   * settings of an earlier build carry a `sound` of their own, an on or off.)
    */
   soundChoice: SoundChoice;
+  /**
+   * The Sound FX setting: the effects made for the music chosen ('match', the default: its suite, or the PC speaker's
+   * with Upgrade (2001)), or one of the suites or the PC speaker's whatever the music.
+   */
+  effectsChoice: EffectsChoice;
   /** The music's level, 0 (Off) to 10 (100%), in tens of percent. */
   musicLevel: number;
   /** The sound effects' level, 0 (Off) to 10 (100%), in tens of percent. */
@@ -227,21 +232,27 @@ export type DungeonView = 'mini' | 'full';
 
 /** The music's soundtracks (audio/soundtracks.ts): Classical, Electronic, Remastered, Original. */
 export type MusicVoice = Soundtrack;
-/** The Sound setting's choices, in the order its line turns through them. */
+/** The Music setting's choices, in the order its line turns through them. */
 export const SOUND_CHOICES = ['classical', 'electronic', 'ambient', 'upgrade'] as const;
 export type SoundChoice = (typeof SOUND_CHOICES)[number];
-/** The soundtrack a Sound choice plays (Ambient is the Remastered's, Upgrade (2001) the Original's). */
+/** The soundtrack a Music choice plays (Ambient is the Remastered's, Upgrade (2001) the Original's). */
 export function soundtrackOf(c: SoundChoice): Soundtrack {
   return c === 'ambient' ? 'remastered' : c === 'upgrade' ? 'original' : c;
 }
-/** The effects a Sound choice plays: its suite (audio/sfxKeys.ts), or Upgrade (2001)'s the PC speaker's. */
-export function effectsOf(c: SoundChoice): Suite | 'original' {
-  return c === 'upgrade' ? 'original' : c;
+/** The Sound FX setting's choices, in the order its line turns through them. */
+export const EFFECTS_CHOICES = ['match', 'classical', 'electronic', 'ambient', 'speaker'] as const;
+export type EffectsChoice = (typeof EFFECTS_CHOICES)[number];
+/** The effects the settings play: a suite (audio/sfxKeys.ts), or the PC speaker's ('original') - matched, the music's own. */
+export function effectsOf(o: Pick<Options, 'soundChoice' | 'effectsChoice'>): Suite | 'original' {
+  if (o.effectsChoice === 'speaker') return 'original';
+  if (o.effectsChoice !== 'match') return o.effectsChoice;
+  return o.soundChoice === 'upgrade' ? 'original' : o.soundChoice;
 }
-/** What the Audio lines say, in a game's own words where they differ from Ultima V's: a Sound choice's note, the Music level's. */
+/** What the Audio lines say, in a game's own words where they differ from Ultima V's: a Music choice's note, the Music level's, a Sound FX choice's. */
 export interface AudioWords {
   sound?: Partial<Record<SoundChoice, string>>;
   music?: string;
+  effects?: Partial<Record<EffectsChoice, string>>;
 }
 /** The game's own words for the Audio lines (useAudioWords); none, Ultima V's. */
 let audioWords: AudioWords = {};
@@ -249,7 +260,7 @@ let audioWords: AudioWords = {};
 export function useAudioWords(words: AudioWords | null): void {
   audioWords = words ?? {};
 }
-/** What the game's Sound line says of choice `c` in its own words; undefined for Ultima V's (menu.ts). */
+/** What the game's Music line says of choice `c` in its own words; undefined for Ultima V's (menu.ts). */
 export function soundNote(c: SoundChoice): string | undefined {
   return audioWords.sound?.[c];
 }
@@ -257,7 +268,11 @@ export function soundNote(c: SoundChoice): string | undefined {
 export function musicNote(): string | undefined {
   return audioWords.music;
 }
-/** The Sound choice a soundtrack of an earlier build's Music setting becomes. */
+/** What the game's Sound FX line says of choice `c` in its own words; undefined for Ultima V's (menu.ts). */
+export function effectsNote(c: EffectsChoice): string | undefined {
+  return audioWords.effects?.[c];
+}
+/** The Music choice a soundtrack of an earlier build's Music setting becomes. */
 const CHOICE_OF: Record<string, SoundChoice> = {
   classical: 'classical',
   electronic: 'electronic',
@@ -376,6 +391,7 @@ export const DEFAULTS: Options = {
   tileSet: 'standard',
   tiles: 'modern-pc',
   soundChoice: 'classical',
+  effectsChoice: 'match',
   musicLevel: 6,
   effectsLevel: 8,
   dungeonMap: 'small',
@@ -400,7 +416,7 @@ type Saved = Omit<Partial<Options>, 'autoCombat'> & {
   autoCombat?: AutoCombat | boolean;
   sound?: boolean;
   music?: boolean;
-  /** The effects set (Standard, Original) and the soundtrack, before they were one Sound setting. */
+  /** The effects set (Standard, Original) and the soundtrack, before they were one Sound setting (and then two again). */
   soundSet?: string;
   musicVoice?: string;
   autoAimY?: boolean;
@@ -436,13 +452,14 @@ export function normaliseOptions(from: Saved): Partial<Options> {
     if (typeof n === 'number' && Number.isFinite(n)) saved[key] = Math.max(0, Math.min(LEVELS, Math.round(n)));
     else delete saved[key];
   }
-  // The Music and Sound FX settings one now (Sound): the soundtrack the player had chosen is their Sound, its effects
-  // with it; the effects set they had chosen is dropped. A choice this build does not have is the default's.
+  // The soundtrack of an earlier build's Music setting is the Music now; the effects set it had beside it (Standard's
+  // chip voices, long gone, or Original) is dropped, the effects matched. A choice this build does not have is the default's.
   if (saved.soundChoice === undefined && typeof saved.musicVoice === 'string' && CHOICE_OF[saved.musicVoice])
     saved.soundChoice = CHOICE_OF[saved.musicVoice];
   delete saved.musicVoice;
   delete saved.soundSet;
   if (saved.soundChoice !== undefined && !SOUND_CHOICES.includes(saved.soundChoice)) delete saved.soundChoice;
+  if (saved.effectsChoice !== undefined && !EFFECTS_CHOICES.includes(saved.effectsChoice)) delete saved.effectsChoice;
   // The rules one setting now (Rules): what the six it replaced said is dropped, and the default's taken. A value this
   // build does not have would give a member's defence no bonus at all, as NaN.
   const old = saved as Record<string, unknown>;

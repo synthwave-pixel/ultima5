@@ -68,6 +68,18 @@ describe('the ultima3 cues', () => {
     return { g, heard };
   };
 
+  it('goes by the effects chosen, whatever the music: the suites over the Upgrade’s MIDI, the PC speaker over Classical', async () => {
+    for (const [soundChoice, effectsChoice, want] of [
+      ['upgrade', 'classical', ['cue:Attack']],
+      ['classical', 'speaker', ['sweep']],
+    ] as const) {
+      const { g, heard } = listening('standard');
+      Object.assign(g.options, { soundChoice, effectsChoice });
+      await cue(g, 'Attack', () => g.sound.sweep(1, 2, 3, 4));
+      expect(heard, effectsChoice).toEqual(want);
+    }
+  });
+
   it("plays the cue in the port's effects, the DOS sound in Upgrade (2001)'s, and nothing with sound off", async () => {
     for (const [set, want] of [
       ['standard', ['cue:Attack']],

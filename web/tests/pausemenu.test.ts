@@ -300,7 +300,13 @@ describe("the Pause menu's lists", () => {
     expect(paused.some((l) => l.startsWith('Auto combat'))).toBe(false);
     const { appearanceMenuLines, audioLines, gameplayLines, settingLines, systemLines } = await import('../src/game/menu.ts');
     const name = (l: { label: string }): string => l.label.replace(/:.*/, '');
-    expect(audioLines(g).map((l) => l.label)).toEqual(['Back', 'Sound: Classical', 'Music level: 60%', 'Sound FX level: 80%']);
+    expect(audioLines(g).map((l) => l.label)).toEqual([
+      'Back',
+      'Music: Classical',
+      'Music level: 60%',
+      'Sound FX: Match music',
+      'Sound FX level: 80%',
+    ]);
     expect(gameplayLines(g).map(name)).toEqual(['Back', 'Rules', 'Auto combat', 'Quick fights', 'Snap attacks', 'Snap targets']);
     expect(appearanceMenuLines(g).map(name)).toEqual([
       'Back',
@@ -415,10 +421,10 @@ describe("the Pause menu's lists", () => {
     expect(heard[heard.length - 1]).toBe(false);
   });
 
-  it('cycles the Sound line through the four, each named within the menu’s width', async () => {
+  it('cycles the Music line through the four, each named within the menu’s width', async () => {
     const { audioLines } = await import('../src/game/menu.ts');
     const { g } = newGame();
-    const music = () => audioLines(g).find((l) => l.label.startsWith('Sound:'))!;
+    const music = () => audioLines(g).find((l) => l.label.startsWith('Music:'))!;
     const seen: string[] = [];
     for (let i = 0; i < 4; i++) {
       const line = music();
@@ -426,8 +432,8 @@ describe("the Pause menu's lists", () => {
       expect(line.label.length).toBeLessThanOrEqual(21);
       await line.act?.();
     }
-    expect(seen).toEqual(['Sound: Classical', 'Sound: Electronic', 'Sound: Ambient', 'Sound: Upgrade (2001)']);
-    expect(music().label).toBe('Sound: Classical'); // round again
+    expect(seen).toEqual(['Music: Classical', 'Music: Electronic', 'Music: Ambient', 'Music: Upgrade (2001)']);
+    expect(music().label).toBe('Music: Classical'); // round again
   });
 
   it('touches no hold at the title, where nothing is held', async () => {

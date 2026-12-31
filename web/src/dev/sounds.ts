@@ -89,7 +89,7 @@ function entries(data: GameData): Entry[] {
   return out;
 }
 
-/** The ways the page plays the effects: the three suites, and Upgrade (2001)'s speaker - the Sound setting's four. */
+/** The ways the page plays the effects: the three suites, and Upgrade (2001)'s speaker - the Sound FX setting's. */
 type PlayAs = Suite | 'original';
 const PLAY_AS: [PlayAs, string][] = [
   ['classical', 'Classical'],
@@ -193,7 +193,7 @@ function musicTable(host: HTMLElement, onPlay: () => void): () => void {
   return halt;
 }
 
-/** The soundtrack each way of playing the effects goes with (the Sound setting's pairs). */
+/** The soundtrack each way of playing the effects goes with (Sound FX's Match music). */
 const SOUNDTRACK_OF: Record<PlayAs, Soundtrack> = {
   classical: 'classical',
   electronic: 'electronic',

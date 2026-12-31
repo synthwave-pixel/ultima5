@@ -370,7 +370,7 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
     screen.holds.pace = INPUT_PACES[o.maxInput];
     look(o);
     g.soundOff = o.effectsLevel === 0;
-    sound.setEffects(effectsOf(o.soundChoice), o.effectsLevel);
+    sound.setEffects(effectsOf(o), o.effectsLevel);
     sound.setMusicVoice(soundtrackOf(o.soundChoice));
     sound.setMusic(o.musicLevel);
     screen.setFont(o.font);

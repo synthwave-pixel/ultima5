@@ -552,7 +552,7 @@ async function anYlem(g: Game): Promise<number> {
   )
     return 0;
   // The port's effects let the spell's sound open first (it sounds on, unwaited), then the thing is pulled away.
-  if (!g.soundOff && effectsOf(g.options.soundChoice) !== 'original') await g.p.sleep(UNMAKE_BEAT_MS);
+  if (!g.soundOff && effectsOf(g.options) !== 'original') await g.p.sleep(UNMAKE_BEAT_MS);
   map[i] = T.T44;
   g.say(0x459a); // "POOF!\n"
   g.viewDirty |= 2;

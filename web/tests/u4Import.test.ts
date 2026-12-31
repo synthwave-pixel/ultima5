@@ -180,6 +180,14 @@ describe('the settings an Ultima IV Avatar played by', () => {
     expect(read('u5-04-bartholomew').settings).toMatchObject({ tiles: 'c64' });
   });
 
+  it('takes the music and the effects chosen, and drops effects this build does not have', () => {
+    expect(gameSettings({ soundChoice: 'upgrade', effectsChoice: 'classical' })).toEqual({
+      soundChoice: 'upgrade',
+      effectsChoice: 'classical',
+    });
+    expect(gameSettings({ soundChoice: 'upgrade', effectsChoice: 'kazoo' })).toEqual({ soundChoice: 'upgrade' });
+  });
+
   it("leaves the device's own - input, volume and the like - where an older export carries them", () => {
     const s = read('01-new-game').settings!;
     expect(s).toMatchObject({ rules: 'modern', tiles: 'modern-pc', font: 'sixtyfour' });

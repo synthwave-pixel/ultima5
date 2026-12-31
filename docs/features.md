@@ -89,13 +89,16 @@ describes how the Enhanced interface and the Remastered look are drawn.
   and its map, carved signs, the compact panel. *Retro* is the 1988 PC
   release's screen and its square-by-square play. Settings from before
   carry over: the old Modern look is Enhanced, PC (1988) is Retro.
-- **One Sound**, chosen in Audio: the music and its effects together.
+- **Music and Sound FX**, each chosen in Audio. Sound FX is *Match music*
+  to begin with: the effects made for the music chosen.
   *Classical* (the default), *Electronic* and *Ambient* are each a
   soundtrack (below) and a suite of effects in its sound: an effect with
   a note in it is written once and played by each soundtrack's own
   instruments, so a fight won is the orchestra's in Classical and the
   synths' in Electronic. *Upgrade (2001)* is the Upgrade's MIDI with the
   PC speaker as the DOS game drove it - what the Upgrade's players heard.
+  Or Sound FX names a suite, or the *PC speaker*, played whatever the
+  music: the Upgrade's MIDI with the Classical effects, say.
   - The suites were tuned by ear to be easy to hear for hours: nothing
     shrill (the harpsichord, the lute and the shrine chants play their
     tunes two octaves below the DOS game's piercing pitch), and every
@@ -126,12 +129,12 @@ describes how the Enhanced interface and the Remastered look are drawn.
     nearer, dying away as it goes; it never lowers the music, nor does a
     fountain.
 - **A mixer**: **Audio** (on the Pause menu, and in Settings at the
-  title) holds the Sound, Music level and Sound FX level, each level Off
+  title) holds Music, Music level, Sound FX and Sound FX level, each level Off
   or 10% to 100%, dialled and heard as it turns. Settings from before
-  carry over: the soundtrack chosen becomes the Sound, music off is none,
+  carry over: the soundtrack chosen is the Music, its effects matched, music off is none,
   Sound FX off is none. The Pause menu, Audio and Settings pause the music
-  where it is - it goes on from there after - but for the Sound and Music
-  level lines, where it plays while the bar is on them, each Sound heard
+  where it is - it goes on from there after - but for the Music and Music
+  level lines, where it plays while the bar is on them, each soundtrack heard
   as it is chosen; the menus' own clicks are heard as they are made.
 - **Nine looks** (Appearance's Look), one choice for either interface,
   as the ultima3 port has its sets. A look is a machine's Ultima V as it
@@ -248,7 +251,7 @@ describes how the Enhanced interface and the Remastered look are drawn.
   and patches (`web/src/game/music.ts`). Its sixteen tunes, and Ultima
   IV's Towns while the character is made (as the Ultima IV port plays it
   at the gypsy, from the Ultima IV Upgrade), come in four soundtracks,
-  chosen in Audio (Sound):
+  chosen in Audio (Music):
   - **Classical** (the default): the tunes arranged anew for a string
     orchestra, a full orchestra, a Renaissance consort, a Celtic band
     and a pedalled piano;

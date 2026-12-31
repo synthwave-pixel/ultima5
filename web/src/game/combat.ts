@@ -1738,7 +1738,7 @@ async function rangedAttack(g: Game, i: number, weapon: number, missile: number,
   // A spell's bolt (s.d588f, its circle) sounded as its aim was let go (aim): in the suites the whoosh as it flies waits
   // a beat into that, cast and then shot, where at once it hid the spell; the 1988 speaker's, as Upgrade's, at once.
   if (!g.soundOff) {
-    if (s.d588f !== 0 && effectsOf(g.options.soundChoice) !== 'original') await g.p.sleep(BOLT_BEAT_MS);
+    if (s.d588f !== 0 && effectsOf(g.options) !== 'original') await g.p.sleep(BOLT_BEAT_MS);
     await g.sound.sweep(0x514, 300, 5, 100);
   }
   // The last flask thrown leaves the hand empty, and is said after the throw as the last arrow is (the port's).
@@ -3336,7 +3336,7 @@ export const FANFARE_MS = 1200;
 async function victoryTune(g: Game): Promise<void> {
   // With the Upgrade the field turns to the theme once it is won (MID.DRV 016d) - in the suites once the fanfare has
   // sounded, which the music changing under it hid; as 1988 had it, with it.
-  const suite = !g.soundOff && effectsOf(g.options.soundChoice) !== 'original';
+  const suite = !g.soundOff && effectsOf(g.options) !== 'original';
   if (!suite) musicForMap(g);
   if (g.soundOff) return;
   for (let i = 0; i < 3; i++) await g.sound.pulse(0x11f8, 1, 0x2a30, 300, 6);

@@ -10,7 +10,7 @@ import {
   systemLines,
   wrap,
 } from '../src/game/menu.ts';
-import { FONTS, RULES, SOUND_CHOICES, TILES } from '../src/game/settings.ts';
+import { EFFECTS_CHOICES, FONTS, RULES, SOUND_CHOICES, TILES } from '../src/game/settings.ts';
 import { newGame } from './helpers.ts';
 
 /** The Help pages (help.ts) and the Settings notes: every line within the panel, every page within its rows. */
@@ -34,13 +34,15 @@ describe('the Help pages and the Settings notes', () => {
   it("says each setting's note in the four rows at the foot of the list", () => {
     const { g } = newGame();
     g.lastSource = 'keyboard'; // the Input line with it
-    // Every list of settings, Appearance's and Audio's too, in each interface, look, font, Sound and rules.
+    // Every list of settings, Appearance's and Audio's too, in each interface, look, font, Music and rules; each Sound FX.
     for (const tileSet of ['standard', 'original'] as const)
       for (const tiles of TILES)
         for (const font of FONTS)
           for (const soundChoice of SOUND_CHOICES)
             for (const rules of RULES) {
               Object.assign(g.options, { tileSet, tiles, font, soundChoice, rules });
+              g.options.effectsChoice =
+                EFFECTS_CHOICES[(SOUND_CHOICES.indexOf(soundChoice) + RULES.indexOf(rules)) % EFFECTS_CHOICES.length];
               for (const s of [...settingLines(g), ...gameplayLines(g), ...appearanceMenuLines(g), ...audioLines(g), ...systemLines(g)])
                 expect(wrap(s.note ?? '').length, `${tileSet} ${tiles} ${s.label}: ${s.note}`).toBeLessThanOrEqual(4);
             }

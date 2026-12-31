@@ -135,7 +135,7 @@ describe('the music under a menu', () => {
             inAudio = true; // the music's lines are Audio's
             return Pad.A;
           }
-          if (label.startsWith('Sound:')) {
+          if (label.startsWith('Music:')) {
             onVoice = heard[heard.length - 1] === true;
             return K.Down;
           }

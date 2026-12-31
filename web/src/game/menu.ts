@@ -40,6 +40,9 @@ import {
   type DungeonMap,
   type InputMode,
   type Rules,
+  EFFECTS_CHOICES,
+  type EffectsChoice,
+  effectsNote,
   SOUND_CHOICES,
   type SoundChoice,
   musicNote,
@@ -1155,29 +1158,56 @@ export function musicLine(g: GameCore): Setting {
   };
 }
 
-/** Each Sound choice's name on its line (the menu is 21 columns: the year of the 2026 ones is in their note). */
+/** Each Music choice's name on its line (the menu is 21 columns: the year of the 2026 ones is in their note). */
 const SOUND_NAMES: Record<SoundChoice, string> = {
   classical: 'Classical',
   electronic: 'Electronic',
   ambient: 'Ambient',
   upgrade: 'Upgrade (2001)',
 };
-/** What each Sound choice is, under its line: its music, and its effects with it - Ultima V's words, a game's own first (soundNote). */
+/** What each Music choice is, under its line - Ultima V's words, a game's own first (soundNote). */
 const SOUND_NOTES: Record<SoundChoice, string> = {
-  classical: 'Classical (2026): orchestra, consort, piano; effects to match.',
-  electronic: 'Electronic (2026): analog synths and keys; effects to match.',
-  ambient: 'Ambient (2026): soft pads, bells, mallets; effects to match.',
-  upgrade: "Upgrade (2001): the Upgrade's MIDI and 1988's PC speaker.",
+  classical: 'Classical (2026): orchestra, consort, piano.',
+  electronic: 'Electronic (2026): analog synths and keys.',
+  ambient: 'Ambient (2026): soft pads, bells, mallets.',
+  upgrade: "Upgrade (2001): the Upgrade's MIDI, on a sound card.",
 };
 
-/** The Sound: the music and its effects together (Audio). */
+/** The Music: which soundtrack plays (Audio). */
 export function soundLine(g: GameCore): Setting {
   const o = g.options;
   return {
-    label: `Sound: ${SOUND_NAMES[o.soundChoice]}`,
+    label: `Music: ${SOUND_NAMES[o.soundChoice]}`,
     note: soundNote(o.soundChoice) ?? SOUND_NOTES[o.soundChoice],
     listen: true,
     act: () => void (o.soundChoice = SOUND_CHOICES[(SOUND_CHOICES.indexOf(o.soundChoice) + 1) % SOUND_CHOICES.length]),
+  };
+}
+
+/** Each Sound FX choice's name on its line. */
+const EFFECTS_NAMES: Record<EffectsChoice, string> = {
+  match: 'Match music',
+  classical: 'Classical',
+  electronic: 'Electronic',
+  ambient: 'Ambient',
+  speaker: 'PC speaker',
+};
+/** What each Sound FX choice is, under its line - Ultima V's words, a game's own first (effectsNote). */
+const EFFECTS_NOTES: Record<EffectsChoice, string> = {
+  match: "Match music: the music's own effects; with Upgrade (2001), the PC speaker.",
+  classical: "Classical (2026): in the orchestra's instruments.",
+  electronic: 'Electronic (2026): in analog synths.',
+  ambient: 'Ambient (2026): in soft pads, bells and mallets.',
+  speaker: 'PC speaker: the beeps and clicks of 1988.',
+};
+
+/** The Sound FX: which effects play, the music's own or a set whatever the music (Audio). */
+export function effectsLine(g: GameCore): Setting {
+  const o = g.options;
+  return {
+    label: `Sound FX: ${EFFECTS_NAMES[o.effectsChoice]}`,
+    note: effectsNote(o.effectsChoice) ?? EFFECTS_NOTES[o.effectsChoice],
+    act: () => void (o.effectsChoice = EFFECTS_CHOICES[(EFFECTS_CHOICES.indexOf(o.effectsChoice) + 1) % EFFECTS_CHOICES.length]),
   };
 }
 
@@ -1597,9 +1627,9 @@ export async function gameplayMenu(g: GameCore): Promise<number> {
   return optionsMenu(g, 'Gameplay', () => gameplayLines(g));
 }
 
-/** Audio: the Sound (the music and its effects) and how loud each is - the Pause menu's, and Settings' at the title. */
+/** Audio: the Music and the Sound FX, and how loud each is - the Pause menu's, and Settings' at the title. */
 export function audioLines(g: GameCore): Setting[] {
-  return [{ label: 'Back', note: '' }, soundLine(g), musicLine(g), effectsLevelLine(g)];
+  return [{ label: 'Back', note: '' }, soundLine(g), musicLine(g), effectsLine(g), effectsLevelLine(g)];
 }
 
 /** Audio (audioLines). */

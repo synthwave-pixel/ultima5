@@ -72,6 +72,7 @@ const GAME_SETTINGS = [
   'dungeonMap',
   'dungeonView',
   'soundChoice',
+  'effectsChoice',
 ] as const;
 
 /** Ultima IV's virtues' mantras, as its words.known keeps them, Honesty's first: the same eight as Ultima V's. */
